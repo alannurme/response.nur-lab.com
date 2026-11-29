@@ -50,6 +50,7 @@ $routes->match(['GET', 'POST'], 'admin/resequence_posts', 'Admin::resequence_pos
 
 // Admin Routes
 $routes->get('admin', 'Admin::index');
+$routes->get('admin/quick_db_backup', 'Admin::quick_db_backup');
 $routes->get('admin/login', 'Admin::login');
 $routes->post('admin/login', 'Admin::login');
 $routes->get('admin/logout', 'Admin::logout');

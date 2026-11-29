@@ -12,6 +12,7 @@
 .db-hero-card::after{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:rgba(255,255,255,.08);border-radius:50%}
 .db-row{display:grid;gap:1.5rem;margin-bottom:1.5rem}
 .db-row-3{grid-template-columns:2fr 1fr 1fr}
+.db-row-equal-3{grid-template-columns:repeat(3,1fr)}
 .db-row-2{grid-template-columns:1fr 1fr}
 .db-card{background:var(--card-bg);border:1px solid var(--border-light);border-radius:18px;overflow:hidden}
 .db-card-header{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem;border-bottom:1px solid var(--border-light)}
@@ -34,7 +35,7 @@
 .quick-link:hover{border-color:#2563eb;background:#eff6ff;transform:translateX(3px)}
 .quick-link .ql-icon{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:.82rem;flex-shrink:0}
 .sub-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:white;font-weight:700;font-size:.8rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-@media(max-width:1200px){.db-hero{grid-template-columns:repeat(2,1fr)}.db-row-3{grid-template-columns:1fr}.db-row-2{grid-template-columns:1fr}}
+@media(max-width:1200px){.db-hero{grid-template-columns:repeat(2,1fr)}.db-row-3{grid-template-columns:1fr}.db-row-equal-3{grid-template-columns:1fr}.db-row-2{grid-template-columns:1fr}}
 @media(max-width:600px){.db-hero{grid-template-columns:1fr}}
 </style>
 
@@ -84,7 +85,7 @@
         <div class="hc-icon"><i class="fas fa-eye"></i></div>
         <div class="hc-val"><?= number_format($data['stats']['total_views']) ?></div>
         <div class="hc-label">Total Views</div>
-        <div class="hc-sub"><i class="fas fa-chart-line"></i> All time</div>
+        <div class="hc-sub"><i class="fas fa-bolt"></i> <?= number_format($data['daily_views_chart']['today_views'] ?? 0) ?> views today</div>
     </a>
     <a href="<?= URLROOT ?>/admin/subscribers" class="db-hero-card" style="background:linear-gradient(135deg,#7c3aed,#6d28d9)">
         <div class="hc-icon"><i class="fas fa-users"></i></div>
@@ -128,13 +129,23 @@
 <?php endif; ?>
 
 <!-- Charts Row -->
-<div class="db-row db-row-2">
+<div class="db-row db-row-equal-3">
+    <!-- Views Trend (7 Days) -->
+    <div class="db-card">
+        <div class="db-card-header">
+            <div class="db-card-title"><div class="icon-box" style="background:#ecfdf5;color:#059669"><i class="fas fa-chart-line"></i></div>Views — Last 7 Days</div>
+            <span style="font-size:.72rem;font-weight:700;color:#059669;background:#d1fae5;padding:2px 8px;border-radius:12px"><?= number_format($data['daily_views_chart']['today_views'] ?? 0) ?> Today</span>
+        </div>
+        <div style="padding:1.25rem 1.5rem;height:240px"><canvas id="viewsTrendChart"></canvas></div>
+    </div>
+    <!-- Posts Published (7 Days) -->
     <div class="db-card">
         <div class="db-card-header">
             <div class="db-card-title"><div class="icon-box" style="background:#eff6ff;color:#2563eb"><i class="fas fa-chart-area"></i></div>Posts — Last 7 Days</div>
         </div>
         <div style="padding:1.25rem 1.5rem;height:240px"><canvas id="weekChart"></canvas></div>
     </div>
+    <!-- Posts Published (12 Months) -->
     <div class="db-card">
         <div class="db-card-header">
             <div class="db-card-title"><div class="icon-box" style="background:#f0fdf4;color:#16a34a"><i class="fas fa-chart-bar"></i></div>Posts — Last 12 Months</div>
@@ -289,6 +300,144 @@ $dc   = ['#2563eb','#8b5cf6','#ec4899','#f97316','#22c55e','#06b6d4','#f59e0b','
         </a>
         <?php endforeach; ?>
         <?php endif; ?>
+    </div>
+</div>
+
+<!-- Search Analytics & Category Views Leaderboard Row -->
+<div class="db-row db-row-2">
+    <!-- Reader Search Analytics -->
+    <div class="db-card">
+        <div class="db-card-header">
+            <div class="db-card-title"><div class="icon-box" style="background:#fffbeb;color:#d97706"><i class="fas fa-search"></i></div>Reader Search Analytics</div>
+            <span style="font-size:.72rem;color:#b45309;background:#fef3c7;padding:3px 10px;border-radius:20px;font-weight:700">Top Queries</span>
+        </div>
+        <div class="db-card-body">
+            <div style="margin-bottom:1.25rem">
+                <div style="font-size:.78rem;font-weight:700;color:#64748b;text-transform:uppercase;margin-bottom:8px">🔥 Most Searched Topics</div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <?php if (empty($data['search_analytics']['top_searches'])): ?>
+                    <span style="font-size:.8rem;color:#94a3b8">No search data yet.</span>
+                    <?php else: ?>
+                    <?php foreach ($data['search_analytics']['top_searches'] as $sq): ?>
+                    <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:20px;font-size:.82rem;font-weight:600;color:#1e293b">
+                        <i class="fas fa-search" style="font-size:.7rem;color:#94a3b8"></i> <?= htmlspecialchars($sq['query']) ?>
+                        <span style="background:#2563eb;color:#fff;font-size:.68rem;padding:1px 6px;border-radius:10px;font-weight:700"><?= $sq['hits'] ?></span>
+                    </span>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+            </div>
+
+            <?php if (!empty($data['search_analytics']['zero_searches'])): ?>
+            <div style="padding-top:1rem;border-top:1px dashed #e2e8f0">
+                <div style="font-size:.78rem;font-weight:700;color:#dc2626;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px">
+                    <i class="fas fa-exclamation-triangle" style="color:#f59e0b"></i> Missing Content / 0-Result Searches
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                    <?php foreach ($data['search_analytics']['zero_searches'] as $zq): ?>
+                    <a href="<?= URLROOT ?>/admin/add_post?title=<?= urlencode($zq['query']) ?>" style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;background:#fef2f2;border:1px solid #fecaca;border-radius:20px;font-size:.8rem;font-weight:600;color:#dc2626;text-decoration:none" title="Click to write article on this missing topic">
+                        <?= htmlspecialchars($zq['query']) ?>
+                        <span style="background:#dc2626;color:#fff;font-size:.65rem;padding:1px 5px;border-radius:10px"><?= $zq['hits'] ?> req</span>
+                        <i class="fas fa-plus-circle" style="font-size:.75rem"></i>
+                    </a>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <!-- Category Views Leaderboard -->
+    <div class="db-card">
+        <div class="db-card-header">
+            <div class="db-card-title"><div class="icon-box" style="background:#eff6ff;color:#2563eb"><i class="fas fa-trophy"></i></div>Category Readership Leaderboard</div>
+            <a href="<?= URLROOT ?>/admin/categories" class="db-view-link">View All</a>
+        </div>
+        <div class="db-card-body">
+            <?php 
+            $catLeader = $data['category_views_leaderboard'] ?? [];
+            $maxViews = !empty($catLeader) ? max(1, (int)$catLeader[0]['total_views']) : 1;
+            ?>
+            <div style="display:flex;flex-direction:column;gap:12px">
+                <?php foreach ($catLeader as $idx => $cl): 
+                    $pct = round(($cl['total_views'] / $maxViews) * 100);
+                    $trophyColors = ['#f59e0b','#94a3b8','#b45309','#2563eb','#7c3aed','#10b981'];
+                    $color = $trophyColors[$idx % count($trophyColors)];
+                ?>
+                <div>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font-size:.84rem">
+                        <span style="font-weight:700;color:#1e293b;display:inline-flex;align-items:center;gap:6px">
+                            <span style="color:<?= $color ?>;font-weight:800;font-size:.78rem">#<?= $idx + 1 ?></span>
+                            <?= htmlspecialchars($cl['name']) ?>
+                            <span style="font-size:.7rem;color:#94a3b8;font-weight:500">(<?= $cl['post_count'] ?> posts)</span>
+                        </span>
+                        <strong style="color:#2563eb;font-weight:800;font-size:.84rem"><i class="fas fa-eye" style="font-size:.68rem;color:#94a3b8;margin-right:3px"></i><?= number_format($cl['total_views']) ?></strong>
+                    </div>
+                    <div style="background:#f1f5f9;border-radius:10px;height:7px;overflow:hidden">
+                        <div style="width:<?= $pct ?>%;height:100%;background:<?= $color ?>;border-radius:10px;transition:width .6s ease"></div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- DB Health & Most Discussed Row -->
+<div class="db-row db-row-2">
+    <!-- Database Health & Quick Backup -->
+    <div class="db-card">
+        <div class="db-card-header">
+            <div class="db-card-title"><div class="icon-box" style="background:#f0fdf4;color:#16a34a"><i class="fas fa-database"></i></div>Database Health &amp; Quick Backup</div>
+            <a href="<?= URLROOT ?>/admin/quick_db_backup" class="db-view-link" style="background:#dcfce7;color:#166534">
+                <i class="fas fa-download"></i> Download Backup
+            </a>
+        </div>
+        <div class="db-card-body">
+            <?php $dbh = $data['db_health'] ?? []; ?>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem;margin-bottom:1rem">
+                <div style="padding:12px;background:#f8fafc;border-radius:10px;text-align:center">
+                    <div style="font-size:1.15rem;font-weight:800;color:#1e293b"><?= $dbh['size_mb'] ?? 0 ?> MB</div>
+                    <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">Database Size</div>
+                </div>
+                <div style="padding:12px;background:#f8fafc;border-radius:10px;text-align:center">
+                    <div style="font-size:1.15rem;font-weight:800;color:#16a34a"><?= $dbh['total_tables'] ?? 0 ?></div>
+                    <div style="font-size:.72rem;color:#94a3b8;margin-top:2px">Total Tables</div>
+                </div>
+            </div>
+            <div style="padding:11px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;display:flex;justify-content:space-between;align-items:center;font-size:.8rem">
+                <div>
+                    <div style="font-weight:700;color:#1e293b"><i class="fas fa-file-archive" style="color:#2563eb;margin-right:6px"></i><?= htmlspecialchars($dbh['latest_backup_file'] ?? 'None') ?></div>
+                    <div style="font-size:.7rem;color:#94a3b8;margin-top:2px">Last Backup: <?= $dbh['latest_backup_time'] ?? 'Never' ?></div>
+                </div>
+                <span style="font-size:.78rem;font-weight:800;color:#059669;background:#d1fae5;padding:3px 9px;border-radius:12px"><?= $dbh['latest_backup_size'] ?? '0 MB' ?></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Most Discussed Articles -->
+    <div class="db-card">
+        <div class="db-card-header">
+            <div class="db-card-title"><div class="icon-box" style="background:#fdf4ff;color:#7c3aed"><i class="fas fa-comments"></i></div>Most Discussed &amp; Engaging Articles</div>
+            <a href="<?= URLROOT ?>/admin/comments" class="db-view-link">Comments</a>
+        </div>
+        <div class="db-card-body" style="padding:0">
+            <?php foreach ($data['most_discussed'] as $i => $mdPost): ?>
+            <a href="<?= URLROOT ?>/admin/edit_post/<?= $mdPost['id'] ?>" class="post-row">
+                <div class="post-num" style="background:#fdf4ff;color:#7c3aed"><?= $i+1 ?></div>
+                <div style="flex:1;min-width:0">
+                    <div style="font-size:.85rem;font-weight:600;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><?= htmlspecialchars($mdPost['title']) ?></div>
+                    <?php if (!empty($mdPost['category_name'])): ?><div style="font-size:.7rem;color:#7c3aed;font-weight:600;margin-top:2px"><?= htmlspecialchars($mdPost['category_name']) ?></div><?php endif; ?>
+                </div>
+                <div style="text-align:right;flex-shrink:0;display:flex;align-items:center;gap:10px">
+                    <?php if ($mdPost['comment_count'] > 0): ?>
+                    <span style="background:#e9d5ff;color:#6b21a8;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:10px"><i class="fas fa-comment" style="font-size:.65rem"></i> <?= $mdPost['comment_count'] ?></span>
+                    <?php endif; ?>
+                    <span style="font-size:.8rem;font-weight:700;color:#334155"><i class="fas fa-eye" style="color:#94a3b8;font-size:.65rem;margin-right:3px"></i><?= number_format($mdPost['views']) ?></span>
+                </div>
+            </a>
+            <?php endforeach; ?>
+        </div>
     </div>
 </div>
 
@@ -587,6 +736,34 @@ document.addEventListener('DOMContentLoaded', function() {
     if (typeof Chart !== 'undefined') {
         const cd = {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}};
         const weekEl = document.getElementById('weekChart');
+        const viewsTrendEl = document.getElementById('viewsTrendChart');
+        if (viewsTrendEl) {
+            new Chart(viewsTrendEl, {
+                type: 'line',
+                data: {
+                    labels: <?= json_encode($data['daily_views_chart']['labels'] ?? []) ?>,
+                    datasets: [{
+                        data: <?= json_encode($data['daily_views_chart']['views'] ?? []) ?>,
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16,185,129,.12)',
+                        borderWidth: 2.5,
+                        tension: .4,
+                        fill: true,
+                        pointBackgroundColor: '#10b981',
+                        pointBorderColor: '#fff',
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    ...cd,
+                    scales: {
+                        y: {beginAtZero: true, grid: {color: 'rgba(0,0,0,.04)'}},
+                        x: {grid: {display: false}}
+                    }
+                }
+            });
+        }
         if (weekEl) {
             new Chart(weekEl, {type:'line',data:{labels:<?= json_encode($data['chartData']['labels'] ?? []) ?>,datasets:[{data:<?= json_encode($data['chartData']['data'] ?? []) ?>,borderColor:'#2563eb',backgroundColor:'rgba(37,99,235,.08)',borderWidth:2.5,tension:.4,fill:true,pointBackgroundColor:'#2563eb',pointBorderColor:'#fff',pointRadius:4,pointHoverRadius:6}]},options:{...cd,scales:{y:{beginAtZero:true,ticks:{stepSize:1},grid:{color:'rgba(0,0,0,.04)'}},x:{grid:{display:false}}}}});
         }

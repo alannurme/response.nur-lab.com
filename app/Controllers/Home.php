@@ -279,11 +279,23 @@ class Home extends Controller {
 
         $posts = $postModel->searchPostsFast($query, 8, false, null);
         $questions = $adminModel->getFilteredUserQuestions(6, 0, 'answered', null, $query, null, false);
+        $totalResults = count($posts) + count($questions);
+
+        // Log search query for dashboard analytics
+        try {
+            $dbLog = \Config\Database::pdoConnect();
+            $stmtLog = $dbLog->prepare("
+                INSERT INTO search_logs (query, results_count, hits) 
+                VALUES (:q, :cnt, 1) 
+                ON DUPLICATE KEY UPDATE hits = hits + 1, results_count = :cnt2
+            ");
+            $stmtLog->execute(['q' => mb_strtolower($query, 'UTF-8'), 'cnt' => $totalResults, 'cnt2' => $totalResults]);
+        } catch (\Exception $e) {}
 
         $results = [
             'status' => 'success',
             'query' => $query,
-            'total' => count($posts) + count($questions),
+            'total' => $totalResults,
             'posts' => $posts,
             'questions' => $questions
         ];

@@ -965,6 +965,165 @@ class AdminModel extends Model {
         return $stmt->fetchAll();
     }
 
+    public function getDailyViewsChart($days = 7) {
+        $data = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $date = date('Y-m-d', strtotime("-$i days"));
+            $dayName = date('D', strtotime($date));
+            $data[$date] = [
+                'label' => $dayName,
+                'views' => 0
+            ];
+        }
+
+        try {
+            $stmt = $this->db->query("
+                SELECT view_date, views_count 
+                FROM daily_views_log 
+                WHERE view_date >= DATE_SUB(CURDATE(), INTERVAL " . ($days - 1) . " DAY)
+            ");
+            foreach ($stmt->fetchAll() as $row) {
+                if (isset($data[$row['view_date']])) {
+                    $data[$row['view_date']]['views'] = (int)$row['views_count'];
+                }
+            }
+        } catch (\Exception $e) {}
+
+        $todayDate = date('Y-m-d');
+        $todayViews = $data[$todayDate]['views'] ?? 0;
+
+        return [
+            'labels' => array_column($data, 'label'),
+            'views' => array_column($data, 'views'),
+            'today_views' => $todayViews
+        ];
+    }
+
+    public function getSearchAnalytics($limit = 6) {
+        $topQueries = [];
+        $zeroQueries = [];
+        try {
+            $stmt1 = $this->db->prepare("
+                SELECT query, results_count, hits, last_searched_at 
+                FROM search_logs 
+                WHERE results_count > 0 
+                ORDER BY hits DESC 
+                LIMIT :lim
+            ");
+            $stmt1->bindValue(':lim', (int)$limit, \PDO::PARAM_INT);
+            $stmt1->execute();
+            $topQueries = $stmt1->fetchAll();
+
+            $stmt2 = $this->db->prepare("
+                SELECT query, hits, last_searched_at 
+                FROM search_logs 
+                WHERE results_count = 0 
+                ORDER BY hits DESC 
+                LIMIT :lim
+            ");
+            $stmt2->bindValue(':lim', (int)$limit, \PDO::PARAM_INT);
+            $stmt2->execute();
+            $zeroQueries = $stmt2->fetchAll();
+        } catch (\Exception $e) {}
+
+        return [
+            'top_searches' => $topQueries,
+            'zero_searches' => $zeroQueries
+        ];
+    }
+
+    public function getCategoryViewsLeaderboard($limit = 6) {
+        $stmt = $this->db->prepare("
+            SELECT c.id, c.name, COUNT(DISTINCT p.id) as post_count, COALESCE(SUM(p.views), 0) as total_views
+            FROM categories c
+            JOIN post_categories pc ON c.id = pc.category_id
+            JOIN posts p ON pc.post_id = p.id
+            WHERE p.status = 'published'
+            GROUP BY c.id, c.name
+            ORDER BY total_views DESC
+            LIMIT :lim
+        ");
+        $stmt->bindValue(':lim', (int)$limit, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    public function getDatabaseHealth() {
+        $dbConfig = require APPROOT . '/Config/db.config.php';
+        $dbName = $dbConfig['db'];
+        $stats = [
+            'total_tables' => 0,
+            'size_mb' => 0,
+            'latest_backup_file' => 'None',
+            'latest_backup_size' => '0 MB',
+            'latest_backup_time' => 'Never'
+        ];
+        try {
+            $stmt = $this->db->query("
+                SELECT 
+                    COUNT(table_name) as total_tables,
+                    ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS size_mb
+                FROM information_schema.TABLES
+                WHERE table_schema = '$dbName'
+            ");
+            $res = $stmt->fetch();
+            if ($res) {
+                $stats['total_tables'] = (int)$res['total_tables'];
+                $stats['size_mb'] = (float)$res['size_mb'];
+            }
+        } catch (\Exception $e) {}
+
+        $root = dirname(APPROOT);
+        $backupFiles = glob($root . '/*backup*.{zip,sql}', GLOB_BRACE);
+        if (!empty($backupFiles)) {
+            usort($backupFiles, function($a, $b) {
+                return filemtime($b) - filemtime($a);
+            });
+            $latest = $backupFiles[0];
+            $stats['latest_backup_file'] = basename($latest);
+            $stats['latest_backup_size'] = round(filesize($latest) / (1024 * 1024), 1) . ' MB';
+            $stats['latest_backup_time'] = date('d M Y, h:i A', filemtime($latest));
+        }
+
+        return $stats;
+    }
+
+    public function getMostDiscussedArticles($limit = 5) {
+        $stmt = $this->db->prepare("
+            SELECT p.id, p.title, p.slug, p.views, COUNT(c.id) as comment_count,
+                   GROUP_CONCAT(DISTINCT cat.name SEPARATOR ', ') as category_name
+            FROM posts p
+            JOIN comments c ON p.id = c.post_id
+            LEFT JOIN post_categories pc ON p.id = pc.post_id
+            LEFT JOIN categories cat ON pc.category_id = cat.id
+            WHERE p.status = 'published'
+            GROUP BY p.id, p.title, p.slug, p.views
+            ORDER BY comment_count DESC
+            LIMIT :lim
+        ");
+        $stmt->bindValue(':lim', (int)$limit, \PDO::PARAM_INT);
+        $stmt->execute();
+        $res = $stmt->fetchAll();
+
+        if (empty($res)) {
+            $stmt2 = $this->db->prepare("
+                SELECT p.id, p.title, p.slug, p.views, 0 as comment_count,
+                       GROUP_CONCAT(DISTINCT cat.name SEPARATOR ', ') as category_name
+                FROM posts p
+                LEFT JOIN post_categories pc ON p.id = pc.post_id
+                LEFT JOIN categories cat ON pc.category_id = cat.id
+                WHERE p.status = 'published'
+                GROUP BY p.id, p.title, p.slug, p.views
+                ORDER BY p.views DESC
+                LIMIT :lim
+            ");
+            $stmt2->bindValue(':lim', (int)$limit, \PDO::PARAM_INT);
+            $stmt2->execute();
+            return $stmt2->fetchAll();
+        }
+        return $res;
+    }
+
     public function getMonthlyPostsChart() {
         $data = [];
         for ($i = 11; $i >= 0; $i--) {

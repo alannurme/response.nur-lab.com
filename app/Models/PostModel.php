@@ -218,20 +218,22 @@ class PostModel extends Model {
             return false;
         }
 
+        // 2. Bot filtering only (exclude empty user agents or automated scrapers)
         $botRegex = '/(bot|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|twitterbot|telegrambot|linkedinbot|discordbot|skypeuripreview|slackbot|pinterest|googlebot|bingbot|applebot|yandex|duckduckbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|curl|wget|python-requests|headless|chrome-lighthouse|screaming frog|uptimerobot)/i';
-        if (preg_match($botRegex, $userAgent)) {
+        if (!empty($userAgent) && preg_match($botRegex, $userAgent)) {
             return false;
         }
 
-        // 2. Exclude Logged-in Admins/Authors to prevent self-inflating views during edit/preview
-        $session = \Config\Services::session();
-        if ($session->get('admin_id') || $session->get('user_id') || !empty($_COOKIE['admin_remember'])) {
-            return false;
-        }
-
-        // 3. Increment view in database (visitors refreshing/reloading will be counted as requested)
+        // 3. Increment view in database directly on each visit
         $stmt = $this->db->prepare("UPDATE posts SET views = views + 1, last_viewed_at = CURRENT_TIMESTAMP WHERE id = :id");
-        return $stmt->execute(['id' => $id]);
+        $res = $stmt->execute(['id' => $id]);
+
+        // 4. Record to daily views trend log
+        try {
+            $this->db->query("INSERT INTO daily_views_log (view_date, views_count) VALUES (CURDATE(), 1) ON DUPLICATE KEY UPDATE views_count = views_count + 1");
+        } catch (\Exception $e) {}
+
+        return $res;
     }
 
     public function getPostViews($id) {

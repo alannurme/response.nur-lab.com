@@ -255,9 +255,39 @@ class Admin extends Controller {
             'total_subscribers_count' => $totalSubscribersCount,
             'pending_questions_count' => $pendingQuestionsCount,
             'pending_guest_answers_count' => $pendingGuestAnswersCount,
+            'daily_views_chart' => $adminModel->getDailyViewsChart(7),
+            'search_analytics' => $adminModel->getSearchAnalytics(6),
+            'category_views_leaderboard' => $adminModel->getCategoryViewsLeaderboard(6),
+            'db_health' => $adminModel->getDatabaseHealth(),
+            'most_discussed' => $adminModel->getMostDiscussedArticles(5),
             'current_page' => 'dashboard',
             'settings' => $this->siteSettings
         ]);
+    }
+
+    public function quick_db_backup() {
+        $root = dirname(APPROOT);
+        $zipFile = $root . '/response_database_backup.zip';
+        $sqlFile = $root . '/response_database_backup.sql';
+        
+        $fileToDownload = file_exists($zipFile) ? $zipFile : (file_exists($sqlFile) ? $sqlFile : null);
+        if ($fileToDownload && file_exists($fileToDownload)) {
+            while (ob_get_level()) {
+                ob_end_clean();
+            }
+            header('Content-Description: File Transfer');
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="' . basename($fileToDownload) . '"');
+            header('Expires: 0');
+            header('Cache-Control: must-revalidate');
+            header('Pragma: public');
+            header('Content-Length: ' . filesize($fileToDownload));
+            readfile($fileToDownload);
+            exit;
+        }
+        
+        header('Location: ' . URLROOT . '/admin');
+        exit;
     }
 
     public function get_post_ajax($id) {
