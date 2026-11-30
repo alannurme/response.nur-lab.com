@@ -391,6 +391,7 @@
                         <?php 
                         if (!function_exists('renderCheckboxTree')) {
                             function renderCheckboxTree($categories, $parentId = null, $selectedIds = [], $mainCatId = null, $level = 0) {
+                                if (!is_array($categories)) return '';
                                 $branch = [];
                                 foreach ($categories as $cat) {
                                     $catParent = $cat['parent_id'] ? (int)$cat['parent_id'] : null;
@@ -428,9 +429,9 @@
                             }
                         }
 
-                        $post_cat_ids = array_map('intval', $data['post_category_ids'] ?? []);
+                        $post_cat_ids = array_map('intval', (array)($data['post_category_ids'] ?? []));
                         $mainCategoryId = isset($data['post']['category_id']) ? (int)$data['post']['category_id'] : null;
-                        echo renderCheckboxTree($data['categories'], null, $post_cat_ids, $mainCategoryId);
+                        echo renderCheckboxTree($data['categories'] ?? [], null, $post_cat_ids, $mainCategoryId);
                         ?>
                     </div>
                     <small style="color: var(--text-muted); margin-top: 5px; display: block; font-size: 12px;"><i class="fas fa-info-circle"></i> প্রতিটি পোস্টের জন্য শুধুমাত্র একটি নির্দিষ্ট মূল ক্যাটাগরি (Single Category) নির্বাচন করুন।</small>
@@ -445,7 +446,10 @@
                     <div class="form-group mb-3">
                         <select id="author_select" class="form-control">
                             <option value="">Search or select an author...</option>
-                            <?php foreach ($data['authors'] as $author): ?>
+                            <?php 
+                            $authorsList = is_array($data['authors'] ?? null) ? $data['authors'] : [];
+                            foreach ($authorsList as $author): 
+                            ?>
                                 <option value="<?= $author['id'] ?>" data-name="<?= htmlspecialchars($author['name']) ?>" data-email="<?= htmlspecialchars($author['email'] ?? '') ?>">
                                     <?= htmlspecialchars($author['name']) ?> (<?= htmlspecialchars($author['email'] ?? 'No Email') ?>)
                                 </option>
@@ -455,8 +459,8 @@
 
                     <div id="author_tags_container" style="display: flex; flex-direction: column; gap: 8px; margin-top: 15px;">
                         <?php 
-                        $post_author_ids = $data['post_author_ids'] ?? [];
-                        foreach ($data['authors'] as $author): 
+                        $post_author_ids = is_array($data['post_author_ids'] ?? null) ? $data['post_author_ids'] : [];
+                        foreach ($authorsList as $author): 
                             if (in_array($author['id'], $post_author_ids)):
                         ?>
                             <div id="author_tag_<?= $author['id'] ?>" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: 600; color: #1e293b;">

@@ -1,8 +1,12 @@
 <?php
-$db = \Config\Database::pdoConnect();
-
-$social_links_stmt = $db->query("SELECT url FROM social_links ORDER BY order_index ASC, id ASC");
-$social_urls = $social_links_stmt->fetchAll(\PDO::FETCH_COLUMN) ?: [];
+$social_urls = [];
+try {
+    $db = \Config\Database::pdoConnect();
+    $social_links_stmt = $db->query("SELECT url FROM social_links ORDER BY order_index ASC, id ASC");
+    $social_urls = $social_links_stmt ? ($social_links_stmt->fetchAll(\PDO::FETCH_COLUMN) ?: []) : [];
+} catch (\Throwable $e) {
+    $social_urls = [];
+}
 ?>
 <div class="admin-card mt-4" style="padding: 20px; border-radius: 12px; border-top: 4px solid #10b981; background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.02);">
     <h4 style="margin-bottom: 1.2rem; font-weight: 700; display: flex; justify-content: space-between; align-items: center; cursor: pointer;" data-bs-toggle="collapse" data-bs-target="#schemaMarkupCollapse" aria-expanded="true" aria-controls="schemaMarkupCollapse">

@@ -8,6 +8,8 @@ class AdminModel extends Model {
         $this->initPagesTable();
         $this->cleanupDeprecatedIslamicTables();
         $this->migratePostsLastViewedColumn();
+        $this->initAuthorsTable();
+        $this->initPostAuthorsTable();
     }
 
     public function cleanupDeprecatedIslamicTables() {
@@ -138,53 +140,57 @@ class AdminModel extends Model {
         }
     }
 
-    private function initAuthorsTable() {
-        $this->db->query("CREATE TABLE IF NOT EXISTS authors (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            name VARCHAR(100) NOT NULL,
-            email VARCHAR(100) NULL,
-            image VARCHAR(255) NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    public function initAuthorsTable() {
+        try {
+            $this->db->query("CREATE TABLE IF NOT EXISTS authors (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(100) NOT NULL,
+                email VARCHAR(100) NULL,
+                image VARCHAR(255) NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-        // Seed with default admin if empty
-        $count = $this->db->query("SELECT COUNT(*) FROM authors")->fetchColumn();
-        if ($count == 0) {
-            $stmt = $this->db->prepare("INSERT INTO authors (name, email) VALUES (:name, :email)");
-            $stmt->execute(['name' => 'Admin', 'email' => 'info@nur-lab.com']);
-        }
+            // Seed with default admin if empty
+            $count = $this->db->query("SELECT COUNT(*) FROM authors")->fetchColumn();
+            if ($count == 0) {
+                $stmt = $this->db->prepare("INSERT INTO authors (name, email) VALUES (:name, :email)");
+                $stmt->execute(['name' => 'Admin', 'email' => 'info@nur-lab.com']);
+            }
+        } catch (\Throwable $e) {}
     }
 
-    private function initPostAuthorsTable() {
-        $this->db->query("CREATE TABLE IF NOT EXISTS post_authors (
-            post_id INT NOT NULL,
-            author_id INT NOT NULL,
-            PRIMARY KEY (post_id, author_id),
-            FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
-            FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
-        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
+    public function initPostAuthorsTable() {
+        try {
+            $this->db->query("CREATE TABLE IF NOT EXISTS post_authors (
+                post_id INT NOT NULL,
+                author_id INT NOT NULL,
+                PRIMARY KEY (post_id, author_id),
+                FOREIGN KEY (post_id) REFERENCES posts(id) ON DELETE CASCADE,
+                FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4");
 
-        // Seed with existing authors from posts table
-        $count = $this->db->query("SELECT COUNT(*) FROM post_authors")->fetchColumn();
-        if ($count == 0) {
-            $admin_id = $this->db->query("SELECT id FROM authors WHERE name = 'Admin' LIMIT 1")->fetchColumn();
-            if ($admin_id) {
-                $posts = $this->db->query("SELECT id, author FROM posts")->fetchAll();
-                foreach ($posts as $post) {
-                    $author_name = !empty($post['author']) ? $post['author'] : 'Admin';
-                    $stmt = $this->db->prepare("SELECT id FROM authors WHERE name = :name LIMIT 1");
-                    $stmt->execute(['name' => $author_name]);
-                    $auth_id = $stmt->fetchColumn();
-                    if (!$auth_id) {
-                        $stmt_ins = $this->db->prepare("INSERT INTO authors (name) VALUES (:name)");
-                        $stmt_ins->execute(['name' => $author_name]);
-                        $auth_id = $this->db->lastInsertId();
+            // Seed with existing authors from posts table
+            $count = $this->db->query("SELECT COUNT(*) FROM post_authors")->fetchColumn();
+            if ($count == 0) {
+                $admin_id = $this->db->query("SELECT id FROM authors WHERE name = 'Admin' LIMIT 1")->fetchColumn();
+                if ($admin_id) {
+                    $posts = $this->db->query("SELECT id, author FROM posts")->fetchAll();
+                    foreach ($posts as $post) {
+                        $author_name = !empty($post['author']) ? $post['author'] : 'Admin';
+                        $stmt = $this->db->prepare("SELECT id FROM authors WHERE name = :name LIMIT 1");
+                        $stmt->execute(['name' => $author_name]);
+                        $auth_id = $stmt->fetchColumn();
+                        if (!$auth_id) {
+                            $stmt_ins = $this->db->prepare("INSERT INTO authors (name) VALUES (:name)");
+                            $stmt_ins->execute(['name' => $author_name]);
+                            $auth_id = $this->db->lastInsertId();
+                        }
+                        $stmt_pa = $this->db->prepare("INSERT IGNORE INTO post_authors (post_id, author_id) VALUES (:post_id, :author_id)");
+                        $stmt_pa->execute(['post_id' => $post['id'], 'author_id' => $auth_id]);
                     }
-                    $stmt_pa = $this->db->prepare("INSERT IGNORE INTO post_authors (post_id, author_id) VALUES (:post_id, :author_id)");
-                    $stmt_pa->execute(['post_id' => $post['id'], 'author_id' => $auth_id]);
                 }
             }
-        }
+        } catch (\Throwable $e) {}
     }
 
     private function initPostCategoriesTable() {
@@ -611,21 +617,42 @@ class AdminModel extends Model {
     }
 
     public function getPostCategoryIds($post_id) {
-        $stmt = $this->db->prepare("SELECT category_id FROM post_categories WHERE post_id = :post_id");
-        $stmt->execute(['post_id' => $post_id]);
-        return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        try {
+            $stmt = $this->db->prepare("SELECT category_id FROM post_categories WHERE post_id = :post_id");
+            $stmt->execute(['post_id' => $post_id]);
+            return $stmt->fetchAll(\PDO::FETCH_COLUMN) ?: [];
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     public function getPostAuthorIds($post_id) {
-        $stmt = $this->db->prepare("SELECT author_id FROM post_authors WHERE post_id = :post_id");
-        $stmt->execute(['post_id' => $post_id]);
-        return $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        try {
+            $stmt = $this->db->prepare("SELECT author_id FROM post_authors WHERE post_id = :post_id");
+            $stmt->execute(['post_id' => $post_id]);
+            return $stmt->fetchAll(\PDO::FETCH_COLUMN) ?: [];
+        } catch (\Throwable $e) {
+            $this->initAuthorsTable();
+            $this->initPostAuthorsTable();
+            return [];
+        }
     }
 
     // Authors CRUD
     public function getAuthors() {
-        $stmt = $this->db->query("SELECT * FROM authors ORDER BY name ASC");
-        return $stmt->fetchAll();
+        try {
+            $stmt = $this->db->query("SELECT * FROM authors ORDER BY name ASC");
+            return $stmt->fetchAll() ?: [];
+        } catch (\Throwable $e) {
+            $this->initAuthorsTable();
+            $this->initPostAuthorsTable();
+            try {
+                $stmt = $this->db->query("SELECT * FROM authors ORDER BY name ASC");
+                return $stmt->fetchAll() ?: [];
+            } catch (\Throwable $e2) {
+                return [];
+            }
+        }
     }
 
     public function getAuthorById($id) {

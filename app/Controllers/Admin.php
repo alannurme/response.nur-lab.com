@@ -3783,6 +3783,11 @@ class Admin extends Controller {
         }
 
         $post = $postModel->getPostById($id);
+        if (!$post) {
+            $page = isset($_GET['page']) ? intval($_GET['page']) : 1;
+            header('Location: ' . URLROOT . '/admin/posts?page=' . $page . '&error=not_found');
+            exit;
+        }
         $categories = $adminModel->getCategories();
         $authors = $adminModel->getAuthors();
         $post_category_ids = $adminModel->getPostCategoryIds($id);
