@@ -256,40 +256,71 @@ class PostModel extends Model {
         return $stmt->fetchAll();
     }
 
-    public function getPostsByCategoryForAdmin($categoryId = null, $limit = 100, $offset = 0, $showMode = 'all') {
-        if ($categoryId === null) {
-            $sql = "SELECT p.id, p.category_id, p.title, p.slug, p.excerpt, p.featured_image, p.post_type, p.views, p.fake_views, p.status, p.created_at,
-                           c2.name as main_category,
-                           GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') as secondary_categories,
-                           COALESCE(GROUP_CONCAT(DISTINCT a.name SEPARATOR ', '), p.author, 'Admin') as author_name
-                     FROM posts p
-                     LEFT JOIN post_categories pc ON p.id = pc.post_id
-                     LEFT JOIN categories c ON pc.category_id = c.id
-                     LEFT JOIN categories c2 ON p.category_id = c2.id
-                     LEFT JOIN post_authors pa ON p.id = pa.post_id
-                     LEFT JOIN authors a ON pa.author_id = a.id
-                     GROUP BY p.id
-                     ORDER BY p.created_at DESC
-                     LIMIT :limit OFFSET :offset";
-            $stmt = $this->db->prepare($sql);
-        } else {
-            $whereClause = ($showMode === 'primary') ? "p.category_id = :category_id" : "(p.category_id = :category_id OR pc.category_id = :category_id)";
-            $sql = "SELECT p.id, p.category_id, p.title, p.slug, p.excerpt, p.featured_image, p.post_type, p.views, p.fake_views, p.status, p.created_at,
-                            c2.name as main_category,
-                            GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') as secondary_categories,
-                            COALESCE(GROUP_CONCAT(DISTINCT a.name SEPARATOR ', '), p.author, 'Admin') as author_name
-                    FROM posts p
-                    LEFT JOIN post_categories pc ON p.id = pc.post_id
-                    LEFT JOIN categories c ON pc.category_id = c.id
-                    LEFT JOIN categories c2 ON p.category_id = c2.id
-                    LEFT JOIN post_authors pa ON p.id = pa.post_id
-                    LEFT JOIN authors a ON pa.author_id = a.id
-                    WHERE $whereClause
-                    GROUP BY p.id
-                    ORDER BY p.created_at DESC
-                    LIMIT :limit OFFSET :offset";
-            $stmt = $this->db->prepare($sql);
-            $stmt->bindValue(':category_id', (int)$categoryId, \PDO::PARAM_INT);
+    private function buildAdminCategoryFilterSql($categoryId, $showMode, array $filters, array &$params) {
+        $conditions = [];
+        if ($categoryId !== null) {
+            $conditions[] = ($showMode === 'primary')
+                ? "p.category_id = :category_id"
+                : "(p.category_id = :category_id OR pc.category_id = :category_id)";
+            $params[':category_id'] = (int)$categoryId;
+        }
+
+        $status = $filters['status'] ?? 'all';
+        if ($status === 'published' || $status === 'draft') {
+            $conditions[] = "p.status = :status";
+            $params[':status'] = $status;
+        }
+
+        $image = $filters['image'] ?? 'all';
+        if ($image === 'with_image') {
+            $conditions[] = "(p.featured_image IS NOT NULL AND TRIM(p.featured_image) != '')";
+        } elseif ($image === 'no_image') {
+            $conditions[] = "(p.featured_image IS NULL OR TRIM(p.featured_image) = '')";
+        }
+
+        $seo = $filters['seo'] ?? 'all';
+        if ($seo === 'missing_seo') {
+            $conditions[] = "(p.seo_title IS NULL OR TRIM(p.seo_title) = '' OR p.seo_description IS NULL OR TRIM(p.seo_description) = '')";
+        } elseif ($seo === 'has_schema') {
+            $conditions[] = "(p.schema_data IS NOT NULL AND TRIM(p.schema_data) != '' AND TRIM(p.schema_data) != 'null')";
+        } elseif ($seo === 'no_schema') {
+            $conditions[] = "(p.schema_data IS NULL OR TRIM(p.schema_data) = '' OR TRIM(p.schema_data) = 'null')";
+        }
+
+        return !empty($conditions) ? 'WHERE ' . implode(' AND ', $conditions) : '';
+    }
+
+    public function getPostsByCategoryForAdmin($categoryId = null, $limit = 100, $offset = 0, $showMode = 'all', array $filters = []) {
+        $params = [];
+        $whereSql = $this->buildAdminCategoryFilterSql($categoryId, $showMode, $filters, $params);
+
+        $sortMap = [
+            'newest'       => 'p.created_at DESC',
+            'oldest'       => 'p.created_at ASC',
+            'most_viewed'  => 'p.views DESC, p.created_at DESC',
+            'least_viewed' => 'p.views ASC, p.created_at DESC',
+            'title_asc'    => 'p.title ASC',
+        ];
+        $orderBy = $sortMap[$filters['sort'] ?? 'newest'] ?? 'p.created_at DESC';
+
+        $sql = "SELECT p.id, p.category_id, p.title, p.slug, p.excerpt, p.featured_image, p.post_type, p.views, p.fake_views, p.status, p.created_at,
+                       c2.name as main_category,
+                       GROUP_CONCAT(DISTINCT c.name ORDER BY c.name SEPARATOR ', ') as secondary_categories,
+                       COALESCE(GROUP_CONCAT(DISTINCT a.name SEPARATOR ', '), p.author, 'Admin') as author_name
+                FROM posts p
+                LEFT JOIN post_categories pc ON p.id = pc.post_id
+                LEFT JOIN categories c ON pc.category_id = c.id
+                LEFT JOIN categories c2 ON p.category_id = c2.id
+                LEFT JOIN post_authors pa ON p.id = pa.post_id
+                LEFT JOIN authors a ON pa.author_id = a.id
+                $whereSql
+                GROUP BY p.id
+                ORDER BY $orderBy
+                LIMIT :limit OFFSET :offset";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $val) {
+            $stmt->bindValue($key, $val, is_int($val) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
         }
         $stmt->bindValue(':limit', (int)$limit, \PDO::PARAM_INT);
         $stmt->bindValue(':offset', (int)$offset, \PDO::PARAM_INT);
@@ -297,19 +328,21 @@ class PostModel extends Model {
         return $stmt->fetchAll();
     }
 
-    public function getPostsCountByCategoryForAdmin($categoryId = null, $showMode = 'all') {
-        if ($categoryId === null) {
-            // Root folder = ALL posts
-            $sql = "SELECT COUNT(DISTINCT p.id) FROM posts p";
-            $stmt = $this->db->prepare($sql);
-        } else {
-            $whereClause = ($showMode === 'primary') ? "p.category_id = :category_id" : "(p.category_id = :category_id OR pc.category_id = :category_id)";
-            $sql = "SELECT COUNT(DISTINCT p.id) 
-                    FROM posts p
-                    LEFT JOIN post_categories pc ON p.id = pc.post_id
-                    WHERE $whereClause";
-            $stmt = $this->db->prepare($sql);
-            $stmt->bindValue(':category_id', (int)$categoryId, \PDO::PARAM_INT);
+    public function getPostsCountByCategoryForAdmin($categoryId = null, $showMode = 'all', array $filters = []) {
+        $params = [];
+        $whereSql = $this->buildAdminCategoryFilterSql($categoryId, $showMode, $filters, $params);
+        $joinSql = ($categoryId !== null && $showMode !== 'primary')
+            ? "LEFT JOIN post_categories pc ON p.id = pc.post_id"
+            : "";
+
+        $sql = "SELECT COUNT(DISTINCT p.id)
+                FROM posts p
+                $joinSql
+                $whereSql";
+
+        $stmt = $this->db->prepare($sql);
+        foreach ($params as $key => $val) {
+            $stmt->bindValue($key, $val, is_int($val) ? \PDO::PARAM_INT : \PDO::PARAM_STR);
         }
         $stmt->execute();
         return (int)$stmt->fetchColumn();

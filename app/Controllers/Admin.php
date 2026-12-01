@@ -676,11 +676,35 @@ class Admin extends Controller {
             $showMode = $_COOKIE['show_mode'] === 'primary' ? 'primary' : 'all';
         }
         
+        $filterStatus = $_GET['status'] ?? 'all';
+        if (!in_array($filterStatus, ['all', 'published', 'draft'], true)) {
+            $filterStatus = 'all';
+        }
+        $filterImage = $_GET['image'] ?? 'all';
+        if (!in_array($filterImage, ['all', 'with_image', 'no_image'], true)) {
+            $filterImage = 'all';
+        }
+        $filterSeo = $_GET['seo'] ?? 'all';
+        if (!in_array($filterSeo, ['all', 'missing_seo', 'has_schema', 'no_schema'], true)) {
+            $filterSeo = 'all';
+        }
+        $sortBy = $_GET['sort'] ?? 'newest';
+        if (!in_array($sortBy, ['newest', 'oldest', 'most_viewed', 'least_viewed', 'title_asc'], true)) {
+            $sortBy = 'newest';
+        }
+
+        $filters = [
+            'status' => $filterStatus,
+            'image'  => $filterImage,
+            'seo'    => $filterSeo,
+            'sort'   => $sortBy,
+        ];
+
         // Fetch posts inside this folder
-        $posts = $postModel->getPostsByCategoryForAdmin($categoryId, $limit, $offset, $showMode);
+        $posts = $postModel->getPostsByCategoryForAdmin($categoryId, $limit, $offset, $showMode, $filters);
         
         // Get total counts
-        $totalCount = $postModel->getPostsCountByCategoryForAdmin($categoryId, $showMode);
+        $totalCount = $postModel->getPostsCountByCategoryForAdmin($categoryId, $showMode, $filters);
         $totalPages = ceil($totalCount / $limit);
         
         // Fetch posts only for the active folder tree branch to populate the tree on load
@@ -728,6 +752,7 @@ class Admin extends Controller {
             'totalPages' => $totalPages,
             'totalCount' => $totalCount,
             'showMode' => $showMode,
+            'filters' => $filters,
             'settings' => $this->siteSettings
         ]);
     }

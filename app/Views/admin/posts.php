@@ -1316,6 +1316,65 @@
         align-items: center;
     }
 
+    .files-header-controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .article-filter-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .article-filter-select {
+        padding: 6px 10px;
+        font-size: 13px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        background: #f8fafc;
+        color: #334155;
+        outline: none;
+        cursor: pointer;
+        transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .article-filter-select:hover,
+    .article-filter-select:focus {
+        border-color: #2563eb;
+        background: #ffffff;
+    }
+
+    .article-filter-select.is-active {
+        border-color: #2563eb;
+        background: #eff6ff;
+        color: #1d4ed8;
+        font-weight: 600;
+    }
+
+    .btn-filter-reset {
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        border: 1px solid #fecaca;
+        background: #fef2f2;
+        color: #dc2626;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        transition: background 0.15s ease;
+    }
+
+    .btn-filter-reset:hover {
+        background: #fee2e2;
+    }
+
     .explorer-select {
         padding: 6px 12px;
         font-size: 13px;
@@ -1749,6 +1808,17 @@
             align-items: stretch !important;
             gap: 12px !important;
         }
+        .files-header-controls {
+            width: 100% !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+        }
+        .article-filter-bar {
+            width: 100% !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            gap: 8px !important;
+        }
         .bulk-action-bar {
             width: 100% !important;
             display: flex !important;
@@ -2170,17 +2240,65 @@ if (!empty($data['breadcrumbs'])) {
             <?php endif; ?>
 
             <!-- Posts/Files Section -->
+            <?php
+                $curFilters = $data['filters'] ?? ['status' => 'all', 'image' => 'all', 'seo' => 'all', 'sort' => 'newest'];
+                $fStatus = $curFilters['status'] ?? 'all';
+                $fImage  = $curFilters['image'] ?? 'all';
+                $fSeo    = $curFilters['seo'] ?? 'all';
+                $fSort   = $curFilters['sort'] ?? 'newest';
+                $hasActiveFilters = ($fStatus !== 'all' || $fImage !== 'all' || $fSeo !== 'all' || $fSort !== 'newest');
+            ?>
             <div class="files-section">
                 <div class="files-header">
-                    <h2 class="files-header-title">Articles inside this Folder</h2>
-                    <div class="bulk-action-bar">
-                        <select class="explorer-select" id="bulkActionSelect">
-                            <option value="-1">Bulk Actions</option>
-                            <option value="publish">Mark as Published (পাবলিশ)</option>
-                            <option value="unpublish">Mark as Unpublished (আনপাবলিশ - লিঙ্ক অনলি)</option>
-                            <option value="delete">Move to Trash</option>
-                        </select>
-                        <button class="btn-explorer btn-explorer-secondary" onclick="applyBulkAction()" style="padding: 6px 12px;">Apply</button>
+                    <h2 class="files-header-title">
+                        Articles inside this Folder
+                        <span style="font-size: 12px; font-weight: 600; color: #475569; background: #f1f5f9; padding: 2px 8px; border-radius: 999px; margin-left: 6px;"><?= (int)($data['totalCount'] ?? count($data['posts'])) ?></span>
+                    </h2>
+                    <div class="files-header-controls">
+                        <div class="article-filter-bar">
+                            <select class="article-filter-select <?= $fStatus !== 'all' ? 'is-active' : '' ?>" id="filterStatus" onchange="applyArticleFilters()" title="স্ট্যাটাস অনুযায়ী ফিল্টার করুন">
+                                <option value="all" <?= $fStatus === 'all' ? 'selected' : '' ?>>সব স্ট্যাটাস (All)</option>
+                                <option value="published" <?= $fStatus === 'published' ? 'selected' : '' ?>>Published (পাবলিশড)</option>
+                                <option value="draft" <?= $fStatus === 'draft' ? 'selected' : '' ?>>Unpublished / Draft (আনপাবলিশড)</option>
+                            </select>
+
+                            <select class="article-filter-select <?= $fImage !== 'all' ? 'is-active' : '' ?>" id="filterImage" onchange="applyArticleFilters()" title="ফিচার্ড ছবি অনুযায়ী ফিল্টার করুন">
+                                <option value="all" <?= $fImage === 'all' ? 'selected' : '' ?>>সব ছবি (Images)</option>
+                                <option value="with_image" <?= $fImage === 'with_image' ? 'selected' : '' ?>>ছবি আছে (Has Image)</option>
+                                <option value="no_image" <?= $fImage === 'no_image' ? 'selected' : '' ?>>ছবি নেই (No Image)</option>
+                            </select>
+
+                            <select class="article-filter-select <?= $fSeo !== 'all' ? 'is-active' : '' ?>" id="filterSeo" onchange="applyArticleFilters()" title="SEO ও Schema অনুযায়ী ফিল্টার করুন">
+                                <option value="all" <?= $fSeo === 'all' ? 'selected' : '' ?>>সব SEO / Schema</option>
+                                <option value="missing_seo" <?= $fSeo === 'missing_seo' ? 'selected' : '' ?>>SEO অসম্পূর্ণ (Missing SEO)</option>
+                                <option value="has_schema" <?= $fSeo === 'has_schema' ? 'selected' : '' ?>>Schema আছে (Has Schema)</option>
+                                <option value="no_schema" <?= $fSeo === 'no_schema' ? 'selected' : '' ?>>Schema নেই (No Schema)</option>
+                            </select>
+
+                            <select class="article-filter-select <?= $fSort !== 'newest' ? 'is-active' : '' ?>" id="filterSort" onchange="applyArticleFilters()" title="সাজানোর ধরন নির্বাচন করুন">
+                                <option value="newest" <?= $fSort === 'newest' ? 'selected' : '' ?>>নতুন আগে (Newest)</option>
+                                <option value="oldest" <?= $fSort === 'oldest' ? 'selected' : '' ?>>পুরোনো আগে (Oldest)</option>
+                                <option value="most_viewed" <?= $fSort === 'most_viewed' ? 'selected' : '' ?>>সর্বোচ্চ ভিউ (Most Viewed)</option>
+                                <option value="least_viewed" <?= $fSort === 'least_viewed' ? 'selected' : '' ?>>সর্বনিম্ন ভিউ (Least Viewed)</option>
+                                <option value="title_asc" <?= $fSort === 'title_asc' ? 'selected' : '' ?>>শিরোনাম (A–Z / ক–হ)</option>
+                            </select>
+
+                            <?php if ($hasActiveFilters): ?>
+                                <button type="button" class="btn-filter-reset" onclick="resetArticleFilters()" title="সব ফিল্টার রিসেট করুন">
+                                    <i class="fas fa-times"></i> রিসেট
+                                </button>
+                            <?php endif; ?>
+                        </div>
+
+                        <div class="bulk-action-bar">
+                            <select class="explorer-select" id="bulkActionSelect">
+                                <option value="-1">Bulk Actions</option>
+                                <option value="publish">Mark as Published (পাবলিশ)</option>
+                                <option value="unpublish">Mark as Unpublished (আনপাবলিশ - লিঙ্ক অনলি)</option>
+                                <option value="delete">Move to Trash</option>
+                            </select>
+                            <button class="btn-explorer btn-explorer-secondary" onclick="applyBulkAction()" style="padding: 6px 12px;">Apply</button>
+                        </div>
                     </div>
                 </div>
 
@@ -2345,21 +2463,26 @@ if (!empty($data['breadcrumbs'])) {
                     <!-- Pagination -->
                     <?php if (isset($data['totalPages']) && $data['totalPages'] > 1): 
                         $modeParam = isset($data['showMode']) ? '&show_mode=' . $data['showMode'] : '';
+                        $filterParams = '';
+                        if ($fStatus !== 'all') $filterParams .= '&status=' . urlencode($fStatus);
+                        if ($fImage !== 'all')  $filterParams .= '&image=' . urlencode($fImage);
+                        if ($fSeo !== 'all')    $filterParams .= '&seo=' . urlencode($fSeo);
+                        if ($fSort !== 'newest') $filterParams .= '&sort=' . urlencode($fSort);
                     ?>
                         <div class="explorer-pagination">
                             <div>
                                 Showing Page <?= $data['currentPageNum'] ?> of <?= $data['totalPages'] ?> (<?= $data['totalCount'] ?> items total)
                             </div>
                             <div class="pagination-buttons">
-                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?>&page=1" class="pagination-btn <?= $data['currentPageNum'] <= 1 ? 'disabled' : '' ?>">&laquo;</a>
-                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?>&page=<?= max(1, $data['currentPageNum'] - 1) ?>" class="pagination-btn <?= $data['currentPageNum'] <= 1 ? 'disabled' : '' ?>">&lsaquo;</a>
+                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?><?= $filterParams ?>&page=1" class="pagination-btn <?= $data['currentPageNum'] <= 1 ? 'disabled' : '' ?>">&laquo;</a>
+                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?><?= $filterParams ?>&page=<?= max(1, $data['currentPageNum'] - 1) ?>" class="pagination-btn <?= $data['currentPageNum'] <= 1 ? 'disabled' : '' ?>">&lsaquo;</a>
                                 
                                 <?php for ($i = 1; $i <= $data['totalPages']; $i++): ?>
-                                    <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?>&page=<?= $i ?>" class="pagination-btn <?= $data['currentPageNum'] == $i ? 'active' : '' ?>"><?= $i ?></a>
+                                    <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?><?= $filterParams ?>&page=<?= $i ?>" class="pagination-btn <?= $data['currentPageNum'] == $i ? 'active' : '' ?>"><?= $i ?></a>
                                 <?php endfor; ?>
                                 
-                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?>&page=<?= min($data['totalPages'], $data['currentPageNum'] + 1) ?>" class="pagination-btn <?= $data['currentPageNum'] >= $data['totalPages'] ? 'disabled' : '' ?>">&rsaquo;</a>
-                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?>&page=<?= $data['totalPages'] ?>" class="pagination-btn <?= $data['currentPageNum'] >= $data['totalPages'] ? 'disabled' : '' ?>">&raquo;</a>
+                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?><?= $filterParams ?>&page=<?= min($data['totalPages'], $data['currentPageNum'] + 1) ?>" class="pagination-btn <?= $data['currentPageNum'] >= $data['totalPages'] ? 'disabled' : '' ?>">&rsaquo;</a>
+                                <a href="?category_id=<?= $data['categoryId'] ?><?= $modeParam ?><?= $filterParams ?>&page=<?= $data['totalPages'] ?>" class="pagination-btn <?= $data['currentPageNum'] >= $data['totalPages'] ? 'disabled' : '' ?>">&raquo;</a>
                             </div>
                         </div>
                     <?php endif; ?>
@@ -6936,6 +7059,42 @@ function autoFixPostOrder(btn) {
             btn.innerHTML = origHtml;
         }
     });
+}
+
+function applyArticleFilters() {
+    const url = new URL(window.location.href);
+    const status = document.getElementById('filterStatus')?.value || 'all';
+    const image  = document.getElementById('filterImage')?.value || 'all';
+    const seo    = document.getElementById('filterSeo')?.value || 'all';
+    const sort   = document.getElementById('filterSort')?.value || 'newest';
+
+    if (status !== 'all') url.searchParams.set('status', status); else url.searchParams.delete('status');
+    if (image !== 'all')  url.searchParams.set('image', image);   else url.searchParams.delete('image');
+    if (seo !== 'all')    url.searchParams.set('seo', seo);       else url.searchParams.delete('seo');
+    if (sort !== 'newest') url.searchParams.set('sort', sort);    else url.searchParams.delete('sort');
+
+    url.searchParams.set('page', '1');
+
+    if (typeof loadCategoryPage === 'function') {
+        loadCategoryPage(url.toString());
+    } else {
+        window.location.href = url.toString();
+    }
+}
+
+function resetArticleFilters() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('status');
+    url.searchParams.delete('image');
+    url.searchParams.delete('seo');
+    url.searchParams.delete('sort');
+    url.searchParams.set('page', '1');
+
+    if (typeof loadCategoryPage === 'function') {
+        loadCategoryPage(url.toString());
+    } else {
+        window.location.href = url.toString();
+    }
 }
 </script>
 
