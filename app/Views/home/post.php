@@ -198,24 +198,20 @@ if (!function_exists('resolve_blog_image')) {
     }
 
     .post-body a,
-    .post-footnotes-box a {
-        color: var(--primary) !important;
+    .post-footnotes-box a,
+    .post-body blockquote a,
+    .post-footnotes-box a:not(.footnote-back-link) {
+        color: #047857 !important;
         text-decoration: none !important;
-        font-weight: 600;
+        font-weight: 700 !important;
         transition: 0.2s all ease;
     }
     .post-body a:hover,
-    .post-footnotes-box a:hover {
-        color: var(--primary-dark) !important;
-        text-decoration: none !important;
-    }
-    .post-body blockquote a,
+    .post-footnotes-box a:hover,
     .post-body blockquote a:hover,
-    .post-footnotes-box a:not(.footnote-back-link),
     .post-footnotes-box a:not(.footnote-back-link):hover {
-        color: #000000 !important;
-        font-weight: 700 !important;
-        text-decoration: none !important;
+        color: #065f46 !important;
+        text-decoration: underline !important;
     }
 
     .container-post {
@@ -1046,7 +1042,7 @@ document.addEventListener('DOMContentLoaded', function() {
         count++;
         // Escape double quotes and single quotes for safe inclusion inside the HTML attribute
         const escapedText = refText.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-        return ` ${refText} <sup class="footnote-ref-sup" style="scroll-margin-top: 45vh; display: inline-block;"><a href="#${noteId}" id="${refId}" class="footnote-ref-link" data-footnote="${escapedText}" style="text-decoration: none; font-weight: 700; color: var(--primary); padding: 0 2px;">[${currentCount}]</a></sup>`;
+        return ` ${refText} <sup class="footnote-ref-sup" style="scroll-margin-top: 45vh; display: inline-block;"><a href="#${noteId}" id="${refId}" class="footnote-ref-link" data-footnote="${escapedText}" style="text-decoration: none; font-weight: 700; color: #047857; padding: 0 2px;">[${currentCount}]</a></sup>`;
     });
     
     postBody.innerHTML = html;
@@ -1266,7 +1262,7 @@ document.addEventListener('DOMContentLoaded', function() {
             let li = document.createElement('li');
             li.id = noteId;
             li.style.cssText = 'margin-bottom: 10px; scroll-margin-top: 120px;'; // prevent header overlap
-            li.innerHTML = `${refText} <a href="#${refId}" class="footnote-back-link" style="text-decoration: none; color: var(--primary); font-weight: bold; margin-left: 5px;">&#8617;</a>`;
+            li.innerHTML = `${refText} <a href="#${refId}" class="footnote-back-link" style="text-decoration: none; color: #047857; font-weight: bold; margin-left: 5px;">&#8617;</a>`;
             ol.appendChild(li);
         });
         
@@ -1486,7 +1482,7 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             
             // Replace in HTML content with superscript anchor link
-            const replacement = `<sup><a href="#ref-note-${index}" id="ref-link-${index}" class="footnote-ref-link" style="color: #2563eb; font-weight: 700; text-decoration: none; padding: 0 2px;">[${index}]</a></sup>`;
+            const replacement = `<sup><a href="#ref-note-${index}" id="ref-link-${index}" class="footnote-ref-link" style="color: #047857; font-weight: 700; text-decoration: none; padding: 0 2px;">[${index}]</a></sup>`;
             contentHtml = contentHtml.replace(match[0], replacement);
             // Reset regex index to account for replaced string length difference
             regex.lastIndex -= match[0].length - replacement.length;
@@ -1513,11 +1509,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 let text = fn.displayText;
                 // If there's a link, let's wrap it in an anchor tag
                 if (fn.linkText) {
-                    text = `<a href="${fn.linkText}" target="_blank" style="color: #000000; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
+                    text = `<a href="${fn.linkText}" target="_blank" style="color: #047857; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
                 }
                 footnoteHtml += `<li id="ref-note-${fn.index}" style="margin-bottom: 8px; padding-left: 4px;">
                     ${text} 
-                    <a href="#ref-link-${fn.index}" style="color: #2563eb; text-decoration: none; margin-left: 6px; font-weight: bold;" title="Back to text">↵</a>
+                    <a href="#ref-link-${fn.index}" style="color: #047857; text-decoration: none; margin-left: 6px; font-weight: bold;" title="Back to text">↵</a>
                 </li>`;
             });
             

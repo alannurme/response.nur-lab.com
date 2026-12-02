@@ -172,13 +172,21 @@
         margin-bottom: 0;
     }
 
+    .post-body a,
     .post-body blockquote a,
-    .post-body blockquote a:hover,
-    .post-footnotes-box a:not(.footnote-back-link),
-    .post-footnotes-box a:not(.footnote-back-link):hover {
-        color: #000000 !important;
+    .post-footnotes-box a,
+    .post-footnotes-box a:not(.footnote-back-link) {
+        color: #047857 !important;
         font-weight: 700 !important;
         text-decoration: none !important;
+        transition: 0.2s all ease;
+    }
+    .post-body a:hover,
+    .post-body blockquote a:hover,
+    .post-footnotes-box a:hover,
+    .post-footnotes-box a:not(.footnote-back-link):hover {
+        color: #065f46 !important;
+        text-decoration: underline !important;
     }
 
     .post-body ul, 
@@ -5528,9 +5536,9 @@ body.organize-drag-active #organize-root-list {
             const escapedText = displayText.replace(/"/g, '&quot;');
             let inlineHtml = displayText;
             if (linkText) {
-                inlineHtml = `<a href="${linkText}" target="_blank" style="color: #2563eb; text-decoration: underline;">${displayText}</a>`;
+                inlineHtml = `<a href="${linkText}" target="_blank" style="color: #047857; font-weight: 700; text-decoration: none;">${displayText}</a>`;
             }
-            const replacement = `${inlineHtml} <sup><a href="#admin-ref-note-${index}" id="admin-ref-link-${index}" class="footnote-ref-link" title="${escapedText}" data-tooltip="${escapedText}" style="color: #2563eb; font-weight: 700; text-decoration: none; padding: 0 2px;">[${index}]</a></sup>`;
+            const replacement = `${inlineHtml} <sup><a href="#admin-ref-note-${index}" id="admin-ref-link-${index}" class="footnote-ref-link" title="${escapedText}" data-tooltip="${escapedText}" style="color: #047857; font-weight: 700; text-decoration: none; padding: 0 2px;">[${index}]</a></sup>`;
             contentHtml = contentHtml.replace(match[0], replacement);
             regex.lastIndex -= match[0].length - replacement.length;
             index++;
@@ -5590,11 +5598,11 @@ body.organize-drag-active #organize-root-list {
             footnotes.forEach(fn => {
                 let text = fn.displayText;
                 if (fn.linkText) {
-                    text = `<a href="${fn.linkText}" target="_blank" style="color: #000000; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
+                    text = `<a href="${fn.linkText}" target="_blank" style="color: #047857; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
                 }
                 footnoteHtml += `<li id="admin-ref-note-${fn.index}" style="margin-bottom: 8px; padding-left: 4px;">
                     ${text} 
-                    <a href="#admin-ref-link-${fn.index}" style="color: #2563eb; text-decoration: none; margin-left: 6px; font-weight: bold;" title="Back to text">↵</a>
+                    <a href="#admin-ref-link-${fn.index}" style="color: #047857; text-decoration: none; margin-left: 6px; font-weight: bold;" title="Back to text">↵</a>
                 </li>`;
             });
             
