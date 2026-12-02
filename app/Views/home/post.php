@@ -209,6 +209,14 @@ if (!function_exists('resolve_blog_image')) {
         color: var(--primary-dark) !important;
         text-decoration: none !important;
     }
+    .post-body blockquote a,
+    .post-body blockquote a:hover,
+    .post-footnotes-box a:not(.footnote-back-link),
+    .post-footnotes-box a:not(.footnote-back-link):hover {
+        color: #000000 !important;
+        font-weight: 700 !important;
+        text-decoration: none !important;
+    }
 
     .container-post {
         max-width: 1440px !important;
@@ -1505,7 +1513,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 let text = fn.displayText;
                 // If there's a link, let's wrap it in an anchor tag
                 if (fn.linkText) {
-                    text = `<a href="${fn.linkText}" target="_blank" style="color: #2563eb; text-decoration: underline;">${fn.displayText}</a>`;
+                    text = `<a href="${fn.linkText}" target="_blank" style="color: #000000; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
                 }
                 footnoteHtml += `<li id="ref-note-${fn.index}" style="margin-bottom: 8px; padding-left: 4px;">
                     ${text} 

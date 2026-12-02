@@ -172,6 +172,15 @@
         margin-bottom: 0;
     }
 
+    .post-body blockquote a,
+    .post-body blockquote a:hover,
+    .post-footnotes-box a:not(.footnote-back-link),
+    .post-footnotes-box a:not(.footnote-back-link):hover {
+        color: #000000 !important;
+        font-weight: 700 !important;
+        text-decoration: none !important;
+    }
+
     .post-body ul, 
     .post-body ol {
         margin-bottom: 20px;
@@ -5581,7 +5590,7 @@ body.organize-drag-active #organize-root-list {
             footnotes.forEach(fn => {
                 let text = fn.displayText;
                 if (fn.linkText) {
-                    text = `<a href="${fn.linkText}" target="_blank" style="color: #2563eb; text-decoration: underline;">${fn.displayText}</a>`;
+                    text = `<a href="${fn.linkText}" target="_blank" style="color: #000000; font-weight: 700; text-decoration: none;">${fn.displayText}</a>`;
                 }
                 footnoteHtml += `<li id="admin-ref-note-${fn.index}" style="margin-bottom: 8px; padding-left: 4px;">
                     ${text} 
