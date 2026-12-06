@@ -868,6 +868,28 @@ if (empty($current_page)) {
                 <a href="<?= URLROOT ?>/" target="_blank" class="nav-item">
                     <i class="fas fa-globe"></i><span>Visit Website</span>
                 </a>
+
+                <?php $visitor_tracking_active = in_array($current_page, ['visitor_overview', 'visitor_searches', 'visitor_locations', 'visitor_visits']); ?>
+                <div class="dropdown-wrapper">
+                    <div class="nav-item has-dropdown <?= $visitor_tracking_active ? 'active' : '' ?>">
+                        <i class="fas fa-chart-line" style="color: #059669;"></i><span>Visitor Tracking</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-content" <?= $visitor_tracking_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/visitor_overview" class="<?= $current_page == 'visitor_overview' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-tachometer-alt"></i> Overview & Trends
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/visitor_searches" class="<?= $current_page == 'visitor_searches' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-search"></i> Search Tracking
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/visitor_locations" class="<?= $current_page == 'visitor_locations' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-map-marker-alt"></i> IP & Countries
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/visitor_visits" class="<?= $current_page == 'visitor_visits' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-shoe-prints"></i> Live Visits & Sources
+                        </a>
+                    </div>
+                </div>
             </div>
 
             <div class="nav-group">

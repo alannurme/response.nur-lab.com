@@ -290,6 +290,176 @@ class Admin extends Controller {
         exit;
     }
 
+    public function visitor_overview() {
+        $this->renderVisitorTracking('overview');
+    }
+
+    public function visitor_searches() {
+        $this->renderVisitorTracking('searches');
+    }
+
+    public function visitor_locations() {
+        $this->renderVisitorTracking('locations');
+    }
+
+    public function visitor_visits() {
+        $this->renderVisitorTracking('visits');
+    }
+
+    public function clear_visitor_logs() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/admin/visitor_overview');
+            exit;
+        }
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::ensureTables();
+        $db = \Config\Database::pdoConnect();
+        $type = $_POST['type'] ?? 'visits';
+        if ($type === 'searches') {
+            $db->exec("TRUNCATE TABLE visitor_search_events");
+            $db->exec("TRUNCATE TABLE search_logs");
+            header('Location: ' . URLROOT . '/admin/visitor_searches?msg=cleared');
+        } else {
+            $db->exec("TRUNCATE TABLE visitor_logs");
+            header('Location: ' . URLROOT . '/admin/visitor_overview?msg=cleared');
+        }
+        exit;
+    }
+
+    private function renderVisitorTracking($tab) {
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::ensureTables();
+        if ($tab === 'overview' || $tab === 'locations') {
+            \App\Helpers\VisitorTracker::resolvePendingGeoIps(10);
+        }
+
+        $db = \Config\Database::pdoConnect();
+        $searchFilter = trim($_GET['q'] ?? '');
+        $zeroOnly = isset($_GET['zero']) && $_GET['zero'] === '1';
+
+        $summary = [
+            'total_visits' => (int)$db->query("SELECT COUNT(*) FROM visitor_logs")->fetchColumn(),
+            'today_visits' => (int)$db->query("SELECT COUNT(*) FROM visitor_logs WHERE DATE(visited_at) = CURDATE()")->fetchColumn(),
+            'unique_ips'   => (int)$db->query("SELECT COUNT(DISTINCT ip_address) FROM visitor_logs")->fetchColumn(),
+            'unique_countries' => (int)$db->query("SELECT COUNT(DISTINCT country) FROM visitor_logs WHERE country != '' AND country != 'Unknown'")->fetchColumn(),
+            'total_searches' => (int)$db->query("SELECT COALESCE(SUM(hits), 0) FROM search_logs")->fetchColumn(),
+            'zero_result_searches' => (int)$db->query("SELECT COUNT(*) FROM search_logs WHERE results_count = 0")->fetchColumn(),
+        ];
+
+        $dailyChart = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = date('Y-m-d', strtotime("-$i days"));
+            $dailyChart[$d] = ['label' => date('d M', strtotime($d)), 'visits' => 0, 'searches' => 0];
+        }
+        foreach ($db->query("SELECT DATE(visited_at) as d, COUNT(*) as cnt FROM visitor_logs WHERE visited_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY DATE(visited_at)")->fetchAll(\PDO::FETCH_ASSOC) as $r) {
+            if (isset($dailyChart[$r['d']])) $dailyChart[$r['d']]['visits'] = (int)$r['cnt'];
+        }
+        foreach ($db->query("SELECT DATE(searched_at) as d, COUNT(*) as cnt FROM visitor_search_events WHERE searched_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) GROUP BY DATE(searched_at)")->fetchAll(\PDO::FETCH_ASSOC) as $r) {
+            if (isset($dailyChart[$r['d']])) $dailyChart[$r['d']]['searches'] = (int)$r['cnt'];
+        }
+
+        $topSearches = [];
+        $recentSearches = [];
+        if ($tab === 'searches' || $tab === 'overview') {
+            $whereParts = [];
+            $params = [];
+            if ($searchFilter !== '') {
+                $whereParts[] = "query LIKE :sq";
+                $params[':sq'] = '%' . $searchFilter . '%';
+            }
+            if ($zeroOnly) {
+                $whereParts[] = "results_count = 0";
+            }
+            $whereSql = !empty($whereParts) ? ('WHERE ' . implode(' AND ', $whereParts)) : '';
+            $st1 = $db->prepare("SELECT * FROM search_logs $whereSql ORDER BY hits DESC, last_searched_at DESC LIMIT 100");
+            $st1->execute($params);
+            $topSearches = $st1->fetchAll(\PDO::FETCH_ASSOC);
+
+            $recentSearches = $db->query("SELECT * FROM visitor_search_events ORDER BY id DESC LIMIT 80")->fetchAll(\PDO::FETCH_ASSOC);
+        }
+
+        $countryStats = [];
+        $ipLogs = [];
+        if ($tab === 'locations' || $tab === 'overview') {
+            $countryStats = $db->query("
+                SELECT COALESCE(NULLIF(country, ''), 'Unknown') as country, country_code, COUNT(*) as visits, COUNT(DISTINCT ip_address) as unique_ips
+                FROM visitor_logs
+                GROUP BY country, country_code
+                ORDER BY visits DESC
+                LIMIT 25
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+
+            $ipLogs = $db->query("
+                SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                       COUNT(*) as visit_count, MAX(page_url) as last_page, MAX(device_type) as device_type,
+                       MAX(browser) as browser, MAX(visited_at) as last_seen
+                FROM visitor_logs
+                GROUP BY ip_address
+                ORDER BY last_seen DESC
+                LIMIT 100
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+        }
+
+        $topPages = [];
+        $topReferrers = [];
+        $deviceBreakdown = [];
+        $recentVisits = [];
+        if ($tab === 'visits' || $tab === 'overview') {
+            $topPages = $db->query("
+                SELECT page_url, COUNT(*) as hits, COUNT(DISTINCT ip_address) as unique_visitors
+                FROM visitor_logs
+                GROUP BY page_url
+                ORDER BY hits DESC
+                LIMIT 20
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+
+            $topReferrers = $db->query("
+                SELECT COALESCE(NULLIF(referrer, ''), 'Direct / Bookmark') as ref_source, COUNT(*) as hits
+                FROM visitor_logs
+                GROUP BY ref_source
+                ORDER BY hits DESC
+                LIMIT 15
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+
+            $deviceBreakdown = $db->query("
+                SELECT device_type, browser, os, COUNT(*) as hits
+                FROM visitor_logs
+                GROUP BY device_type, browser, os
+                ORDER BY hits DESC
+                LIMIT 15
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+
+            $recentVisits = $db->query("
+                SELECT * FROM visitor_logs ORDER BY id DESC LIMIT 100
+            ")->fetchAll(\PDO::FETCH_ASSOC);
+        }
+
+        $pageMap = [
+            'overview'  => 'visitor_overview',
+            'searches'  => 'visitor_searches',
+            'locations' => 'visitor_locations',
+            'visits'    => 'visitor_visits',
+        ];
+
+        $this->view('admin/visitor_tracking', [
+            'current_page' => $pageMap[$tab] ?? 'visitor_overview',
+            'active_tab' => $tab,
+            'summary' => $summary,
+            'daily_chart' => array_values($dailyChart),
+            'top_searches' => $topSearches,
+            'recent_searches' => $recentSearches,
+            'country_stats' => $countryStats,
+            'ip_logs' => $ipLogs,
+            'top_pages' => $topPages,
+            'top_referrers' => $topReferrers,
+            'device_breakdown' => $deviceBreakdown,
+            'recent_visits' => $recentVisits,
+            'search_filter' => $searchFilter,
+            'zero_only' => $zeroOnly,
+            'settings' => $this->siteSettings
+        ]);
+    }
+
     public function get_post_ajax($id) {
         header('Content-Type: application/json; charset=utf-8');
         $postModel = $this->model('PostModel');

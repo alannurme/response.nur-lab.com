@@ -281,16 +281,9 @@ class Home extends Controller {
         $questions = $adminModel->getFilteredUserQuestions(6, 0, 'answered', null, $query, null, false);
         $totalResults = count($posts) + count($questions);
 
-        // Log search query for dashboard analytics
-        try {
-            $dbLog = \Config\Database::pdoConnect();
-            $stmtLog = $dbLog->prepare("
-                INSERT INTO search_logs (query, results_count, hits) 
-                VALUES (:q, :cnt, 1) 
-                ON DUPLICATE KEY UPDATE hits = hits + 1, results_count = :cnt2
-            ");
-            $stmtLog->execute(['q' => mb_strtolower($query, 'UTF-8'), 'cnt' => $totalResults, 'cnt2' => $totalResults]);
-        } catch (\Exception $e) {}
+        // Log search query for Visitor Tracking & dashboard analytics
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::trackSearch($query, $totalResults, 'live_popup');
 
         $results = [
             'status' => 'success',
@@ -340,6 +333,8 @@ class Home extends Controller {
                     $post['category_name'] = $post['main_category'] ?? ($post['secondary_categories'] ?? 'সাধারণ');
                 }
                 $questions = $adminModel->getFilteredUserQuestions(50, 0, 'answered', null, $search, null, false);
+                require_once APPPATH . 'Helpers/VisitorTracker.php';
+                \App\Helpers\VisitorTracker::trackSearch($search, count($posts) + count($questions), 'blog_search');
             } elseif ($category_id !== null) {
                 $db = \Config\Database::pdoConnect();
                 $stmt = $db->prepare("SELECT p.id, p.category_id, p.title, p.slug, p.excerpt, SUBSTRING(p.content, 1, 300) AS content, p.featured_image, p.post_type, p.views, p.fake_views, p.status, p.created_at, GROUP_CONCAT(c.name SEPARATOR ', ') as category_name 

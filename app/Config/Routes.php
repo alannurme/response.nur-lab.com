@@ -51,6 +51,11 @@ $routes->match(['GET', 'POST'], 'admin/resequence_posts', 'Admin::resequence_pos
 // Admin Routes
 $routes->get('admin', 'Admin::index');
 $routes->get('admin/quick_db_backup', 'Admin::quick_db_backup');
+$routes->get('admin/visitor_overview', 'Admin::visitor_overview');
+$routes->get('admin/visitor_searches', 'Admin::visitor_searches');
+$routes->get('admin/visitor_locations', 'Admin::visitor_locations');
+$routes->get('admin/visitor_visits', 'Admin::visitor_visits');
+$routes->post('admin/clear_visitor_logs', 'Admin::clear_visitor_logs');
 $routes->get('admin/login', 'Admin::login');
 $routes->post('admin/login', 'Admin::login');
 $routes->get('admin/logout', 'Admin::logout');

@@ -1,4 +1,8 @@
 <?php
+if (defined('APPPATH') && file_exists(APPPATH . 'Helpers/VisitorTracker.php')) {
+    require_once APPPATH . 'Helpers/VisitorTracker.php';
+    \App\Helpers\VisitorTracker::trackVisit();
+}
 if (!function_exists('getBengaliDate')) {
     function getBengaliDate() {
         $en_days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
