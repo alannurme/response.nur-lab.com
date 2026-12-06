@@ -901,9 +901,9 @@ if (!function_exists('getBengaliDate')) {
             display: flex;
             justify-content: flex-start;
             align-items: center;
-            gap: 8px;
+            gap: 2px;
             list-style: none;
-            margin-left: 15px;
+            margin-left: 8px;
         }
 
         .nav-links a {
@@ -924,21 +924,21 @@ if (!function_exists('getBengaliDate')) {
                 padding: 8px 20px !important;
             }
             .nav-links {
-                gap: 12px !important;
-                margin-left: 25px !important;
+                gap: 2px !important;
+                margin-left: 8px !important;
             }
             .nav-links a {
-                font-size: 15px !important;
+                font-size: 14.5px !important;
             }
         }
 
         @media (max-width: 1200px) {
             .nav-links {
-                gap: 8px !important;
-                margin-left: 15px !important;
+                gap: 2px !important;
+                margin-left: 6px !important;
             }
             .nav-links a {
-                font-size: 14px !important;
+                font-size: 13.5px !important;
             }
         }
 
@@ -971,9 +971,9 @@ if (!function_exists('getBengaliDate')) {
             display: flex;
             justify-content: flex-start;
             align-items: stretch;
-            gap: 8px;
+            gap: 2px;
             list-style: none;
-            margin-left: 16px;
+            margin-left: 8px;
         }
 
         .nav-links > li {
@@ -1045,11 +1045,11 @@ if (!function_exists('getBengaliDate')) {
         .nav-links a.nav-regular-link {
             display: inline-flex;
             align-items: center;
-            gap: 6px;
-            font-size: 15px;
+            gap: 4px;
+            font-size: 14.5px;
             font-weight: 700;
             color: #0f172a;
-            padding: 7px 12px;
+            padding: 6px 8px;
             border-radius: 8px;
             transition: all 0.25s ease;
             text-decoration: none;
@@ -1075,7 +1075,7 @@ if (!function_exists('getBengaliDate')) {
         .glass-nav .dropdown-trigger {
             background: #f8fafc !important;
             color: #0f172a !important;
-            padding: 0 20px !important;
+            padding: 0 12px !important;
             border-radius: 0 !important;
             font-size: 15px !important;
             font-weight: 700 !important;
@@ -3127,6 +3127,12 @@ if (!$is_islamic_dedicated_page):
                 <?php endif; ?>
                 
                 <!-- Header Expandable Search Bar with Live AJAX Dropdown -->
+                <li>
+                    <a href="<?= URLROOT ?>/references" class="nav-regular-link">
+                        <i class="fas fa-book-quran"></i>
+                        <span>আয়াত ও হাদিস ইনডেক্স</span>
+                    </a>
+                </li>
                 <li class="nav-search-item" style="margin-left: auto; display: flex; align-items: center; list-style: none; padding-left: 15px; position: relative;">
                     <form action="<?= URLROOT ?>/blog" method="GET" id="header-search-form" style="position: relative; display: flex; align-items: center; height: 38px;">
                         <input type="text" name="search" id="header-search-input" placeholder="খুঁজুন (যেমন: রমজান, জাকাত)..." autocomplete="off" style="padding: 7px 40px 7px 14px; border-radius: 20px; font-size: 0.88rem; font-family: 'Hind Siliguri', sans-serif; outline: none; width: 0px; opacity: 0; border: none; background: transparent; transition: all 0.35s ease; box-sizing: border-box;">

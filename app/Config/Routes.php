@@ -30,6 +30,9 @@ $routes->get('seerah', 'Home::sirat');
 $routes->get('prophets-tree', 'ProphetsTree::index');
 $routes->get('profet-tree', 'ProphetsTree::index');
 $routes->get('records', 'Home::records');
+$routes->get('api/records_expand_folder', 'Home::api_records_expand_folder');
+$routes->get('references', 'Home::references');
+$routes->get('scripture-index', 'Home::references');
 $routes->get('open_database', 'Home::open_database');
 $routes->get('open-database', 'Home::open_database');
 
@@ -76,7 +79,10 @@ $routes->match(['GET', 'POST'], 'admin/records_delete/(:num)', 'Admin::records_d
 $routes->match(['GET', 'POST'], 'admin/records_delete', 'Admin::records_delete');
 $routes->get('admin/records_persons', 'Admin::records_persons');
 $routes->get('admin/records_person_view/(:num)', 'Admin::records_person_view/$1');
+$routes->match(['GET', 'POST'], 'admin/records_person_edit/(:num)', 'Admin::records_person_edit/$1');
 $routes->match(['GET', 'POST'], 'admin/records_person_delete/(:num)', 'Admin::records_person_delete/$1');
+$routes->post('admin/records_toggle_public', 'Admin::records_toggle_public');
+$routes->match(['GET', 'POST'], 'admin/records_expand_folder', 'Admin::records_expand_folder');
 $routes->get('admin/records_categories', 'Admin::records_categories');
 $routes->post('admin/records_categories_save', 'Admin::records_categories_save');
 $routes->get('admin/records_categories_delete/(:num)', 'Admin::records_categories_delete/$1');

@@ -742,8 +742,73 @@ class Home extends Controller {
 
     public function records() {
         $adminModel = $this->model('AdminModel');
+        $db = \Config\Database::pdoConnect();
+        $search = trim($_GET['q'] ?? '');
+        $filter = $_GET['filter'] ?? 'all';
+
+        $persons = [];
+        $records = [];
+        try {
+            $hasTables = $db->query("SHOW TABLES LIKE 'records_persons'")->fetchColumn();
+            if ($hasTables) {
+                $pQuery = "
+                    SELECT 
+                        p.*,
+                        COUNT(r.id) AS total_records,
+                        MAX(r.id) AS latest_record_id,
+                        GROUP_CONCAT(DISTINCT r.crime_type SEPARATOR ', ') AS all_crime_types,
+                        MAX(r.status) AS latest_status
+                    FROM `records_persons` p
+                    LEFT JOIN `records` r ON r.person_id = p.id
+                ";
+                $conds = ["COALESCE(p.is_public, 1) = 1"];
+                $params = [];
+                if ($search !== '') {
+                    $conds[] = "(p.name LIKE ? OR p.alias LIKE ? OR p.address LIKE ? OR r.crime_type LIKE ? OR r.description LIKE ?)";
+                    $like = "%$search%";
+                    $params = [$like, $like, $like, $like, $like];
+                }
+                if ($filter === 'wanted') {
+                    $conds[] = "p.is_most_wanted = 1";
+                }
+                if (!empty($conds)) {
+                    $pQuery .= " WHERE " . implode(' AND ', $conds);
+                }
+                $pQuery .= " GROUP BY p.id ORDER BY p.is_most_wanted DESC, p.id DESC";
+
+                $pStmt = $db->prepare($pQuery);
+                $pStmt->execute($params);
+                $persons = $pStmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+
+                // Fetch all records belonging to public persons mapped by person_id
+                $rStmt = $db->query("
+                    SELECT r.* FROM `records` r
+                    INNER JOIN `records_persons` p ON r.person_id = p.id
+                    WHERE COALESCE(p.is_public, 1) = 1
+                    ORDER BY r.id DESC
+                ");
+                if ($rStmt) {
+                    $records = $rStmt->fetchAll(\PDO::FETCH_ASSOC) ?: [];
+                }
+            }
+        } catch (\Throwable $e) {
+            $persons = [];
+            $records = [];
+        }
+
+        $recordsByPerson = [];
+        foreach ($records as $rec) {
+            $pid = (int)($rec['person_id'] ?? 0);
+            $recordsByPerson[$pid][] = $rec;
+        }
+
         $data = [
             'title' => 'Records | উন্মুক্ত তথ্যভাণ্ডার',
+            'persons' => $persons,
+            'records' => $records,
+            'records_by_person' => $recordsByPerson,
+            'search' => $search,
+            'filter' => $filter,
             'settings' => $adminModel->getSettings(),
             'menus' => $adminModel->getMenus(),
             'sub_menus' => $adminModel->getSubMenus(),
@@ -751,6 +816,21 @@ class Home extends Controller {
             'prayer_times' => $adminModel->getPrayerTimes()
         ];
         $this->view('home/records', $data);
+    }
+
+    public function api_records_expand_folder() {
+        header('Content-Type: application/json; charset=utf-8');
+        $rawUrl = trim($_GET['url'] ?? '');
+        if ($rawUrl === '') {
+            echo json_encode(['success' => false, 'items' => []]);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/RecordMediaHelper.php';
+        $adminModel = $this->model('AdminModel');
+        $type = $_GET['type'] ?? null;
+        $items = \App\Helpers\RecordMediaHelper::expandLinks([$rawUrl], $type ?: null, $adminModel->getSettings());
+        echo json_encode(['success' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     public function open_database() {
@@ -2225,5 +2305,23 @@ class Home extends Controller {
         imagejpeg($img, null, 92);
         imagedestroy($img);
         exit;
+    }
+
+    public function references() {
+        require_once APPPATH . 'Helpers/ScriptureIndex.php';
+        $adminModel = $this->model('AdminModel');
+        $forceRefresh = isset($_GET['refresh']) && $_GET['refresh'] === '1';
+        $indexData = \App\Helpers\ScriptureIndex::getIndex($forceRefresh);
+
+        $data = [
+            'title' => 'কুরআন ও হাদিস রেফারেন্স ইনডেক্স | Scripture Index',
+            'index_data' => $indexData,
+            'settings' => $adminModel->getSettings(),
+            'menus' => $adminModel->getMenus(),
+            'sub_menus' => $adminModel->getSubMenus(),
+            'breaking_news' => $adminModel->getBreakingNews(),
+            'prayer_times' => $adminModel->getPrayerTimes()
+        ];
+        $this->view('home/references', $data);
     }
 }

@@ -192,18 +192,30 @@ class PostModel extends Model {
     }
 
     public function getRelatedPosts($category_id, $current_post_id, $limit = 3) {
+        require_once APPPATH . 'Helpers/VectorSearch.php';
+        $semantic = \App\Helpers\VectorSearch::getRelatedByPostId($current_post_id, $limit);
+        if (count($semantic) >= $limit) {
+            return $semantic;
+        }
+
+        $excludeIds = [(int)$current_post_id];
+        foreach ($semantic as $sp) {
+            $excludeIds[] = (int)$sp['id'];
+        }
+        $excludeIn = implode(',', $excludeIds);
+        $needed = max(1, (int)$limit - count($semantic));
+
         $stmt = $this->db->prepare("SELECT DISTINCT p.id, p.category_id, p.title, p.slug, p.excerpt, SUBSTRING(p.content, 1, 300) AS content, p.featured_image, p.post_type, p.views, p.fake_views, p.status, p.created_at FROM posts p 
                                     JOIN post_categories pc ON p.id = pc.post_id
                                     WHERE pc.category_id = :category_id 
-                                    AND p.id != :current_id 
+                                    AND p.id NOT IN ($excludeIn)
                                     AND p.status = 'published' 
                                     ORDER BY p.created_at DESC 
                                     LIMIT :limit");
         $stmt->bindValue(':category_id', $category_id, \PDO::PARAM_INT);
-        $stmt->bindValue(':current_id', $current_post_id, \PDO::PARAM_INT);
-        $stmt->bindValue(':limit', (int)$limit, \PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $needed, \PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->fetchAll();
+        return array_merge($semantic, $stmt->fetchAll());
     }
 
     public function incrementViews($id) {

@@ -4740,6 +4740,7 @@ class Admin extends Controller {
                 `social_media` VARCHAR(500) NULL,
                 `address` TEXT NULL,
                 `is_most_wanted` TINYINT(1) DEFAULT 0,
+                `is_public` TINYINT(1) NOT NULL DEFAULT 1,
                 `photo` VARCHAR(1000) NULL,
                 `created_at` DATETIME NULL,
                 `updated_at` DATETIME NULL
@@ -4747,6 +4748,13 @@ class Admin extends Controller {
         ");
 
         // 2. Records Table (with person_id)
+        try {
+            $db->query("SELECT is_public FROM `records_persons` LIMIT 1");
+        } catch (\Throwable $e) {
+            try {
+                $db->exec("ALTER TABLE `records_persons` ADD COLUMN `is_public` TINYINT(1) NOT NULL DEFAULT 1 AFTER `is_most_wanted`");
+            } catch (\Throwable $e2) {}
+        }
         $db->exec("
             CREATE TABLE IF NOT EXISTS `records` (
                 `id` INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -4763,6 +4771,7 @@ class Admin extends Controller {
                 `crime_type` TEXT NULL,
                 `status` VARCHAR(50) DEFAULT 'Active',
                 `is_most_wanted` TINYINT(1) DEFAULT 0,
+                `is_public` TINYINT(1) NOT NULL DEFAULT 1,
                 `photo` VARCHAR(1000) NULL,
                 `gallery` LONGTEXT NULL,
                 `videos` LONGTEXT NULL,
@@ -4827,101 +4836,61 @@ class Admin extends Controller {
                 return $finalUrl;
             };
 
-            // 1. Process Video files (Local upload + Google Drive / Media Picker)
+            // 1. Process Video links (Direct URLs, YouTube, Google Drive File/Folder Links)
             $uploadedVideos = [];
-            // Picked from Media Library (Drive / Local)
+            $rawVideoLines = preg_split('/\r\n|\r|\n/', trim($_POST['video_links_text'] ?? ''));
+            foreach ($rawVideoLines as $line) {
+                $u = trim($line);
+                if ($u !== '') {
+                    $uploadedVideos[] = ['name' => basename(parse_url($u, PHP_URL_PATH) ?: $u) ?: 'Video Link', 'url' => $u];
+                }
+            }
             if (!empty($_POST['selected_drive_videos'])) {
                 $selVideos = is_array($_POST['selected_drive_videos']) ? $_POST['selected_drive_videos'] : json_decode($_POST['selected_drive_videos'], true);
                 if (is_array($selVideos)) {
                     foreach ($selVideos as $sv) {
-                        if (!empty($sv)) {
-                            $vUrl = is_array($sv) ? ($sv['url'] ?? '') : $sv;
-                            $vName = is_array($sv) ? ($sv['name'] ?? basename($vUrl)) : basename($vUrl);
-                            if ($vUrl) {
-                                $uploadedVideos[] = ['name' => $vName, 'url' => $vUrl];
-                            }
-                        }
-                    }
-                }
-            }
-            // Uploaded from computer
-            if (!empty($_FILES['video_files']['name'][0])) {
-                $totalVideos = count($_FILES['video_files']['name']);
-                for ($v = 0; $v < $totalVideos; $v++) {
-                    if ($_FILES['video_files']['error'][$v] === UPLOAD_ERR_OK) {
-                        $vUrl = $uploadSingleFile(
-                            $_FILES['video_files']['tmp_name'][$v],
-                            $_FILES['video_files']['name'][$v],
-                            $_FILES['video_files']['type'][$v] ?? null
-                        );
-                        if ($vUrl) {
-                            $uploadedVideos[] = [
-                                'name' => $_FILES['video_files']['name'][$v],
-                                'url'  => $vUrl
-                            ];
-                        }
+                        $vUrl = is_array($sv) ? ($sv['url'] ?? '') : $sv;
+                        $vName = is_array($sv) ? ($sv['name'] ?? basename($vUrl)) : basename($vUrl);
+                        if ($vUrl) $uploadedVideos[] = ['name' => $vName, 'url' => $vUrl];
                     }
                 }
             }
 
-            // 2. Process Document files (Local upload + Google Drive / Media Picker)
+            // 2. Process Document / PDF links (Direct PDF, Google Drive File/Folder Links)
             $uploadedDocs = [];
+            $rawDocLines = preg_split('/\r\n|\r|\n/', trim($_POST['document_links_text'] ?? ''));
+            foreach ($rawDocLines as $line) {
+                $u = trim($line);
+                if ($u !== '') {
+                    $uploadedDocs[] = ['name' => basename(parse_url($u, PHP_URL_PATH) ?: $u) ?: 'Document Link', 'url' => $u];
+                }
+            }
             if (!empty($_POST['selected_drive_documents'])) {
                 $selDocs = is_array($_POST['selected_drive_documents']) ? $_POST['selected_drive_documents'] : json_decode($_POST['selected_drive_documents'], true);
                 if (is_array($selDocs)) {
                     foreach ($selDocs as $sd) {
-                        if (!empty($sd)) {
-                            $dUrl = is_array($sd) ? ($sd['url'] ?? '') : $sd;
-                            $dName = is_array($sd) ? ($sd['name'] ?? basename($dUrl)) : basename($dUrl);
-                            if ($dUrl) {
-                                $uploadedDocs[] = ['name' => $dName, 'url' => $dUrl];
-                            }
-                        }
-                    }
-                }
-            }
-            if (!empty($_FILES['document_files']['name'][0])) {
-                $totalDocs = count($_FILES['document_files']['name']);
-                for ($d = 0; $d < $totalDocs; $d++) {
-                    if ($_FILES['document_files']['error'][$d] === UPLOAD_ERR_OK) {
-                        $dUrl = $uploadSingleFile(
-                            $_FILES['document_files']['tmp_name'][$d],
-                            $_FILES['document_files']['name'][$d],
-                            $_FILES['document_files']['type'][$d] ?? null
-                        );
-                        if ($dUrl) {
-                            $uploadedDocs[] = [
-                                'name' => $_FILES['document_files']['name'][$d],
-                                'url'  => $dUrl
-                            ];
-                        }
+                        $dUrl = is_array($sd) ? ($sd['url'] ?? '') : $sd;
+                        $dName = is_array($sd) ? ($sd['name'] ?? basename($dUrl)) : basename($dUrl);
+                        if ($dUrl) $uploadedDocs[] = ['name' => $dName, 'url' => $dUrl];
                     }
                 }
             }
 
-            // 3. Process Extra Photos / Gallery (Local upload + Google Drive / Media Picker)
+            // 3. Process Gallery Photo links (Direct Image URLs or Google Drive Folder Links)
             $uploadedGallery = [];
+            $rawGalLines = preg_split('/\r\n|\r|\n/', trim($_POST['gallery_links_text'] ?? ''));
+            foreach ($rawGalLines as $line) {
+                $u = trim($line);
+                if ($u !== '') {
+                    $uploadedGallery[] = $u;
+                }
+            }
             if (!empty($_POST['selected_drive_gallery'])) {
                 $selGal = is_array($_POST['selected_drive_gallery']) ? $_POST['selected_drive_gallery'] : json_decode($_POST['selected_drive_gallery'], true);
                 if (is_array($selGal)) {
                     foreach ($selGal as $sg) {
                         if (!empty($sg)) {
                             $uploadedGallery[] = is_array($sg) ? ($sg['url'] ?? '') : $sg;
-                        }
-                    }
-                }
-            }
-            if (!empty($_FILES['additional_photos']['name'][0])) {
-                $totalGal = count($_FILES['additional_photos']['name']);
-                for ($g = 0; $g < $totalGal; $g++) {
-                    if ($_FILES['additional_photos']['error'][$g] === UPLOAD_ERR_OK) {
-                        $gUrl = $uploadSingleFile(
-                            $_FILES['additional_photos']['tmp_name'][$g],
-                            $_FILES['additional_photos']['name'][$g],
-                            $_FILES['additional_photos']['type'][$g] ?? null
-                        );
-                        if ($gUrl) {
-                            $uploadedGallery[] = $gUrl;
                         }
                     }
                 }
@@ -4949,18 +4918,8 @@ class Admin extends Controller {
             $isMostWanted = !empty($_POST['is_most_wanted']) ? 1 : 0;
             $status = 'Active';
 
-            // Selected photo from drive/picker vs uploaded from PC
-            $photoUrl = trim($_POST['selected_drive_photo'] ?? '');
-            if (!empty($_FILES['photo']['name']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
-                $uploadedPhotoUrl = $uploadSingleFile(
-                    $_FILES['photo']['tmp_name'],
-                    $_FILES['photo']['name'],
-                    $_FILES['photo']['type'] ?? null
-                );
-                if ($uploadedPhotoUrl) {
-                    $photoUrl = $uploadedPhotoUrl;
-                }
-            }
+            // Profile Photo URL
+            $photoUrl = trim($_POST['photo_url'] ?? ($_POST['selected_drive_photo'] ?? ''));
 
             // If an existing person was chosen:
             if ($personId > 0) {
@@ -5040,12 +4999,7 @@ class Admin extends Controller {
                     $now
                 ]);
 
-                if (!empty($_SESSION['gdrive_last_error'])) {
-                    $_SESSION['record_flash_success'] = "রেকর্ড সফলভাবে সংরক্ষণ করা হয়েছে (লোকাল স্টোরেজে সংরক্ষিত হয়েছে)। সতর্কতা: Google Drive আপলোড ব্যর্থ হয়েছে (" . htmlspecialchars($_SESSION['gdrive_last_error']) . ")। দয়া করে Storage Settings এ ফোল্ডার আইডি ও পারমিশন নিশ্চিত করুন।";
-                    unset($_SESSION['gdrive_last_error']);
-                } else {
-                    $_SESSION['record_flash_success'] = "রেকর্ড সফলভাবে সংরক্ষণ করা হয়েছে! সকল ছবি, ভিডিও ও ফাইল Google Drive এ সংরক্ষিত হয়েছে।";
-                }
+                $_SESSION['record_flash_success'] = "রেকর্ড ও লিংকসমূহ সফলভাবে সংরক্ষণ করা হয়েছে!";
             } else {
                 $_SESSION['record_flash_error'] = "রেকর্ড সংরক্ষণ করা সম্ভব হয়নি। ব্যক্তির নাম বা তথ্য প্রদান করুন।";
             }
@@ -5148,6 +5102,52 @@ class Admin extends Controller {
         exit;
     }
 
+    public function records_expand_folder() {
+        header('Content-Type: application/json; charset=utf-8');
+        $rawUrl = trim($_GET['url'] ?? $_POST['url'] ?? '');
+        if ($rawUrl === '') {
+            echo json_encode(['success' => false, 'items' => []]);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/RecordMediaHelper.php';
+        $type = $_GET['type'] ?? $_POST['type'] ?? null;
+        $items = \App\Helpers\RecordMediaHelper::expandLinks([$rawUrl], $type ?: null, $this->siteSettings);
+        echo json_encode(['success' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function records_toggle_public() {
+        header('Content-Type: application/json; charset=utf-8');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            echo json_encode(['success' => false, 'error' => 'Method not allowed']);
+            exit;
+        }
+        $input = json_decode(file_get_contents('php://input'), true);
+        $personId = intval($input['person_id'] ?? $_POST['person_id'] ?? 0);
+        if ($personId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'Invalid person ID']);
+            exit;
+        }
+        try {
+            $db = \Config\Database::pdoConnect();
+            $this->ensureRecordsTableExists($db);
+            $cur = $db->prepare("SELECT is_public FROM `records_persons` WHERE `id` = ?");
+            $cur->execute([$personId]);
+            $val = $cur->fetchColumn();
+            if ($val === false) {
+                echo json_encode(['success' => false, 'error' => 'Person not found']);
+                exit;
+            }
+            $newVal = ((int)$val === 1) ? 0 : 1;
+            $up = $db->prepare("UPDATE `records_persons` SET `is_public` = ? WHERE `id` = ?");
+            $up->execute([$newVal, $personId]);
+            echo json_encode(['success' => true, 'is_public' => $newVal]);
+        } catch (\Throwable $e) {
+            echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        }
+        exit;
+    }
+
     public function records_person_view($id) {
         $id = intval($id);
         $db = \Config\Database::pdoConnect();
@@ -5175,6 +5175,59 @@ class Admin extends Controller {
             'records'      => $records,
             'settings'     => $this->siteSettings
         ]);
+    }
+
+    public function records_person_edit($id) {
+        $id = intval($id);
+        $db = \Config\Database::pdoConnect();
+        $this->ensureRecordsTableExists($db);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && $id > 0) {
+            $name         = trim($_POST['name'] ?? '');
+            $alias        = trim($_POST['alias'] ?? '');
+            $nid          = trim($_POST['nid_passport'] ?? '');
+            $gender       = trim($_POST['gender'] ?? 'Male');
+            $age          = !empty($_POST['age']) ? intval($_POST['age']) : null;
+            $height       = !empty($_POST['height_cm']) ? intval($_POST['height_cm']) : null;
+            $phone        = trim($_POST['phone'] ?? '');
+            $social       = trim($_POST['social_media'] ?? '');
+            $address      = trim($_POST['address'] ?? '');
+            $photoUrl     = trim($_POST['photo_url'] ?? '');
+            $isMostWanted = !empty($_POST['is_most_wanted']) ? 1 : 0;
+            $isPublic     = isset($_POST['is_public']) ? (!empty($_POST['is_public']) ? 1 : 0) : 1;
+            $now          = date('Y-m-d H:i:s');
+
+            if ($name !== '') {
+                $db->prepare("
+                    UPDATE `records_persons` SET
+                        `name` = ?, `alias` = ?, `nid_passport` = ?, `gender` = ?, `age` = ?,
+                        `height_cm` = ?, `phone` = ?, `social_media` = ?, `address` = ?,
+                        `is_most_wanted` = ?, `is_public` = ?, `photo` = ?, `updated_at` = ?
+                    WHERE `id` = ?
+                ")->execute([
+                    $name, $alias, $nid, $gender, $age,
+                    $height, $phone, $social, $address,
+                    $isMostWanted, $isPublic, $photoUrl, $now, $id
+                ]);
+
+                // Sync person profile fields to linked records as well
+                $db->prepare("
+                    UPDATE `records` SET
+                        `name` = ?, `alias` = ?, `nid_passport` = ?, `gender` = ?, `age` = ?,
+                        `height_cm` = ?, `phone` = ?, `social_media` = ?, `address` = ?,
+                        `is_most_wanted` = ?, `photo` = ?, `updated_at` = ?
+                    WHERE `person_id` = ?
+                ")->execute([
+                    $name, $alias, $nid, $gender, $age,
+                    $height, $phone, $social, $address,
+                    $isMostWanted, $photoUrl, $now, $id
+                ]);
+
+                $_SESSION['record_flash_success'] = 'ব্যক্তির তথ্য সফলভাবে আপডেট করা হয়েছে!';
+            }
+        }
+        header('Location: ' . URLROOT . '/admin/records_person_view/' . $id);
+        exit;
     }
 
     public function records_person_delete($id) {
@@ -5309,72 +5362,40 @@ class Admin extends Controller {
                 return $finalUrl;
             };
 
-            // Existing videos & new
-            $existingVideos = !empty($record['videos']) ? json_decode($record['videos'], true) : [];
-            if (!is_array($existingVideos)) $existingVideos = [];
-            if (isset($_POST['selected_drive_videos'])) {
-                $selVideos = is_array($_POST['selected_drive_videos']) ? $_POST['selected_drive_videos'] : json_decode($_POST['selected_drive_videos'], true);
-                if (is_array($selVideos)) {
-                    foreach ($selVideos as $sv) {
-                        $vUrl = is_array($sv) ? ($sv['url'] ?? '') : $sv;
-                        $vName = is_array($sv) ? ($sv['name'] ?? basename($vUrl)) : basename($vUrl);
-                        if ($vUrl) $existingVideos[] = ['name' => $vName, 'url' => $vUrl];
-                    }
+            // Videos (link-based)
+            if (isset($_POST['video_links_text'])) {
+                $existingVideos = [];
+                foreach (preg_split('/\r\n|\r|\n/', trim($_POST['video_links_text'])) as $line) {
+                    $u = trim($line);
+                    if ($u !== '') $existingVideos[] = ['name' => basename(parse_url($u, PHP_URL_PATH) ?: $u) ?: 'Video Link', 'url' => $u];
                 }
-            }
-            if (!empty($_FILES['video_files']['name'][0])) {
-                $cnt = count($_FILES['video_files']['name']);
-                for ($v = 0; $v < $cnt; $v++) {
-                    if ($_FILES['video_files']['error'][$v] === UPLOAD_ERR_OK) {
-                        $vUrl = $uploadSingleFile($_FILES['video_files']['tmp_name'][$v], $_FILES['video_files']['name'][$v], $_FILES['video_files']['type'][$v] ?? null);
-                        if ($vUrl) $existingVideos[] = ['name' => $_FILES['video_files']['name'][$v], 'url' => $vUrl];
-                    }
-                }
+            } else {
+                $existingVideos = !empty($record['videos']) ? json_decode($record['videos'], true) : [];
+                if (!is_array($existingVideos)) $existingVideos = [];
             }
 
-            // Existing docs & new
-            $existingDocs = !empty($record['documents']) ? json_decode($record['documents'], true) : [];
-            if (!is_array($existingDocs)) $existingDocs = [];
-            if (isset($_POST['selected_drive_documents'])) {
-                $selDocs = is_array($_POST['selected_drive_documents']) ? $_POST['selected_drive_documents'] : json_decode($_POST['selected_drive_documents'], true);
-                if (is_array($selDocs)) {
-                    foreach ($selDocs as $sd) {
-                        $dUrl = is_array($sd) ? ($sd['url'] ?? '') : $sd;
-                        $dName = is_array($sd) ? ($sd['name'] ?? basename($dUrl)) : basename($dUrl);
-                        if ($dUrl) $existingDocs[] = ['name' => $dName, 'url' => $dUrl];
-                    }
+            // Docs (link-based)
+            if (isset($_POST['document_links_text'])) {
+                $existingDocs = [];
+                foreach (preg_split('/\r\n|\r|\n/', trim($_POST['document_links_text'])) as $line) {
+                    $u = trim($line);
+                    if ($u !== '') $existingDocs[] = ['name' => basename(parse_url($u, PHP_URL_PATH) ?: $u) ?: 'Document Link', 'url' => $u];
                 }
-            }
-            if (!empty($_FILES['document_files']['name'][0])) {
-                $cnt = count($_FILES['document_files']['name']);
-                for ($d = 0; $d < $cnt; $d++) {
-                    if ($_FILES['document_files']['error'][$d] === UPLOAD_ERR_OK) {
-                        $dUrl = $uploadSingleFile($_FILES['document_files']['tmp_name'][$d], $_FILES['document_files']['name'][$d], $_FILES['document_files']['type'][$d] ?? null);
-                        if ($dUrl) $existingDocs[] = ['name' => $_FILES['document_files']['name'][$d], 'url' => $dUrl];
-                    }
-                }
+            } else {
+                $existingDocs = !empty($record['documents']) ? json_decode($record['documents'], true) : [];
+                if (!is_array($existingDocs)) $existingDocs = [];
             }
 
-            // Existing gallery & new
-            $existingGallery = !empty($record['gallery']) ? json_decode($record['gallery'], true) : [];
-            if (!is_array($existingGallery)) $existingGallery = [];
-            if (isset($_POST['selected_drive_gallery'])) {
-                $selGal = is_array($_POST['selected_drive_gallery']) ? $_POST['selected_drive_gallery'] : json_decode($_POST['selected_drive_gallery'], true);
-                if (is_array($selGal)) {
-                    foreach ($selGal as $sg) {
-                        $gUrl = is_array($sg) ? ($sg['url'] ?? '') : $sg;
-                        if ($gUrl && !in_array($gUrl, $existingGallery)) $existingGallery[] = $gUrl;
-                    }
+            // Gallery (link-based)
+            if (isset($_POST['gallery_links_text'])) {
+                $existingGallery = [];
+                foreach (preg_split('/\r\n|\r|\n/', trim($_POST['gallery_links_text'])) as $line) {
+                    $u = trim($line);
+                    if ($u !== '' && !in_array($u, $existingGallery)) $existingGallery[] = $u;
                 }
-            }
-            if (!empty($_FILES['additional_photos']['name'][0])) {
-                $cnt = count($_FILES['additional_photos']['name']);
-                for ($g = 0; $g < $cnt; $g++) {
-                    if ($_FILES['additional_photos']['error'][$g] === UPLOAD_ERR_OK) {
-                        $gUrl = $uploadSingleFile($_FILES['additional_photos']['tmp_name'][$g], $_FILES['additional_photos']['name'][$g], $_FILES['additional_photos']['type'][$g] ?? null);
-                        if ($gUrl && !in_array($gUrl, $existingGallery)) $existingGallery[] = $gUrl;
-                    }
-                }
+            } else {
+                $existingGallery = !empty($record['gallery']) ? json_decode($record['gallery'], true) : [];
+                if (!is_array($existingGallery)) $existingGallery = [];
             }
 
             // Person info & Photo
@@ -5390,11 +5411,7 @@ class Admin extends Controller {
             $address = trim($_POST['address'] ?? '');
             $isMostWanted = !empty($_POST['is_most_wanted']) ? 1 : 0;
 
-            $photoUrl = trim($_POST['selected_drive_photo'] ?? '') ?: $record['photo'];
-            if (!empty($_FILES['photo']['name']) && $_FILES['photo']['error'] === UPLOAD_ERR_OK) {
-                $newPhoto = $uploadSingleFile($_FILES['photo']['tmp_name'], $_FILES['photo']['name'], $_FILES['photo']['type'] ?? null);
-                if ($newPhoto) $photoUrl = $newPhoto;
-            }
+            $photoUrl = isset($_POST['photo_url']) ? trim($_POST['photo_url']) : (trim($_POST['selected_drive_photo'] ?? '') ?: $record['photo']);
 
             $crimeTypeInput = $_POST['crime_type'] ?? [];
             $crimeTypeStr = is_array($crimeTypeInput) ? implode(', ', array_filter($crimeTypeInput)) : trim($crimeTypeInput);

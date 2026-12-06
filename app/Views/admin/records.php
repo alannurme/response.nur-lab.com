@@ -13,7 +13,7 @@ $totalRecords = count($records);
         <h1 class="text-premium-glow" style="margin: 0; font-size: 1.8rem; font-weight: 800; color: #0f172a; font-family: 'Tiro Bangla', sans-serif;">
             <i class="fa-solid fa-users-viewfinder" style="color: #2563eb; margin-right: 8px;"></i> ব্যক্তিভিত্তিক রেকর্ড তালিকা (Person-wise Records)
         </h1>
-        <p style="margin: 5px 0 0 0; color: #64748b; font-size: 0.95rem;">ব্যক্তি কার্ডে ক্লিক করে তার সাথে সম্পর্কিত সকল রেকর্ড, গুগল ড্রাইভের ছবি ও ভিডিও দেখুন</p>
+        <p style="margin: 5px 0 0 0; color: #64748b; font-size: 0.95rem;">ব্যক্তি কার্ডে ক্লিক করে তার সাথে সম্পর্কিত সকল রেকর্ড, ছবি, ভিডিও ও ডকুমেন্ট লিংক দেখুন</p>
     </div>
     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
         <a href="<?= URLROOT ?>/admin/records_add" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 10px 20px; border-radius: 12px; font-weight: 700; font-size: 0.9rem; background: #2563eb; border: none; color: #fff; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);">
@@ -128,10 +128,10 @@ $totalRecords = count($records);
                     </div>
                 </a>
 
-                <!-- Card Body / Media Counter Badges (Google Drive Files) -->
+                <!-- Card Body / Media Counter Badges (Link-based Media) -->
                 <div style="padding: 16px 20px; flex-grow: 1; background: #fafafa;">
                     <div style="font-size: 0.82rem; font-weight: 700; color: #475569; margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between;">
-                        <span><i class="fa-brands fa-google-drive" style="color: #0f9d58;"></i> ড্রাইভে সংযুক্ত ফাইলসমূহ:</span>
+                        <span><i class="fa-solid fa-link" style="color: #2563eb;"></i> সংযুক্ত মিডিয়া ও লিংকসমূহ:</span>
                         <span style="background: #e0f2fe; color: #0369a1; padding: 2px 8px; border-radius: 12px; font-weight: 800; font-size: 0.78rem;">
                             <?= intval($p['total_records']) ?> টি রেকর্ড
                         </span>
@@ -161,10 +161,21 @@ $totalRecords = count($records);
                 </div>
 
                 <!-- Card Footer / Actions -->
-                <div style="padding: 12px 20px; background: white; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center;">
-                    <a href="<?= URLROOT ?>/admin/records_person_view/<?= $p['id'] ?>" class="btn" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 0.85rem; font-weight: 700; padding: 6px 14px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
-                        <i class="fa-solid fa-folder-open"></i> রেকর্ডসমূহ দেখুন
-                    </a>
+                <?php $isPub = !isset($p['is_public']) || (int)$p['is_public'] === 1; ?>
+                <div style="padding: 12px 20px; background: white; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 6px; align-items: center;">
+                        <a href="<?= URLROOT ?>/admin/records_person_view/<?= $p['id'] ?>" class="btn" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 0.82rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;">
+                            <i class="fa-solid fa-folder-open"></i> দেখুন
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/records_person_view/<?= $p['id'] ?>?edit=1" class="btn" style="background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; font-size: 0.82rem; font-weight: 700; padding: 6px 10px; border-radius: 8px; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="ব্যক্তির তথ্য এডিট করুন">
+                            <i class="fa-solid fa-user-pen"></i> এডিট
+                        </a>
+                        <button type="button" onclick="toggleRecordVisibility(<?= (int)$p['id'] ?>, this)" title="ফ্রন্টএন্ডে দেখাবে কি না তা পরিবর্তন করুন"
+                            style="border-radius: 8px; padding: 6px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s; <?= $isPub ? 'background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;' : 'background: #fef2f2; color: #dc2626; border: 1px solid #fecaca;' ?>">
+                            <i class="fa-solid <?= $isPub ? 'fa-eye' : 'fa-eye-slash' ?>"></i>
+                            <span><?= $isPub ? 'পাবলিক (দেখাবে)' : 'প্রাইভেট (লুকানো)' ?></span>
+                        </button>
+                    </div>
 
                     <div style="display: flex; gap: 6px;">
                         <?php if (!empty($p['latest_record_id'])): ?>
@@ -192,5 +203,34 @@ $totalRecords = count($records);
     border-color: #93c5fd !important;
 }
 </style>
+
+<script>
+function toggleRecordVisibility(personId, btn) {
+    if (!btn) return;
+    btn.disabled = true;
+    fetch('<?= URLROOT ?>/admin/records_toggle_public', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+        },
+        body: JSON.stringify({ person_id: personId })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data && data.success) {
+            const pub = parseInt(data.is_public) === 1;
+            btn.style.background = pub ? '#ecfdf5' : '#fef2f2';
+            btn.style.color = pub ? '#047857' : '#dc2626';
+            btn.style.border = pub ? '1px solid #a7f3d0' : '1px solid #fecaca';
+            btn.innerHTML = `<i class="fa-solid ${pub ? 'fa-eye' : 'fa-eye-slash'}"></i> <span>${pub ? 'পাবলিক (দেখাবে)' : 'প্রাইভেট (লুকানো)'}</span>`;
+        } else {
+            alert('স্ট্যাটাস পরিবর্তন করা যায়নি: ' + (data?.error || 'Unknown error'));
+        }
+    })
+    .catch(err => alert('Error: ' + err.message))
+    .finally(() => { btn.disabled = false; });
+}
+</script>
 
 <?php require APPROOT . '/Views/admin/footer.php'; ?>

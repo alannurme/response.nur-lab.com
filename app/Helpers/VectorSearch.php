@@ -540,4 +540,84 @@ class VectorSearch {
         Cache::set($cacheKey, $results, 300);
         return $results;
     }
+
+    /**
+     * Zero-API Semantic + Category Related Posts using cached post vectors
+     */
+    public static function getRelatedByPostId($postId, $limit = 5) {
+        $postId = (int)$postId;
+        if ($postId <= 0) return [];
+
+        $cacheKey = 'vec_related_v1_' . $postId . '_' . (int)$limit;
+        $cached = Cache::get($cacheKey);
+        if ($cached !== null && is_array($cached)) {
+            return $cached;
+        }
+
+        try {
+            $index = self::getCachedVectorIndex();
+            if (!isset($index[$postId]) || $index[$postId]['n'] <= 0) {
+                return [];
+            }
+
+            $src = $index[$postId];
+            $srcVec = $src['v'];
+            $srcNorm = $src['n'];
+            $srcCats = $src['c'];
+
+            $scores = [];
+            foreach ($index as $pid => $entry) {
+                if ($pid === $postId || $entry['s'] !== 'published' || $entry['n'] <= 0) continue;
+
+                $dot = 0.0;
+                $pVec = $entry['v'];
+                foreach ($srcVec as $term => $w) {
+                    if (isset($pVec[$term])) {
+                        $dot += ($w * $pVec[$term]);
+                    }
+                }
+                if ($dot <= 0) continue;
+
+                $cos = $dot / ($srcNorm * $entry['n']);
+                // Subtle bonus if sharing a category
+                $sameCatBonus = 0.0;
+                foreach ($srcCats as $cid => $_) {
+                    if (isset($entry['c'][$cid])) {
+                        $sameCatBonus = 0.04;
+                        break;
+                    }
+                }
+                $scores[$pid] = $cos + $sameCatBonus;
+            }
+
+            if (empty($scores)) return [];
+            arsort($scores, SORT_NUMERIC);
+            $topIds = array_slice(array_keys($scores), 0, (int)$limit);
+
+            $db = \Config\Database::pdoConnect();
+            $in = implode(',', array_map('intval', $topIds));
+            $stmt = $db->query("
+                SELECT id, category_id, title, slug, excerpt, SUBSTRING(content, 1, 300) AS content,
+                       featured_image, post_type, views, fake_views, status, created_at
+                FROM posts
+                WHERE id IN ($in) AND status = 'published'
+            ");
+            $byId = [];
+            foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $r) {
+                $byId[(int)$r['id']] = $r;
+            }
+
+            $ordered = [];
+            foreach ($topIds as $tid) {
+                if (isset($byId[$tid])) {
+                    $ordered[] = $byId[$tid];
+                }
+            }
+
+            Cache::set($cacheKey, $ordered, 3600);
+            return $ordered;
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
 }

@@ -460,25 +460,17 @@
                         </div>
                     </div>
 
-                    <!-- Right: Large Image Upload Box matching entire section height -->
+                    <!-- Right: Profile Photo URL Box -->
                     <div class="odb-photo-upload-box">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-                            <label style="margin: 0; font-size: 0.95rem; font-weight: 700;">প্রোফাইল ছবি</label>
-                            <button type="button" class="picker-btn" onclick="openMediaModalForPhoto()" style="padding: 4px 10px; font-size: 0.78rem;">
-                                <i class="fa-brands fa-google-drive"></i> ড্রাইভ থেকে নিন
-                            </button>
+                            <label style="margin: 0; font-size: 0.95rem; font-weight: 700;">প্রোফাইল ছবি (লিংক)</label>
                         </div>
-                        <input type="hidden" name="selected_drive_photo" id="selectedDrivePhoto" value="<?= htmlspecialchars($r['photo'] ?? '') ?>">
-                        
-                        <div class="odb-photo-dropzone" id="photoDropzoneBox">
-                            <i class="fa-solid fa-cloud-arrow-up" <?= !empty($r['photo']) ? 'style="display:none;"' : '' ?>></i>
-                            <span class="upload-label" style="font-size: 0.95rem; <?= !empty($r['photo']) ? 'display:none;' : '' ?>">কম্পিউটার থেকে ছবি ড্রপ বা ব্রাউজ করুন</span>
-                            
-                            <input type="file" name="photo" id="photoFileInput" class="odb-photo-file-input" accept="image/*" onchange="previewPhoto(this)">
-                            <img class="odb-photo-preview" id="photoPreviewImg" src="<?= htmlspecialchars($r['photo'] ?? '') ?>" alt="Preview" <?= !empty($r['photo']) ? 'style="display:block;"' : '' ?>>
-                            <div class="odb-photo-overlay" id="photoOverlayText" <?= !empty($r['photo']) ? 'style="display:block;"' : '' ?>>
-                                <i class="fa-solid fa-camera" style="margin-right: 5px;"></i> ছবি পরিবর্তন করুন
-                            </div>
+                        <input type="url" name="photo_url" id="photoUrlInput" value="<?= htmlspecialchars($r['photo'] ?? '') ?>" oninput="previewPhotoUrl(this.value)" class="odb-form-control" placeholder="ছবির URL বা Google Drive লিংক দিন..." style="margin-bottom: 10px; font-size: 0.85rem; border-radius: 10px; border: 1.5px solid #cbd5e1; width: 100%; box-sizing: border-box; padding: 9px 12px;">
+                        <?php $editPhotoSrc = \App\Helpers\RecordMediaHelper::getImageDisplayUrl($r['photo'] ?? ''); ?>
+                        <div class="odb-photo-dropzone" id="photoDropzoneBox" style="cursor: default;">
+                            <i class="fa-solid fa-image" style="font-size: 2.2rem; color: #94a3b8; <?= !empty($editPhotoSrc) ? 'display:none;' : '' ?>" id="photoPlaceholderIcon"></i>
+                            <span class="upload-label" style="font-size: 0.88rem; <?= !empty($editPhotoSrc) ? 'display:none;' : '' ?>" id="photoPlaceholderLabel">লিংক দিলে এখানে ছবির প্রিভিউ দেখাবে</span>
+                            <img class="odb-photo-preview" id="photoPreviewImg" src="<?= htmlspecialchars($editPhotoSrc) ?>" alt="Preview" <?= !empty($editPhotoSrc) ? 'style="display:block;"' : '' ?>>
                         </div>
                     </div>
                 </div>
@@ -541,35 +533,30 @@
                                     <i class="fa-solid fa-video"></i>
                                 </div>
                                 <div>
-                                    <h4 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">ভিডিও প্রমাণাদি</h4>
-                                    <span style="font-size: 0.78rem; color: #64748b;">ড্রাইভ ক্লাউডে সংরক্ষণ</span>
+                                    <h4 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">ভিডিও লিংকসমূহ (Video Links)</h4>
+                                    <span style="font-size: 0.78rem; color: #64748b;">YouTube, Drive ফাইল বা ফোল্ডার লিংক</span>
                                 </div>
                             </div>
-                            <button type="button" class="picker-btn" onclick="openMediaModalForVideos()" style="padding: 5px 12px; font-size: 0.8rem; background: #f0fdf4; color: #166534; border: 1px solid #86efac; border-radius: 8px; font-weight: 700; cursor: pointer;">
-                                <i class="fa-brands fa-google-drive"></i> ড্রাইভ ভিডিও
-                            </button>
                         </div>
 
                         <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
-                            <label style="border: 2px dashed #fca5a5; border-radius: 12px; padding: 12px; background: #fff5f5; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.2s;">
-                                <i class="fa-solid fa-cloud-arrow-up" style="font-size: 1.5rem; color: #ef4444;"></i>
-                                <div style="flex-grow: 1;">
-                                    <div style="font-weight: 700; font-size: 0.85rem; color: #991b1b;">কম্পিউটার থেকে ভিডিও যোগ</div>
-                                    <span style="font-size: 0.75rem; color: #b91c1c;">নতুন ফাইল ড্রপ বা ব্রাউজ করুন</span>
-                                </div>
-                                <input type="file" name="video_files[]" accept="video/*" multiple style="display: none;" onchange="this.parentElement.querySelector('span').textContent = this.files.length + ' টি ভিডিও সিলেক্ট হয়েছে'">
-                            </label>
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="url" id="videoLinkSingleInput" class="odb-form-control" onkeydown="if(event.key==='Enter'){event.preventDefault();addRecordMediaLink('video');}" placeholder="YouTube, Drive ফাইল বা ফোল্ডার লিংক দিন..." style="font-size: 0.85rem; border-radius: 10px; border: 1.5px solid #cbd5e1; flex: 1; box-sizing: border-box; padding: 9px 12px;">
+                                <button type="button" onclick="addRecordMediaLink('video')" style="background: #ef4444; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                                    <i class="fa-solid fa-plus"></i> Add
+                                </button>
+                            </div>
+                            <textarea name="video_links_text" id="videoLinksInput" style="display: none;"></textarea>
+                            <div id="videoLinksPreviewList" style="display: flex; flex-direction: column; gap: 6px;"></div>
 
                             <div style="position: relative;">
                                 <i class="fa-solid fa-link" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.85rem;"></i>
-                                <input type="url" name="video_url" value="<?= htmlspecialchars($r['video_url'] ?? '') ?>" class="odb-form-control" style="padding-left: 36px; font-size: 0.85rem; border-radius: 10px; border: 1.5px solid #cbd5e1; width: 100%; box-sizing: border-box;" placeholder="অথবা YouTube / অনলাইন ভিডিও লিংক...">
+                                <input type="url" name="video_url" value="<?= htmlspecialchars($r['video_url'] ?? '') ?>" class="odb-form-control" style="padding-left: 36px; font-size: 0.85rem; border-radius: 10px; border: 1.5px solid #cbd5e1; width: 100%; box-sizing: border-box;" placeholder="প্রাইমারি ভিডিও লিংক (ঐচ্ছিক)...">
                             </div>
-                            <div id="selectedDriveVideosContainer" style="display: flex; flex-direction: column; gap: 6px;"></div>
-                            <input type="hidden" name="selected_drive_videos" id="selectedDriveVideosInput" value="[]">
                         </div>
                     </div>
 
-                    <!-- Card 3: Documents Card -->
+                    <!-- Card 3: Document Links Card -->
                     <div style="background: white; border-radius: 18px; border: 1.5px solid #e2e8f0; padding: 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); display: flex; flex-direction: column;">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
                             <div style="display: flex; align-items: center; gap: 10px;">
@@ -577,27 +564,21 @@
                                     <i class="fa-solid fa-file-shield"></i>
                                 </div>
                                 <div>
-                                    <h4 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">নথি ও অন্যান্য ফাইল</h4>
-                                    <span style="font-size: 0.78rem; color: #64748b;">PDF, Word, Zip, Audio</span>
+                                    <h4 style="margin: 0; font-size: 0.98rem; font-weight: 800; color: #0f172a;">নথি ও PDF লিংকসমূহ</h4>
+                                    <span style="font-size: 0.78rem; color: #64748b;">PDF, Drive ফাইল বা ফোল্ডার লিংক</span>
                                 </div>
                             </div>
-                            <button type="button" class="picker-btn" onclick="openMediaModalForDocs()" style="padding: 5px 12px; font-size: 0.8rem; background: #f0fdf4; color: #166534; border: 1px solid #86efac; border-radius: 8px; font-weight: 700; cursor: pointer;">
-                                <i class="fa-brands fa-google-drive"></i> ড্রাইভ ফাইল
-                            </button>
                         </div>
 
                         <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 10px;">
-                            <label style="border: 2px dashed #c7d2fe; border-radius: 12px; padding: 12px; background: #f5f7ff; cursor: pointer; display: flex; align-items: center; gap: 12px; transition: 0.2s;">
-                                <i class="fa-solid fa-file-arrow-up" style="font-size: 1.5rem; color: #4f46e5;"></i>
-                                <div style="flex-grow: 1;">
-                                    <div style="font-weight: 700; font-size: 0.85rem; color: #3730a3;">ডকুমেন্ট ও ফাইল আপলোড</div>
-                                    <span style="font-size: 0.75rem; color: #4338ca;">PDF, Zip, Docx সিলেক্ট করুন</span>
-                                </div>
-                                <input type="file" name="document_files[]" accept=".pdf,.doc,.docx,.zip,.rar,.tar,.mp3,.wav,.ogg,.txt,.csv" multiple style="display: none;" onchange="this.parentElement.querySelector('span').textContent = this.files.length + ' টি ফাইল সিলেক্ট হয়েছে'">
-                            </label>
-
-                            <div id="selectedDriveDocsContainer" style="display: flex; flex-direction: column; gap: 6px;"></div>
-                            <input type="hidden" name="selected_drive_documents" id="selectedDriveDocsInput" value="[]">
+                            <div style="display: flex; gap: 8px; align-items: center;">
+                                <input type="url" id="docLinkSingleInput" class="odb-form-control" onkeydown="if(event.key==='Enter'){event.preventDefault();addRecordMediaLink('doc');}" placeholder="PDF, Drive ফাইল বা ফোল্ডার লিংক দিন..." style="font-size: 0.85rem; border-radius: 10px; border: 1.5px solid #cbd5e1; flex: 1; box-sizing: border-box; padding: 9px 12px;">
+                                <button type="button" onclick="addRecordMediaLink('doc')" style="background: #4f46e5; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                                    <i class="fa-solid fa-plus"></i> Add
+                                </button>
+                            </div>
+                            <textarea name="document_links_text" id="docLinksInput" style="display: none;"></textarea>
+                            <div id="docLinksPreviewList" style="display: flex; flex-direction: column; gap: 6px;"></div>
                         </div>
                     </div>
                 </div>
@@ -617,25 +598,31 @@
                 </div>
             </div>
 
-            <!-- Section Card 3: Additional Photos & Gallery -->
+            <!-- Section Card 3: Gallery Photo Links -->
             <div class="odb-section-card">
                 <div class="odb-section-card-title">
-                    <span><i class="fa-solid fa-images"></i> গ্যালারি ও অতিরিক্ত ছবি (Photo Gallery)</span>
-                    <button type="button" class="picker-btn" onclick="openMediaModalForGallery()">
-                        <i class="fa-brands fa-google-drive"></i> গুগল ড্রাইভ থেকে ছবি যুক্ত করুন
-                    </button>
+                    <span><i class="fa-solid fa-images"></i> গ্যালারি ছবির লিংকসমূহ (Photo Gallery Links)</span>
                 </div>
                 <div class="odb-form-group full-width">
-                    <div class="gallery-dropzone" onclick="document.getElementById('galleryFileInput').click()" style="border: 2px dashed #93c5fd; background: #ffffff; border-radius: 14px; padding: 1.8rem; text-align: center; cursor: pointer; transition: all 0.25s ease;">
-                        <input type="file" id="galleryFileInput" name="additional_photos[]" multiple accept="image/*" style="display: none;" onchange="previewExtraPhotos(this)">
-                        <i class="fa-solid fa-cloud-arrow-up" style="font-size: 2.2rem; color: #2563eb; margin-bottom: 6px;"></i>
-                        <h4 style="font-size: 0.98rem; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
-                            কম্পিউটার থেকে ছবি ড্রপ করুন বা ব্রাউজ করুন
-                        </h4>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <input type="url" id="galleryLinkSingleInput" class="odb-form-control" onkeydown="if(event.key==='Enter'){event.preventDefault();addRecordMediaLink('gallery');}" placeholder="ছবির লিংক অথবা Google Drive ফোল্ডার লিংক দিয়ে Add বাটনে ক্লিক করুন..." style="border-radius: 12px; border: 1.5px solid #cbd5e1; flex: 1; padding: 11px 14px; font-size: 0.9rem; box-sizing: border-box;">
+                        <button type="button" onclick="addRecordMediaLink('gallery')" style="background: #2563eb; color: #fff; border: none; border-radius: 12px; padding: 11px 18px; font-size: 0.88rem; font-weight: 700; cursor: pointer; white-space: nowrap;">
+                            <i class="fa-solid fa-plus"></i> Add
+                        </button>
                     </div>
-                    
-                    <div id="extraPhotosPreviewContainer" style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px;"></div>
-                    <input type="hidden" name="selected_drive_gallery" id="selectedDriveGalleryInput" value="[]">
+                    <textarea name="gallery_links_text" id="galleryLinksInput" style="display: none;"></textarea>
+                    <div id="galleryLinksPreviewGrid" style="display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px;"></div>
+                </div>
+            </div>
+
+            <!-- Inline Media Viewer Modal -->
+            <div id="recordMediaViewerModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:99999; align-items:center; justify-content:center; padding:20px;" onclick="if(event.target===this){this.style.display='none';document.getElementById('recordMediaViewerBody').innerHTML='';}">
+                <div style="background:#fff; border-radius:16px; max-width:920px; width:100%; max-height:88vh; overflow:hidden; display:flex; flex-direction:column;">
+                    <div style="padding:14px 20px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+                        <strong id="recordMediaViewerTitle" style="color:#0f172a;">মিডিয়া প্রিভিউ</strong>
+                        <button type="button" onclick="document.getElementById('recordMediaViewerModal').style.display='none';document.getElementById('recordMediaViewerBody').innerHTML='';" style="border:none; background:#f1f5f9; width:32px; height:32px; border-radius:50%; font-size:18px; cursor:pointer;">&times;</button>
+                    </div>
+                    <div id="recordMediaViewerBody" style="padding:16px; overflow:auto; height:72vh;"></div>
                 </div>
             </div>
 
@@ -737,11 +724,9 @@
                 document.getElementById('isMostWantedCheckbox').checked = (p.is_most_wanted == 1);
 
                 if (p.photo) {
-                    document.getElementById('selectedDrivePhoto').value = p.photo;
-                    const prev = document.getElementById('photoPreviewImg');
-                    prev.src = p.photo;
-                    prev.style.display = 'block';
-                    document.getElementById('photoOverlayText').style.display = 'block';
+                    const pUrlInp = document.getElementById('photoUrlInput');
+                    if (pUrlInp) pUrlInp.value = p.photo;
+                    previewPhotoUrl(p.photo);
                 }
             } catch (e) {
                 console.error(e);
@@ -763,15 +748,187 @@
         }
     });
 
-    // Initial pre-loaded media
-    let selectedDriveGallery = <?= json_encode($existingGallery) ?>;
-    let selectedDriveVideos = <?= json_encode($existingVideos) ?>;
-    let selectedDriveDocs = <?= json_encode($existingDocs) ?>;
+    // Initial pre-loaded media (link-based)
+    const rawEditGallery = <?= json_encode($existingGallery ?? []) ?>;
+    const rawEditVideos = <?= json_encode($existingVideos ?? []) ?>;
+    const rawEditDocs = <?= json_encode($existingDocs ?? []) ?>;
+
+    const recordMediaState = {
+        video: (Array.isArray(rawEditVideos) ? rawEditVideos : []).map(v => typeof v === 'string' ? v : (v && v.url ? v.url : '')).filter(Boolean),
+        doc: (Array.isArray(rawEditDocs) ? rawEditDocs : []).map(d => typeof d === 'string' ? d : (d && d.url ? d.url : '')).filter(Boolean),
+        gallery: (Array.isArray(rawEditGallery) ? rawEditGallery : []).map(g => typeof g === 'string' ? g : (g && g.url ? g.url : '')).filter(Boolean)
+    };
+
+    function previewPhotoUrl(url) {
+        const img = document.getElementById('photoPreviewImg');
+        const icon = document.getElementById('photoPlaceholderIcon');
+        const lbl = document.getElementById('photoPlaceholderLabel');
+        if (!img) return;
+        url = (url || '').trim();
+        const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/i);
+        const src = m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000` : url;
+        if (src) {
+            img.src = src;
+            img.style.display = 'block';
+            if (icon) icon.style.display = 'none';
+            if (lbl) lbl.style.display = 'none';
+        } else {
+            img.style.display = 'none';
+            if (icon) icon.style.display = 'block';
+            if (lbl) lbl.style.display = 'block';
+        }
+    }
+
+    function toEmbedUrlJS(url) {
+        let m = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,})/i);
+        if (m) return `https://www.youtube.com/embed/${m[1]}`;
+        m = url.match(/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/)([a-zA-Z0-9_-]+)/i);
+        if (m) return `https://drive.google.com/embeddedfolderview?id=${m[1]}#grid`;
+        m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/i);
+        if (m) return `https://drive.google.com/file/d/${m[1]}/preview`;
+        return url;
+    }
+
+    function openInlineMediaViewer(url, title) {
+        const modal = document.getElementById('recordMediaViewerModal');
+        const body = document.getElementById('recordMediaViewerBody');
+        document.getElementById('recordMediaViewerTitle').textContent = title || 'মিডিয়া প্রিভিউ';
+        const embed = toEmbedUrlJS(url);
+        if (/\.(mp4|webm|ogg)(\?|$)/i.test(url)) {
+            body.innerHTML = `<video src="${url}" controls autoplay style="width:100%; max-height:66vh; border-radius:10px; background:#000;"></video>`;
+        } else {
+            body.innerHTML = `<iframe src="${embed}" style="width:100%; height:100%; border:none; border-radius:10px;" allowfullscreen></iframe>`;
+        }
+        modal.style.display = 'flex';
+    }
+
+    function syncMediaStateToInputs() {
+        const v = document.getElementById('videoLinksInput');
+        const d = document.getElementById('docLinksInput');
+        const g = document.getElementById('galleryLinksInput');
+        if (v) v.value = recordMediaState.video.join('\n');
+        if (d) d.value = recordMediaState.doc.join('\n');
+        if (g) g.value = recordMediaState.gallery.join('\n');
+    }
+
+    function addRecordMediaLink(type) {
+        const map = { video: 'videoLinkSingleInput', doc: 'docLinkSingleInput', gallery: 'galleryLinkSingleInput' };
+        const inp = document.getElementById(map[type]);
+        if (!inp) return;
+        const url = (inp.value || '').trim();
+        if (!url) return;
+        if (!recordMediaState[type].includes(url)) {
+            recordMediaState[type].push(url);
+        }
+        inp.value = '';
+        syncMediaStateToInputs();
+        if (type === 'video') renderLinkPreviews('videoLinksInput', 'videoLinksPreviewList', 'video');
+        else if (type === 'doc') renderLinkPreviews('docLinksInput', 'docLinksPreviewList', 'doc');
+        else renderGalleryLinksPreview();
+    }
+
+    function removeRecordMediaLink(type, idx) {
+        recordMediaState[type].splice(idx, 1);
+        syncMediaStateToInputs();
+        if (type === 'video') renderLinkPreviews('videoLinksInput', 'videoLinksPreviewList', 'video');
+        else if (type === 'doc') renderLinkPreviews('docLinksInput', 'docLinksPreviewList', 'doc');
+        else renderGalleryLinksPreview();
+    }
+
+    async function renderLinkPreviews(inputId, listId, type) {
+        const list = document.getElementById(listId);
+        if (!list) return;
+        const lines = recordMediaState[type] || [];
+        list.innerHTML = '';
+        for (let idx = 0; idx < lines.length; idx++) {
+            const u = lines[idx];
+            const isFolder = /drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//i.test(u);
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex; flex-direction:column; gap:6px; background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; font-size:12.5px;';
+            row.innerHTML = `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#334155; flex:1;" title="${u.replace(/"/g,'&quot;')}">${isFolder ? '<i class="fa-brands fa-google-drive" style="color:#2563eb; margin-right:5px;"></i>' : ''}${u.replace(/</g,'&lt;')}</span>
+                    <button type="button" onclick='openInlineMediaViewer(${JSON.stringify(u)}, "${type === "video" ? "ভিডিও প্রিভিউ" : "ডকুমেন্ট প্রিভিউ"}")' style="background:#2563eb; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:11.5px; font-weight:700; cursor:pointer; flex-shrink:0;">
+                        <i class="fa-solid fa-eye"></i> ভিউ
+                    </button>
+                    <button type="button" onclick="removeRecordMediaLink('${type}', ${idx})" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer; flex-shrink:0;">
+                        <i class="fa-solid fa-times"></i>
+                    </button>
+                </div>
+            `;
+            list.appendChild(row);
+            if (isFolder) {
+                try {
+                    const r = await fetch('<?= URLROOT ?>/admin/records_expand_folder?type=' + encodeURIComponent(type) + '&url=' + encodeURIComponent(u));
+                    const d = await r.json();
+                    if (d.success && Array.isArray(d.items) && d.items.length > 0) {
+                        const sub = document.createElement('div');
+                        sub.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px; padding-left:6px;';
+                        d.items.forEach(it => {
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.style.cssText = 'background:#fff; border:1px solid #cbd5e1; color:#1e293b; border-radius:6px; padding:4px 8px; font-size:11.5px; cursor:pointer; display:inline-flex; align-items:center; gap:5px;';
+                            btn.innerHTML = `<i class="fa-solid ${type === 'video' ? 'fa-play-circle' : 'fa-file-pdf'}" style="color:${type === 'video' ? '#ef4444' : '#4f46e5'};"></i> ${(it.name || 'ফাইল').replace(/</g,'&lt;')}`;
+                            btn.onclick = () => openInlineMediaViewer(it.url, it.name || 'মিডিয়া প্রিভিউ');
+                            sub.appendChild(btn);
+                        });
+                        row.appendChild(sub);
+                    }
+                } catch (e) {}
+            }
+        }
+    }
+
+    async function renderGalleryLinksPreview() {
+        const grid = document.getElementById('galleryLinksPreviewGrid');
+        if (!grid) return;
+        const lines = recordMediaState.gallery || [];
+        grid.innerHTML = '';
+        for (let idx = 0; idx < lines.length; idx++) {
+            const u = lines[idx];
+            if (/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\//i.test(u)) {
+                const folderBadge = document.createElement('div');
+                folderBadge.style.cssText = 'width:100%; display:flex; align-items:center; justify-content:space-between; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:6px 10px; font-size:12px;';
+                folderBadge.innerHTML = `<span style="color:#1e40af; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><i class="fa-brands fa-google-drive"></i> ফোল্ডার: ${u.replace(/</g,'&lt;')}</span><button type="button" onclick="removeRecordMediaLink('gallery', ${idx})" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:3px 8px; font-size:11px; font-weight:700; cursor:pointer;">মুছুন</button>`;
+                grid.appendChild(folderBadge);
+                try {
+                    const r = await fetch('<?= URLROOT ?>/admin/records_expand_folder?type=image&url=' + encodeURIComponent(u));
+                    const d = await r.json();
+                    if (d.success && Array.isArray(d.items) && d.items.length > 0) {
+                        d.items.forEach(it => {
+                            if (it.thumb_url) {
+                                grid.innerHTML += `<a href="javascript:void(0)" onclick='openInlineMediaViewer(${JSON.stringify(it.url)}, ${JSON.stringify(it.name || "ছবি")})'><img src="${it.thumb_url}" style="width:95px; height:95px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1;"></a>`;
+                            }
+                        });
+                        continue;
+                    }
+                } catch (e) {}
+            } else {
+                const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/i);
+                const src = m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w600` : u;
+                const card = document.createElement('div');
+                card.style.cssText = 'position:relative; width:95px; height:95px;';
+                card.innerHTML = `
+                    <img src="${src}" onclick='openInlineMediaViewer(${JSON.stringify(u)}, "ছবি প্রিভিউ")' style="width:95px; height:95px; object-fit:cover; border-radius:10px; border:1px solid #cbd5e1; cursor:pointer;" onerror="this.src='${u}'">
+                    <button type="button" onclick="removeRecordMediaLink('gallery', ${idx})" style="position:absolute; top:4px; right:4px; background:rgba(239,68,68,0.92); color:#fff; border:none; border-radius:50%; width:20px; height:20px; font-size:10px; cursor:pointer;">&times;</button>
+                `;
+                grid.appendChild(card);
+            }
+        }
+    }
 
     document.addEventListener('DOMContentLoaded', function() {
-        renderGalleryPreview();
-        renderDriveVideosList();
-        renderDriveDocsList();
+        syncMediaStateToInputs();
+        renderLinkPreviews('videoLinksInput', 'videoLinksPreviewList', 'video');
+        renderLinkPreviews('docLinksInput', 'docLinksPreviewList', 'doc');
+        renderGalleryLinksPreview();
+
+        const form = document.getElementById('videoLinksInput')?.closest('form');
+        if (form) {
+            form.addEventListener('submit', function() {
+                ['video', 'doc', 'gallery'].forEach(t => addRecordMediaLink(t));
+            });
+        }
 
         // Pre-populate person search text if assigned
         const preId = document.getElementById('personIdInput').value;
