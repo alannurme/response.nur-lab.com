@@ -100,6 +100,8 @@ $routes->get('ajax_search', 'Home::ajax_search');
 $routes->post('ajax_search', 'Home::ajax_search');
 $routes->get('admin/ajax_search_posts', 'Admin::ajax_search_posts');
 $routes->post('admin/ajax_search_posts', 'Admin::ajax_search_posts');
+$routes->match(['GET', 'POST'], 'admin/ajax_hybrid_search', 'Admin::ajax_hybrid_search');
+$routes->post('admin/ajax_rebuild_vectors', 'Admin::ajax_rebuild_vectors');
 $routes->get('admin/ajax_all_posts_index', 'Admin::ajax_all_posts_index');
 $routes->match(['GET', 'POST'], 'admin/create_category_ajax', 'Admin::create_category_ajax');
 $routes->match(['GET', 'POST'], 'admin/parse_doc_ajax', 'Admin::parse_doc_ajax');

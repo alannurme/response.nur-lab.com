@@ -377,7 +377,7 @@ class PostModel extends Model {
     /**
      * Generate common Bengali spelling / phonetic variants (e.g. দ <-> ধ, ু <-> ূ, স <-> শ <-> ষ, জ <-> য, ি <-> ী)
      */
-    private function getBengaliSearchVariants($w) {
+    public function getBengaliSearchVariants($w) {
         $vars = [$w];
         $stem = $this->getBengaliStem($w);
         if ($stem !== $w) $vars[] = $stem;

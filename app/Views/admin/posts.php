@@ -2139,14 +2139,26 @@ if (!empty($data['breadcrumbs'])) {
                     </h1>
                 </div>
                 <div class="explorer-actions" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-                    <!-- Compact Search Bar with Live AJAX -->
-                    <div style="position: relative; width: 280px; margin-bottom: 0;" id="admin-search-wrapper">
-                        <i class="fas fa-search" id="postSearchIcon" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; pointer-events: none; transition: 0.2s;"></i>
-                        <input type="text" id="postSearchInput" placeholder="Search posts (বাংলা / Banglish)..." oninput="filterPostsTable(this.value)" autocomplete="off"
-                            style="width: 100%; padding: 6px 30px 6px 32px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #fff; outline: none; box-sizing: border-box; transition: all 0.2s; height: 34px;"
-                            onfocus="this.style.borderColor='#2563eb'; this.style.boxShadow='0 0 0 3px rgba(37,99,235,0.12)'"
-                            onblur="this.style.borderColor='#cbd5e1'; this.style.boxShadow='none'">
-                        <button type="button" id="postSearchClearBtn" onclick="clearAdminPostSearch()" style="display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 2px 6px; line-height: 1; border-radius: 50%;" title="Clear search">&times;</button>
+                    <!-- Compact Search Bar with Hybrid Vector + RRF Search -->
+                    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                        <div style="position: relative; width: 270px; margin-bottom: 0;" id="admin-search-wrapper">
+                            <i class="fas fa-search" id="postSearchIcon" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 13px; pointer-events: none; transition: 0.2s;"></i>
+                            <input type="text" id="postSearchInput" placeholder="টপিক বা প্রশ্ন লিখে খুঁজুন (হাইব্রিড ভেক্টর)..." oninput="filterPostsTable(this.value)" autocomplete="off"
+                                style="width: 100%; padding: 6px 30px 6px 32px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 13px; color: #0f172a; background: #fff; outline: none; box-sizing: border-box; transition: all 0.2s; height: 34px;"
+                                onfocus="this.style.borderColor='#2563eb'; this.style.boxShadow='0 0 0 3px rgba(37,99,235,0.12)'"
+                                onblur="this.style.borderColor='#cbd5e1'; this.style.boxShadow='none'">
+                            <button type="button" id="postSearchClearBtn" onclick="clearAdminPostSearch()" style="display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: none; color: #94a3b8; font-size: 16px; cursor: pointer; padding: 2px 6px; line-height: 1; border-radius: 50%;" title="Clear search">&times;</button>
+                        </div>
+                        <button type="button" id="hybridSearchToggle" onclick="toggleHybridVectorMode()"
+                            title="হাইব্রিড + ভেক্টর সিম্যান্টিক সার্চ চালু/বন্ধ করুন"
+                            style="height: 34px; padding: 0 10px; border-radius: 8px; border: 1.5px solid #059669; background: #ecfdf5; color: #047857; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: all 0.2s;">
+                            <i class="fas fa-brain"></i> <span>হাইব্রিড ভেক্টর</span>
+                        </button>
+                        <button type="button" id="rebuildVectorBtn" onclick="rebuildVectorIndex()"
+                            title="সব আর্টিকেলের ভেক্টর ইনডেক্স রিফ্রেশ করুন"
+                            style="height: 34px; padding: 0 9px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #475569; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.2s;">
+                            <i class="fas fa-bolt" style="color: #f59e0b;"></i>
+                        </button>
                     </div>
 
                     <button class="btn-explorer btn-explorer-secondary" style="height: 34px; padding: 6px 12px; font-size: 13px;" onclick="openImportDocModal()">
@@ -4678,7 +4690,10 @@ body.organize-drag-active #organize-root-list {
             const dateStr = post.created_at ? post.created_at.substring(0, 10).replace(/-/g, '/') : '';
 
             let matchBadgeHtml = '';
-            if (post.match_badge === 'Title Match') {
+            if (post.match_percent) {
+                const mType = escapeHtmlAttr(post.match_type || 'হাইব্রিড');
+                matchBadgeHtml = `<span style="font-size: 10px; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 1px 7px; border-radius: 4px; margin-left: 6px; vertical-align: middle;"><i class="fas fa-brain" style="font-size: 9px; margin-right: 3px;"></i>${post.match_percent}% মিল · ${mType}</span>`;
+            } else if (post.match_badge === 'Title Match') {
                 matchBadgeHtml = `<span style="font-size: 10px; font-weight: 700; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle;"><i class="fas fa-star" style="font-size: 8px;"></i> Title Match</span>`;
             } else if (post.match_badge === 'Keyword Match') {
                 matchBadgeHtml = `<span style="font-size: 10px; font-weight: 700; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; padding: 1px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle;"><i class="fas fa-tag" style="font-size: 8px;"></i> Keyword Match</span>`;
@@ -4794,27 +4809,32 @@ body.organize-drag-active #organize-root-list {
         const localMatches = searchAdminPostsLocally(q);
         applyAdminSearchResults({ success: true, posts: localMatches }, q, false);
 
-        // 2. BACKGROUND ENHANCEMENT FOR DEEP CONTENT BODY (150ms debounce)
-        if (icon) icon.className = 'fas fa-circle-notch fa-spin';
+        // 2. SILENT BACKGROUND ENHANCEMENT FOR HYBRID VECTOR + RRF OR DEEP CONTENT BODY (no loading spinner!)
+        if (icon) icon.className = 'fas fa-search';
 
         adminSearchTimer = setTimeout(() => {
             adminSearchAbortController = new AbortController();
             const signal = adminSearchAbortController.signal;
-            const url = '<?= URLROOT ?>/admin/ajax_search_posts?q=' + encodeURIComponent(q);
+            const useHybrid = window.isHybridVectorSearch !== false;
+            const url = useHybrid
+                ? ('<?= URLROOT ?>/admin/ajax_hybrid_search?q=' + encodeURIComponent(q))
+                : ('<?= URLROOT ?>/admin/ajax_search_posts?q=' + encodeURIComponent(q));
 
             fetch(url, { signal })
                 .then(res => res.json())
                 .then(data => {
-                    if (icon) icon.className = 'fas fa-search';
                     if (data && data.success && Array.isArray(data.posts)) {
-                        mergeServerResultsWithLocal(data.posts, q);
+                        if (useHybrid) {
+                            applyAdminSearchResults(data, q, true);
+                        } else {
+                            mergeServerResultsWithLocal(data.posts, q);
+                        }
                     }
                 })
                 .catch(err => {
                     if (err.name === 'AbortError') return;
-                    if (icon) icon.className = 'fas fa-search';
                 });
-        }, 150);
+        }, 200);
     }
 
     function mergeServerResultsWithLocal(serverPosts, q) {
@@ -4878,12 +4898,17 @@ body.organize-drag-active #organize-root-list {
         }
 
         banner.style.display = 'flex';
+        const isHybridResult = data.engine === 'hybrid_vector_rrf';
+        const engineBadge = isHybridResult
+            ? `<span style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;"><i class="fas fa-brain"></i> হাইব্রিড ভেক্টর + RRF (${data.elapsed_ms || 0} ms)</span>`
+            : '';
         banner.innerHTML = `
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                 <span style="font-weight: 600;">
                     <i class="fas fa-check-circle" style="color: #059669; margin-right: 5px;"></i>
                     ফলাফল: মোট ${posts.length}টি পোস্ট পাওয়া গেছে
                 </span>
+                ${engineBadge}
             </div>
             <button type="button" class="btn-explorer btn-explorer-secondary" style="padding: 3px 10px; font-size: 11px;" onclick="clearAdminPostSearch()">
                 <i class="fas fa-times"></i> Clear Search
@@ -7112,6 +7137,55 @@ function resetArticleFilters() {
     } else {
         window.location.href = url.toString();
     }
+}
+function toggleHybridVectorMode() {
+    window.isHybridVectorSearch = (window.isHybridVectorSearch === false);
+    const btn = document.getElementById('hybridSearchToggle');
+    const input = document.getElementById('postSearchInput');
+    if (btn) {
+        if (window.isHybridVectorSearch) {
+            btn.style.borderColor = '#059669';
+            btn.style.background = '#ecfdf5';
+            btn.style.color = '#047857';
+            if (input) input.placeholder = 'টপিক বা প্রশ্ন লিখে খুঁজুন (হাইব্রিড ভেক্টর)...';
+        } else {
+            btn.style.borderColor = '#cbd5e1';
+            btn.style.background = '#f8fafc';
+            btn.style.color = '#64748b';
+            if (input) input.placeholder = 'Search posts (বাংলা / Banglish)...';
+        }
+    }
+    if (input && input.value.trim() !== '') {
+        filterPostsTable(input.value);
+    }
+}
+
+function rebuildVectorIndex() {
+    const btn = document.getElementById('rebuildVectorBtn');
+    const orig = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="color: #2563eb;"></i>';
+    }
+    fetch('<?= URLROOT ?>/admin/ajax_rebuild_vectors', {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data && data.success) {
+            alert(`✅ ${data.indexed}টি আর্টিকেলের ভেক্টর ইনডেক্স সফলভাবে আপডেট হয়েছে (${data.elapsed_ms} ms)!`);
+        } else {
+            alert('ভেক্টর ইনডেক্স আপডেট করা যায়নি।');
+        }
+    })
+    .catch(err => alert('Error: ' + err.message))
+    .finally(() => {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    });
 }
 </script>
 

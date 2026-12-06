@@ -457,6 +457,8 @@ class AdminModel extends Model {
             }
             \App\Helpers\Cache::clear();
             $this->regenerateSitemapFile();
+            require_once APPPATH . 'Helpers/VectorSearch.php';
+            \App\Helpers\VectorSearch::indexPost($post_id);
             return $post_id;
         }
         return false;
@@ -564,6 +566,8 @@ class AdminModel extends Model {
             }
             \App\Helpers\Cache::clear();
             $this->regenerateSitemapFile();
+            require_once APPPATH . 'Helpers/VectorSearch.php';
+            \App\Helpers\VectorSearch::indexPost($data['id']);
             return true;
         }
         return false;

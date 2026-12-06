@@ -359,6 +359,53 @@ class Admin extends Controller {
         exit;
     }
 
+    public function ajax_hybrid_search() {
+        header('Content-Type: application/json; charset=utf-8');
+        if (empty($_SESSION['admin_id']) && empty($_SESSION['user_id'])) {
+            echo json_encode(['success' => false, 'error' => 'Unauthorized'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $query = isset($_GET['q']) ? trim($_GET['q']) : (isset($_POST['q']) ? trim($_POST['q']) : '');
+        if ($query === '') {
+            echo json_encode(['success' => true, 'total' => 0, 'posts' => []], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $categoryId = isset($_GET['category_id']) && $_GET['category_id'] !== '' ? (int)$_GET['category_id'] : null;
+        require_once APPPATH . 'Helpers/VectorSearch.php';
+        $start = microtime(true);
+        $posts = \App\Helpers\VectorSearch::hybridSearch($query, 60, true, $categoryId);
+        $elapsedMs = round((microtime(true) - $start) * 1000, 1);
+
+        echo json_encode([
+            'success' => true,
+            'engine' => 'hybrid_vector_rrf',
+            'query' => $query,
+            'total' => count($posts),
+            'elapsed_ms' => $elapsedMs,
+            'posts' => $posts
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function ajax_rebuild_vectors() {
+        header('Content-Type: application/json; charset=utf-8');
+        if (empty($_SESSION['admin_id']) && empty($_SESSION['user_id'])) {
+            echo json_encode(['success' => false, 'error' => 'Unauthorized'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        require_once APPPATH . 'Helpers/VectorSearch.php';
+        $res = \App\Helpers\VectorSearch::rebuildAll();
+        echo json_encode([
+            'success' => true,
+            'indexed' => $res['indexed'],
+            'elapsed_ms' => $res['elapsed_ms']
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     public function ajax_all_posts_index() {
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: private, max-age=300');
