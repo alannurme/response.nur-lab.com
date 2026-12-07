@@ -4240,17 +4240,21 @@ class Admin extends Controller {
         ]);
     }
 
-    public function customers() {
-        $customers = $this->adminModel->getCustomers();
-        $this->view('admin/customers', [
-            'title' => 'Registered Customers',
-            'customers' => $customers,
-            'current_page' => 'customers',
+    public function site_users() {
+        $users = $this->adminModel->getCustomers();
+        $this->view('admin/site_users', [
+            'title' => 'Registered Users',
+            'customers' => $users,
+            'current_page' => 'site_users',
             'settings' => $this->siteSettings
         ]);
     }
 
-    public function add_customer() {
+    public function customers() {
+        $this->site_users();
+    }
+
+    public function add_site_user() {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $client_ip = $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? null;
             if ($client_ip && strpos($client_ip, ',') !== false) {
@@ -4269,19 +4273,23 @@ class Admin extends Controller {
             $stmt = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (:name, :phone, :email, :password, :ip_address)");
             try {
                 $stmt->execute($data);
-                header('Location: ' . URLROOT . '/admin/customers');
+                header('Location: ' . URLROOT . '/admin/site_users');
                 exit;
             } catch (\PDOException $e) {
-                $_SESSION['admin_customer_error'] = 'এই মোবাইল বা ইমেইল ইতিমধ্যে ব্যবহৃত হচ্ছে!';
+                $_SESSION['admin_user_error'] = 'এই মোবাইল বা ইমেইল ইতিমধ্যে ব্যবহৃত হচ্ছে!';
             }
         }
-        $this->view('admin/add_customer', [
-            'current_page' => 'customers',
+        $this->view('admin/add_site_user', [
+            'current_page' => 'site_users',
             'settings' => $this->siteSettings
         ]);
     }
 
-    public function edit_customer($id) {
+    public function add_customer() {
+        $this->add_site_user();
+    }
+
+    public function edit_site_user($id) {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data = [
                 'id' => $id,
@@ -4292,37 +4300,53 @@ class Admin extends Controller {
                 'is_banned' => isset($_POST['is_banned']) ? intval($_POST['is_banned']) : 0
             ];
             if ($this->adminModel->updateCustomer($data)) {
-                header('Location: ' . URLROOT . '/admin/customers');
+                header('Location: ' . URLROOT . '/admin/site_users');
                 exit;
             }
         }
         $customer = $this->adminModel->getCustomerById($id);
-        $this->view('admin/edit_customer', [
+        $this->view('admin/edit_site_user', [
             'customer' => $customer,
-            'current_page' => 'customers',
+            'current_page' => 'site_users',
             'settings' => $this->siteSettings
         ]);
     }
 
-    public function delete_customer($id) {
+    public function edit_customer($id) {
+        $this->edit_site_user($id);
+    }
+
+    public function delete_site_user($id) {
         if ($this->adminModel->deleteCustomer($id)) {
-            header('Location: ' . URLROOT . '/admin/customers');
+            header('Location: ' . URLROOT . '/admin/site_users');
+            exit;
+        }
+    }
+
+    public function delete_customer($id) {
+        $this->delete_site_user($id);
+    }
+
+    public function ban_site_user($id) {
+        if ($this->adminModel->banCustomer($id)) {
+            header('Location: ' . URLROOT . '/admin/site_users');
             exit;
         }
     }
 
     public function ban_customer($id) {
-        if ($this->adminModel->banCustomer($id)) {
-            header('Location: ' . URLROOT . '/admin/customers');
+        $this->ban_site_user($id);
+    }
+
+    public function unban_site_user($id) {
+        if ($this->adminModel->unbanCustomer($id)) {
+            header('Location: ' . URLROOT . '/admin/site_users');
             exit;
         }
     }
 
     public function unban_customer($id) {
-        if ($this->adminModel->unbanCustomer($id)) {
-            header('Location: ' . URLROOT . '/admin/customers');
-            exit;
-        }
+        $this->unban_site_user($id);
     }
 
     public function edit_post($id) {
@@ -8084,6 +8108,31 @@ class Admin extends Controller {
             'db_stats' => $dbStats,
             'settings' => $this->siteSettings,
         ]);
+    }
+
+    public function quran_save_features() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $adminModel = $this->model('AdminModel');
+            $keys = [
+                'quran_feat_juz',
+                'quran_feat_bookmarks',
+                'quran_feat_wbw',
+                'quran_feat_tajweed',
+                'quran_feat_compare_tr',
+                'quran_feat_ayah_card',
+                'quran_feat_hifz',
+            ];
+            $update = [];
+            foreach ($keys as $k) {
+                $update[$k] = !empty($_POST[$k]) ? '1' : '0';
+            }
+            $adminModel->updateSettings($update);
+            \App\Helpers\Cache::clear();
+            header('Location: ' . URLROOT . '/admin/quran_manage?msg=features_saved');
+            exit;
+        }
+        header('Location: ' . URLROOT . '/admin/quran_manage');
+        exit;
     }
 
     public function quran_save_override() {

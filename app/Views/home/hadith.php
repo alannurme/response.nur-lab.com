@@ -3393,7 +3393,10 @@
                             <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
                             ${formatGradeBadge(item.grade_note)}
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <button onclick="toggleHadithBookmark('${bookObj.id}', '${bookObj.name.replace(/'/g, "\\'")}', '${item.num}', this)" class="hadith-bm-btn" data-bm-key="${bookObj.id}:${item.num}" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস বুকমার্ক করুন">
+                                <i class="far fa-bookmark"></i> বুকমার্ক
+                            </button>
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
                                 <i class="fas fa-copy"></i> কপি
                             </button>
@@ -3696,7 +3699,10 @@
                             <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
                             ${formatGradeBadge(item.grade_note)}
                         </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <button onclick="toggleHadithBookmark('${bookObj.id}', '${bookObj.name.replace(/'/g, "\\'")}', '${item.num}', this)" class="hadith-bm-btn" data-bm-key="${bookObj.id}:${item.num}" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস বুকমার্ক করুন">
+                                <i class="far fa-bookmark"></i> বুকমার্ক
+                            </button>
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
                                 <i class="fas fa-copy"></i> কপি
                             </button>
@@ -3812,6 +3818,27 @@
 
     function getHadithDirectUrl(bookId, hadithNum) {
         return `<?= URLROOT ?>/hadith/${encodeURIComponent(bookId || pageCurrentHadithBook)}/${hadithNum}`;
+    }
+
+    function toggleHadithBookmark(bookKey, bookName, hadithNum, btn) {
+        const card = document.getElementById(`hadith-card-${hadithNum}`);
+        const hadithText = card ? card.innerText.slice(0, 450) : '';
+        fetch('<?= URLROOT ?>/api/user/hadith/bookmark', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ book_key: bookKey, book_name: bookName, hadith_num: String(hadithNum), hadith_text: hadithText })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res && res.error === 'not_logged_in') {
+                window.location.href = '<?= URLROOT ?>/user/login?redirect=' + encodeURIComponent(window.location.href);
+                return;
+            }
+            if (res && res.success && btn) {
+                btn.innerHTML = res.bookmarked ? '<i class="fas fa-bookmark"></i> সেভ হয়েছে' : '<i class="far fa-bookmark"></i> বুকমার্ক';
+                btn.style.background = res.bookmarked ? 'rgba(16, 185, 129, 0.35)' : 'rgba(245, 158, 11, 0.2)';
+            }
+        }).catch(() => {});
     }
 
     function copyHadithLink(bookId, hadithNum, btn) {

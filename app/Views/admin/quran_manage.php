@@ -17,6 +17,9 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
         <p style="margin:4px 0 0 0; color:#64748b; font-size:13.5px;">সকল ১১৪টি সূরা, আয়াত, বাংলা অনুবাদ, তাফসীর ও অডিও লিংক অটোমেটিক সিঙ্ক এবং এডিট করুন।</p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="var el=document.getElementById('quranFeaturesCard'); el.style.display=(el.style.display==='none'?'block':'none');" style="padding:9px 14px; border-radius:10px; background:#fef3c7; color:#b45309; border:1px solid #fcd34d; font-weight:700; cursor:pointer; font-size:13px;">
+            <i class="fas fa-sliders-h"></i> ফিচার কন্ট্রোল
+        </button>
         <button type="button" onclick="var el=document.getElementById('quranDbCard'); el.style.display=(el.style.display==='none'?'block':'none');" style="padding:9px 14px; border-radius:10px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-weight:700; cursor:pointer; font-size:13px;">
             <i class="fas fa-database"></i> MySQL ডাটাবেজ সেটিংস (<?= !empty($dbCfg['enabled']) ? 'চালু' : 'বন্ধ' ?>)
         </button>
@@ -31,6 +34,7 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
         <i class="fas fa-check-circle"></i>
         <?php
             if ($_GET['msg'] === 'db_saved') echo 'কুরআনের আলাদা MySQL ডাটাবেজ কনফিগারেশন সেভ করা হয়েছে!';
+            elseif ($_GET['msg'] === 'features_saved') echo 'কুরআন ফিচার কন্ট্রোল সেটিংস সফলভাবে সংরক্ষণ করা হয়েছে!';
             elseif ($_GET['msg'] === 'saved') echo 'আয়াতের অনুবাদ, তাফসীর ও অডিও সফলভাবে সংরক্ষণ করা হয়েছে!';
             elseif ($_GET['msg'] === 'reset') echo 'আয়াতটি মূল API অবস্থায় রিসেট করা হয়েছে!';
         ?>
@@ -55,6 +59,45 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
         <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:5px;"><i class="fas fa-volume-up" style="color:#7c3aed;"></i> সেভকৃত অডিও লিংক</div>
         <div style="font-size:24px; font-weight:800; color:#0f172a;"><?= number_format((int)($dbStats['total_audios'] ?? 0)) ?> <span style="font-size:13px; color:#64748b; font-weight:600;">টি আয়াত</span></div>
     </div>
+</div>
+
+<!-- Quran Frontend Feature Control Card -->
+<?php
+$qSettings = $data['settings'] ?? [];
+$qFeatList = [
+    'quran_feat_juz'        => ['label' => 'পারা (৩০ জুজ) ব্রাউজিং', 'desc' => 'বাম সাইডবারে ৩০ পারা অনুযায়ী আয়াত ব্রাউজ করার ট্যাব'],
+    'quran_feat_bookmarks'  => ['label' => 'বুকমার্ক, নোট ও লাস্ট রিড', 'desc' => 'আয়াত বুকমার্ক, ব্যক্তিগত নোট ও সর্বশেষ পঠিত ব্যানার'],
+    'quran_feat_wbw'        => ['label' => 'শব্দে শব্দে অর্থ (Word-by-Word)', 'desc' => 'প্রতিটি আরবি শব্দের আলাদা উচ্চারণ ও অর্থ দেখার বাটন'],
+    'quran_feat_tajweed'    => ['label' => 'তাজভীদ কালার কোড', 'desc' => 'আরবি আয়াতে তাজভীদের নিয়ম অনুযায়ী কালার হাইলাইট টগল'],
+    'quran_feat_compare_tr' => ['label' => 'তুলনামূলক অনুবাদ ও সূরা তথ্য', 'desc' => 'একাধিক অনুবাদ ও সূরার নাযিলের তথ্য প্রদর্শন'],
+    'quran_feat_ayah_card'  => ['label' => 'আয়াত ইমেজ কার্ড শেয়ার', 'desc' => 'সুন্দর ব্যাকগ্রাউন্ডসহ আয়াতকে PNG কার্ড হিসেবে ডাউনলোড'],
+    'quran_feat_hifz'       => ['label' => 'হিফয (মুখস্থ) মোড ও ট্র্যাকার', 'desc' => 'আয়াত লুপ প্লে, টেক্সট লুকানো ও মুখস্থ অগ্রগতি ট্র্যাকার'],
+];
+?>
+<div id="quranFeaturesCard" style="display:none; background:#fff; border:1px solid #fde68a; border-radius:14px; padding:20px; margin-bottom:20px; box-shadow:0 4px 12px rgba(0,0,0,0.04);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+        <div>
+            <h4 style="margin:0; font-size:15.5px; font-weight:800; color:#92400e;"><i class="fas fa-sliders-h"></i> ফ্রন্টএন্ড কুরআন ফিচার কন্ট্রোল</h4>
+            <p style="margin:3px 0 0 0; font-size:12.5px; color:#64748b;">পাবলিক কুরআন পেজে কোন কোন ফিচার চালু বা বন্ধ থাকবে তা এখান থেকে নিয়ন্ত্রণ করুন।</p>
+        </div>
+    </div>
+    <form action="<?= URLROOT ?>/admin/quran_save_features" method="POST">
+        <?= csrf_field() ?>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; margin-bottom:16px;">
+            <?php foreach ($qFeatList as $fKey => $fInfo): $isOn = ($qSettings[$fKey] ?? '1') === '1'; ?>
+                <label style="display:flex; align-items:flex-start; gap:10px; padding:12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; cursor:pointer;">
+                    <input type="checkbox" name="<?= $fKey ?>" value="1" <?= $isOn ? 'checked' : '' ?> style="margin-top:3px; width:17px; height:17px; accent-color:#059669;">
+                    <div>
+                        <div style="font-size:13.5px; font-weight:700; color:#0f172a;"><?= htmlspecialchars($fInfo['label']) ?></div>
+                        <div style="font-size:12px; color:#64748b; margin-top:2px;"><?= htmlspecialchars($fInfo['desc']) ?></div>
+                    </div>
+                </label>
+            <?php endforeach; ?>
+        </div>
+        <button type="submit" style="padding:9px 20px; border-radius:9px; background:#059669; color:#fff; border:none; font-weight:700; font-size:13px; cursor:pointer;">
+            <i class="fas fa-save"></i> ফিচার সেটিংস সেভ করুন
+        </button>
+    </form>
 </div>
 
 <!-- Separate MySQL Database Connection Card -->

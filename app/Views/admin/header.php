@@ -952,6 +952,22 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
+                <?php $user_mgmt_active = in_array($current_page, ['site_users', 'add_site_user', 'edit_site_user']); ?>
+                <div class="dropdown-wrapper">
+                    <div class="nav-item has-dropdown <?= $user_mgmt_active ? 'active' : '' ?>">
+                        <i class="fas fa-users" style="color: #059669;"></i><span>Users &amp; Panel</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-content" <?= $user_mgmt_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/site_users" class="<?= $user_mgmt_active ? 'active-sub' : '' ?>">
+                            <i class="fas fa-user-cog"></i> ইউজার ম্যানেজমেন্ট
+                        </a>
+                        <a href="<?= URLROOT ?>/user/panel" target="_blank">
+                            <i class="fas fa-eye"></i> ইউজার প্যানেল প্রিভিউ
+                        </a>
+                    </div>
+                </div>
+
                 <?php $records_active = in_array($current_page, ['records', 'records_add', 'records_persons', 'records_person_view', 'records_categories', 'records_verification', 'open_database', 'open_database_add', 'open_database_records', 'open_database_categories', 'open_database_verification']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $records_active ? 'active' : '' ?>">

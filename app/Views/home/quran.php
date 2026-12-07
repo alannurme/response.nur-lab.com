@@ -42,6 +42,9 @@
                     <input type="text" id="pageAyahSearchInput" oninput="filterPageAyahs()" placeholder="আয়াত খুঁজুন (নম্বর/শব্দ)..." style="width: 100%; padding: 8px 12px 8px 34px; background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; color: #ffffff; outline: none; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; box-sizing: border-box;" title="আয়াত নম্বর (যেমন: ২৫৫) বা আরবি/বাংলা/ইংরেজি শব্দ দিয়ে খুঁজুন">
                 </div>
 
+                <a href="<?= URLROOT ?>/user/panel" style="background: rgba(245,158,11,0.22); border: 1px solid rgba(251,191,36,0.5); color: #fef08a; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="ইউজার প্যানেল ও বুকমার্ক">
+                    <i class="fas fa-user-circle"></i> <?= !empty($_SESSION['user_id']) ? htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'প্রোফাইল', 0, 12)) : 'ইউজার প্যানেল' ?>
+                </a>
                 <a href="<?= URLROOT ?>/api-docs" target="_blank" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন">
                     <i class="fas fa-code"></i> পাবলিক API
                 </a>
@@ -54,17 +57,32 @@
     <div class="quran-workspace-container" style="position: relative; z-index: 2; width: 100%; margin: 24px auto 0 auto; padding: 0 25px; box-sizing: border-box;">
         <div class="quran-workspace-flex" style="display: flex; flex-wrap: wrap; gap: 24px; min-height: 75vh;">
             
-            <!-- Left Sidebar: Surah List Navigation -->
+            <!-- Left Sidebar: Surah / Juz / Bookmarks Navigation -->
             <div class="quran-sidebar-box" style="width: 320px; flex-shrink: 0; background: rgba(4, 47, 36, 0.85); backdrop-filter: blur(14px); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; display: flex; flex-direction: column; overflow: hidden; height: calc(100vh - 120px); position: sticky; top: 100px; box-shadow: 0 15px 35px rgba(0,0,0,0.4); z-index: 20;">
+                <?php
+                $qfJuz = (($data['settings']['quran_feat_juz'] ?? '1') === '1');
+                $qfBm  = (($data['settings']['quran_feat_bookmarks'] ?? '1') === '1');
+                ?>
+                <?php if ($qfJuz || $qfBm): ?>
+                <div style="display: flex; border-bottom: 1px solid rgba(16, 185, 129, 0.25); background: rgba(2, 44, 34, 0.95); padding: 6px; gap: 6px;">
+                    <button type="button" id="sidebarTabSurah" onclick="switchQuranSidebarTab('surah')" class="quran-sidebar-tab active" style="flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid #10b981; background: rgba(16, 185, 129, 0.28); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.8rem; font-weight: 800; cursor: pointer;">সূরা (১১৪)</button>
+                    <?php if ($qfJuz): ?>
+                    <button type="button" id="sidebarTabJuz" onclick="switchQuranSidebarTab('juz')" class="quran-sidebar-tab" style="flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a7f3d0; font-family: 'Hind Siliguri', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer;">পারা (৩০)</button>
+                    <?php endif; ?>
+                    <?php if ($qfBm): ?>
+                    <button type="button" id="sidebarTabBookmarks" onclick="switchQuranSidebarTab('bookmarks')" class="quran-sidebar-tab" style="flex: 1; padding: 7px 6px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #a7f3d0; font-family: 'Hind Siliguri', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer;">বুকমার্ক</button>
+                    <?php endif; ?>
+                </div>
+                <?php endif; ?>
                 <!-- Search Box -->
-                <div style="padding: 14px; border-bottom: 1px solid rgba(16, 185, 129, 0.2); background: rgba(2, 44, 34, 0.85);">
+                <div id="pageQuranSearchWrap" style="padding: 14px; border-bottom: 1px solid rgba(16, 185, 129, 0.2); background: rgba(2, 44, 34, 0.85);">
                     <div style="position: relative;">
                         <i class="fas fa-search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #6ee7b7; font-size: 0.85rem;"></i>
                         <input type="text" id="pageQuranSearchInput" oninput="filterPageSurahList()" placeholder="সূরা অনুসন্ধান করুন..." style="width: 100%; padding: 9px 12px 9px 34px; background: rgba(6, 78, 59, 0.8); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; color: #ffffff; outline: none; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; box-sizing: border-box;">
                     </div>
                 </div>
 
-                <!-- Surah List Container -->
+                <!-- Surah / Juz / Bookmarks List Container -->
                 <div style="flex: 1; overflow-y: auto; padding: 10px;" id="pageQuranSidebarSurahs">
                     <!-- Surah list items injected via JS -->
                 </div>
@@ -192,6 +210,376 @@
     var showBengaliTransliteration = false;
     var currentRepeatRemaining = 1;
     var audioCurrentRepeatCount = 1;
+
+    const QURAN_FEATURES = {
+        juz: <?= (($data['settings']['quran_feat_juz'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        bookmarks: <?= (($data['settings']['quran_feat_bookmarks'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        wbw: <?= (($data['settings']['quran_feat_wbw'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        tajweed: <?= (($data['settings']['quran_feat_tajweed'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        compare_tr: <?= (($data['settings']['quran_feat_compare_tr'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        ayah_card: <?= (($data['settings']['quran_feat_ayah_card'] ?? '1') === '1') ? 'true' : 'false' ?>,
+        hifz: <?= (($data['settings']['quran_feat_hifz'] ?? '1') === '1') ? 'true' : 'false' ?>
+    };
+
+    var currentSidebarTab = 'surah';
+    var tajweedColorsEnabled = false;
+    var hifzModeOpen = false;
+    var hifzBlurArabic = false;
+    var hifzLoopState = { active: false, from: 1, to: 1, repeat: 3, remaining: 3 };
+    var wbwCache = {};
+    var extraTrCache = {};
+
+    const quranJuzData = [
+        { juz: 1, name: "আলিফ-লাম-মীম", surah: 1, ayah: 1 },
+        { juz: 2, name: "সাইয়াকূলু", surah: 2, ayah: 142 },
+        { juz: 3, name: "তিলকার-রুসুলু", surah: 2, ayah: 253 },
+        { juz: 4, name: "লান তানালু", surah: 3, ayah: 93 },
+        { juz: 5, name: "ওয়াল-মুহসানাতু", surah: 4, ayah: 24 },
+        { juz: 6, name: "লা ইয়ুহিব্বুল্লাহু", surah: 4, ayah: 148 },
+        { juz: 7, name: "ওয়া ইযা সামিঊ", surah: 5, ayah: 82 },
+        { juz: 8, name: "ওয়া লাও আন্নানা", surah: 6, ayah: 111 },
+        { juz: 9, name: "ক্বালাল-মালাউ", surah: 7, ayah: 88 },
+        { juz: 10, name: "ওয়া'লামূ", surah: 8, ayah: 41 },
+        { juz: 11, name: "ইয়া'তাযিরূনা", surah: 9, ayah: 93 },
+        { juz: 12, name: "ওয়া মা মিন দাব্বাতিন", surah: 11, ayah: 6 },
+        { juz: 13, name: "ওয়া মা উবাররিউ", surah: 12, ayah: 53 },
+        { juz: 14, name: "রুবামা", surah: 15, ayah: 1 },
+        { juz: 15, name: "সুবহানাল্লাযী", surah: 17, ayah: 1 },
+        { juz: 16, name: "ক্বালা আলাম", surah: 18, ayah: 75 },
+        { juz: 17, name: "ইক্বতারাবা", surah: 21, ayah: 1 },
+        { juz: 18, name: "ক্বাদ আফলাহা", surah: 23, ayah: 1 },
+        { juz: 19, name: "ওয়া ক্বালাল্লাযীনা", surah: 25, ayah: 21 },
+        { juz: 20, name: "আম্মান খালাক্বা", surah: 27, ayah: 56 },
+        { juz: 21, name: "উতলু মা ঊহিয়া", surah: 29, ayah: 46 },
+        { juz: 22, name: "ওয়া মাইঁ ইয়াক্বনুত", surah: 33, ayah: 31 },
+        { juz: 23, name: "ওয়া মা লিয়া", surah: 36, ayah: 28 },
+        { juz: 24, name: "ফামান আযলামু", surah: 39, ayah: 32 },
+        { juz: 25, name: "ইলাইহি ইউরাদ্দু", surah: 41, ayah: 47 },
+        { juz: 26, name: "হা-মীম", surah: 46, ayah: 1 },
+        { juz: 27, name: "ক্বালা ফামা খাত্ববুকুম", surah: 51, ayah: 31 },
+        { juz: 28, name: "ক্বাদ সামি'আল্লাহু", surah: 58, ayah: 1 },
+        { juz: 29, name: "তাবারাকাল্লাযী", surah: 67, ayah: 1 },
+        { juz: 30, name: "আম্মা ইয়াতাসাআলূন", surah: 78, ayah: 1 }
+    ];
+
+    function getQuranStorageMap(key) {
+        try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function setQuranStorageMap(key, obj) {
+        try { localStorage.setItem(key, JSON.stringify(obj)); } catch (e) {}
+    }
+
+    function syncQuranUserAction(type, payload) {
+        try {
+            fetch('<?= URLROOT ?>/api/user/quran/sync', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(Object.assign({ type: type }, payload))
+            }).catch(() => {});
+        } catch (e) {}
+    }
+
+    (function hydrateQuranUserState() {
+        try {
+            fetch('<?= URLROOT ?>/api/user/quran/state')
+                .then(r => r.json())
+                .then(st => {
+                    if (!st || !st.logged_in) return;
+                    if (st.bookmarks) setQuranStorageMap('quran_bookmarks_v1', st.bookmarks);
+                    if (st.notes) setQuranStorageMap('quran_notes_v1', st.notes);
+                    if (st.hifz) setQuranStorageMap('quran_hifz_v1', st.hifz);
+                    if (st.last_read) localStorage.setItem('quran_last_read_v1', JSON.stringify(st.last_read));
+                    if (currentSidebarTab === 'bookmarks') renderBookmarksSidebar();
+                    if (pageLoadedAyahsData) renderPageQuranAyahs(pageLoadedAyahsData);
+                }).catch(() => {});
+        } catch (e) {}
+    })();
+
+    function saveQuranLastRead(surahNum, ayahNum, surahName) {
+        if (!QURAN_FEATURES.bookmarks) return;
+        const sName = surahName || bnSurahNames[surahNum] || `সূরা ${toBnNum(surahNum)}`;
+        try {
+            localStorage.setItem('quran_last_read_v1', JSON.stringify({
+                surah: Number(surahNum),
+                ayah: Number(ayahNum),
+                surahName: sName,
+                ts: Date.now()
+            }));
+        } catch (e) {}
+        syncQuranUserAction('last_read', { surah: Number(surahNum), ayah: Number(ayahNum), surahName: sName });
+    }
+
+    function getQuranLastRead() {
+        try { return JSON.parse(localStorage.getItem('quran_last_read_v1') || 'null'); } catch (e) { return null; }
+    }
+
+    function jumpToSurahAyah(surahNum, ayahNum) {
+        targetScrollAyah = Number(ayahNum) || 1;
+        if (Number(pageCurrentSurahNum) === Number(surahNum) && pageLoadedAyahsData) {
+            const el = document.getElementById(`page-ayah-card-${targetScrollAyah}`);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.style.border = '2px solid #f59e0b';
+                el.style.boxShadow = '0 0 24px rgba(245, 158, 11, 0.35)';
+                targetScrollAyah = null;
+                return;
+            }
+        }
+        loadPageSurahDetail(Number(surahNum));
+    }
+
+    function switchQuranSidebarTab(tab) {
+        currentSidebarTab = tab;
+        const searchWrap = document.getElementById('pageQuranSearchWrap');
+        if (searchWrap) searchWrap.style.display = (tab === 'surah') ? 'block' : 'none';
+        ['Surah', 'Juz', 'Bookmarks'].forEach(t => {
+            const btn = document.getElementById('sidebarTab' + t);
+            if (!btn) return;
+            const isActive = (t.toLowerCase() === tab);
+            btn.style.background = isActive ? 'rgba(16, 185, 129, 0.28)' : 'transparent';
+            btn.style.borderColor = isActive ? '#10b981' : 'transparent';
+            btn.style.color = isActive ? '#ffffff' : '#a7f3d0';
+        });
+        if (tab === 'surah') renderPageSurahSidebar(pageCachedSurahs);
+        else if (tab === 'juz') renderJuzSidebar();
+        else if (tab === 'bookmarks') renderBookmarksSidebar();
+    }
+
+    function renderJuzSidebar() {
+        const container = document.getElementById("pageQuranSidebarSurahs");
+        if (!container) return;
+        container.innerHTML = quranJuzData.map(j => {
+            const sName = bnSurahNames[j.surah] || `সূরা ${toBnNum(j.surah)}`;
+            return `
+                <div onclick="jumpToSurahAyah(${j.surah}, ${j.ayah})" style="padding: 11px 12px; margin-bottom: 6px; border-radius: 10px; background: rgba(6, 78, 59, 0.45); border: 1px solid rgba(16, 185, 129, 0.2); cursor: pointer; display: flex; align-items: center; justify-content: space-between; transition: all 0.2s;" onmouseover="this.style.borderColor='#34d399'" onmouseout="this.style.borderColor='rgba(16, 185, 129, 0.2)'">
+                    <div>
+                        <div style="font-size: 0.92rem; font-weight: 800; color: #ffffff;">পারা ${toBnNum(j.juz)} — ${j.name}</div>
+                        <div style="font-size: 0.78rem; color: #a7f3d0; margin-top: 2px;">${sName} (${toBnNum(j.surah)}:${toBnNum(j.ayah)})</div>
+                    </div>
+                    <i class="fas fa-chevron-right" style="color: #34d399; font-size: 0.8rem;"></i>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderBookmarksSidebar() {
+        const container = document.getElementById("pageQuranSidebarSurahs");
+        if (!container) return;
+        const bms = getQuranStorageMap('quran_bookmarks_v1');
+        const notes = getQuranStorageMap('quran_notes_v1');
+        const keys = Array.from(new Set([...Object.keys(bms), ...Object.keys(notes)]));
+        if (keys.length === 0) {
+            container.innerHTML = `<div style="text-align: center; padding: 32px 14px; color: #a7f3d0; font-size: 0.88rem;">এখনো কোনো আয়াত বুকমার্ক বা নোট করা হয়নি।</div>`;
+            return;
+        }
+        container.innerHTML = keys.map(k => {
+            const [s, a] = k.split(':').map(Number);
+            const sName = (bms[k] && bms[k].surahName) || bnSurahNames[s] || `সূরা ${toBnNum(s)}`;
+            const hasNote = !!notes[k];
+            const isBm = !!bms[k];
+            return `
+                <div style="padding: 10px 12px; margin-bottom: 8px; border-radius: 10px; background: rgba(6, 78, 59, 0.55); border: 1px solid rgba(245, 158, 11, 0.3);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                        <div onclick="jumpToSurahAyah(${s}, ${a})" style="cursor: pointer; flex: 1;">
+                            <div style="font-size: 0.9rem; font-weight: 800; color: #fef08a;">${isBm ? '★ ' : ''}${sName} (${toBnNum(s)}:${toBnNum(a)})</div>
+                            ${hasNote ? `<div style="font-size: 0.78rem; color: #e2e8f0; margin-top: 4px; line-height: 1.4;">নোট: ${String(notes[k]).slice(0, 70)}</div>` : ''}
+                        </div>
+                        <button onclick="removeBookmarkOrNote('${k}')" style="background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; border-radius: 6px; padding: 4px 7px; cursor: pointer; font-size: 0.75rem;" title="মুছুন"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function removeBookmarkOrNote(key) {
+        const bms = getQuranStorageMap('quran_bookmarks_v1');
+        const notes = getQuranStorageMap('quran_notes_v1');
+        delete bms[key];
+        delete notes[key];
+        setQuranStorageMap('quran_bookmarks_v1', bms);
+        setQuranStorageMap('quran_notes_v1', notes);
+        renderBookmarksSidebar();
+        if (pageLoadedAyahsData) filterPageAyahs();
+    }
+
+    function toggleAyahBookmark(surahNum, ayahNum) {
+        if (!QURAN_FEATURES.bookmarks) return;
+        const key = `${surahNum}:${ayahNum}`;
+        const bms = getQuranStorageMap('quran_bookmarks_v1');
+        const sName = bnSurahNames[surahNum] || `সূরা ${toBnNum(surahNum)}`;
+        let active = false;
+        if (bms[key]) {
+            delete bms[key];
+        } else {
+            active = true;
+            bms[key] = { surah: Number(surahNum), ayah: Number(ayahNum), surahName: sName, ts: Date.now() };
+            saveQuranLastRead(surahNum, ayahNum, sName);
+        }
+        setQuranStorageMap('quran_bookmarks_v1', bms);
+        syncQuranUserAction('bookmark', { surah: Number(surahNum), ayah: Number(ayahNum), surahName: sName, active: active });
+        if (currentSidebarTab === 'bookmarks') renderBookmarksSidebar();
+        if (pageLoadedAyahsData) filterPageAyahs();
+    }
+
+    function toggleAyahNoteBox(surahNum, ayahNum) {
+        const box = document.getElementById(`note-box-${surahNum}-${ayahNum}`);
+        if (!box) return;
+        box.style.display = (box.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function saveAyahPersonalNote(surahNum, ayahNum) {
+        const input = document.getElementById(`note-input-${surahNum}-${ayahNum}`);
+        if (!input) return;
+        const key = `${surahNum}:${ayahNum}`;
+        const notes = getQuranStorageMap('quran_notes_v1');
+        const val = input.value.trim();
+        if (val) notes[key] = val;
+        else delete notes[key];
+        setQuranStorageMap('quran_notes_v1', notes);
+        syncQuranUserAction('note', { surah: Number(surahNum), ayah: Number(ayahNum), note: val });
+        if (currentSidebarTab === 'bookmarks') renderBookmarksSidebar();
+        if (pageLoadedAyahsData) filterPageAyahs();
+    }
+
+    function applyTajweedHighlight(arabicText) {
+        if (!arabicText || !tajweedColorsEnabled || !QURAN_FEATURES.tajweed) return arabicText;
+        // Highlight Qalqalah (ق ط ب ج د with sukun), Ghunnah (نّ / مّ), and Madd (~)
+        let out = arabicText;
+        out = out.replace(/([نم]\u0651[\u064B-\u0650]?)/g, '<span style="color:#4ade80;" title="গুন্নাহ">$1</span>');
+        out = out.replace(/([قطبجد]\u0652)/g, '<span style="color:#38bdf8;" title="ক্বলক্বলাহ">$1</span>');
+        out = out.replace(/([\u0621-\u064A]\u0653[\u064E-\u0650]?)/g, '<span style="color:#f472b6;" title="মাদ্দ">$1</span>');
+        out = out.replace(/(ٱ?للَّهُ|لِلَّهِ)/g, '<span style="color:#fbbf24;" title="লাফযুল জালালাহ">$1</span>');
+        return out;
+    }
+
+    function toggleTajweedColors() {
+        if (!QURAN_FEATURES.tajweed) return;
+        tajweedColorsEnabled = !tajweedColorsEnabled;
+        if (pageLoadedAyahsData) renderPageQuranAyahs(pageLoadedAyahsData);
+    }
+
+    function toggleAyahWbw(surahNum, ayahNum) {
+        if (!QURAN_FEATURES.wbw) return;
+        const box = document.getElementById(`wbw-box-${surahNum}-${ayahNum}`);
+        if (!box) return;
+        if (box.style.display === 'block') {
+            box.style.display = 'none';
+            return;
+        }
+        box.style.display = 'block';
+        const key = `${surahNum}:${ayahNum}`;
+        if (wbwCache[key]) {
+            renderWbwBox(box, wbwCache[key]);
+            return;
+        }
+        box.innerHTML = `<div style="text-align:center; padding:12px; color:#a7f3d0; font-size:0.86rem;"><i class="fas fa-spinner fa-spin"></i> শব্দে শব্দে অর্থ লোড হচ্ছে...</div>`;
+        fetch(`<?= URLROOT ?>/api/quran/wbw?surah=${surahNum}&ayah=${ayahNum}`)
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success && Array.isArray(d.words) && d.words.length > 0) {
+                    wbwCache[key] = d.words;
+                    renderWbwBox(box, d.words);
+                } else {
+                    box.innerHTML = `<div style="text-align:center; padding:10px; color:#fca5a5; font-size:0.85rem;">শব্দার্থ পাওয়া যায়নি।</div>`;
+                }
+            })
+            .catch(() => {
+                box.innerHTML = `<div style="text-align:center; padding:10px; color:#fca5a5; font-size:0.85rem;">শব্দার্থ লোড করতে সমস্যা হয়েছে।</div>`;
+            });
+    }
+
+    function renderWbwBox(box, words) {
+        box.innerHTML = `
+            <div style="font-size:0.82rem; font-weight:800; color:#fef08a; margin-bottom:10px;"><i class="fas fa-spell-check"></i> শব্দে শব্দে অর্থ (ডান থেকে বামে):</div>
+            <div style="display:flex; flex-wrap:wrap; direction:rtl; gap:10px;">
+                ${words.map(w => `
+                    <div style="background: rgba(6, 78, 59, 0.75); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; padding: 8px 12px; text-align: center; min-width: 82px; direction: ltr;">
+                        <div style="font-family:'Amiri','Traditional Arabic',serif; font-size:1.35rem; color:#ffffff; line-height:1.6;">${w.arabic}</div>
+                        ${w.transliteration ? `<div style="font-size:0.74rem; color:#fde68a; font-style:italic; margin-top:2px;">${w.transliteration}</div>` : ''}
+                        <div style="font-size:0.8rem; color:#a7f3d0; font-weight:700; margin-top:3px;">${w.translation || ''}</div>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    function toggleAyahExtraTranslations(surahNum, ayahNum) {
+        if (!QURAN_FEATURES.compare_tr) return;
+        const box = document.getElementById(`extra-tr-box-${surahNum}-${ayahNum}`);
+        if (!box) return;
+        if (box.style.display === 'block') {
+            box.style.display = 'none';
+            return;
+        }
+        box.style.display = 'block';
+        const key = `${surahNum}:${ayahNum}`;
+        if (extraTrCache[key]) {
+            renderExtraTrBox(box, extraTrCache[key]);
+            return;
+        }
+        box.innerHTML = `<div style="text-align:center; padding:10px; color:#a7f3d0; font-size:0.85rem;"><i class="fas fa-spinner fa-spin"></i> তুলনামূলক অনুবাদ লোড হচ্ছে...</div>`;
+        fetch(`<?= URLROOT ?>/api/quran/translations?surah=${surahNum}&ayah=${ayahNum}`)
+            .then(r => r.json())
+            .then(d => {
+                if (d && d.success && Array.isArray(d.translations) && d.translations.length > 0) {
+                    extraTrCache[key] = d.translations;
+                    renderExtraTrBox(box, d.translations);
+                } else {
+                    box.innerHTML = `<div style="text-align:center; padding:8px; color:#fca5a5; font-size:0.84rem;">অতিরিক্ত অনুবাদ পাওয়া যায়নি।</div>`;
+                }
+            })
+            .catch(() => {
+                box.innerHTML = `<div style="text-align:center; padding:8px; color:#fca5a5; font-size:0.84rem;">অনুবাদ লোড করতে সমস্যা হয়েছে।</div>`;
+            });
+    }
+
+    function renderExtraTrBox(box, list) {
+        box.innerHTML = list.map(tr => `
+            <div style="margin-bottom:8px; padding:10px 12px; background:rgba(15, 23, 42, 0.45); border-left:3px solid #60a5fa; border-radius:8px;">
+                <div style="font-size:0.78rem; font-weight:800; color:#93c5fd; margin-bottom:3px;">${tr.label}</div>
+                <div style="font-size:0.94rem; color:#e2e8f0; line-height:1.6;">${tr.text}</div>
+            </div>
+        `).join('');
+    }
+
+    function toggleHifzMode() {
+        if (!QURAN_FEATURES.hifz) return;
+        hifzModeOpen = !hifzModeOpen;
+        const panel = document.getElementById('hifzControlPanel');
+        if (panel) panel.style.display = hifzModeOpen ? 'block' : 'none';
+    }
+
+    function toggleHifzBlurArabic() {
+        hifzBlurArabic = !hifzBlurArabic;
+        if (pageLoadedAyahsData) filterPageAyahs();
+    }
+
+    function toggleAyahMemorized(surahNum, ayahNum) {
+        if (!QURAN_FEATURES.hifz) return;
+        const key = `${surahNum}:${ayahNum}`;
+        const mem = getQuranStorageMap('quran_hifz_v1');
+        let active = false;
+        if (mem[key]) delete mem[key];
+        else { mem[key] = true; active = true; }
+        setQuranStorageMap('quran_hifz_v1', mem);
+        syncQuranUserAction('hifz', { surah: Number(surahNum), ayah: Number(ayahNum), active: active });
+        if (pageLoadedAyahsData) renderPageQuranAyahs(pageLoadedAyahsData);
+    }
+
+    function startHifzLoopPlay() {
+        if (!pageLoadedAyahsData) return;
+        const total = pageLoadedAyahsData.uthmani.numberOfAyahs || 1;
+        const f = Math.max(1, Math.min(total, parseInt(document.getElementById('hifzFromAyah')?.value || '1')));
+        const t = Math.max(f, Math.min(total, parseInt(document.getElementById('hifzToAyah')?.value || String(f))));
+        const rep = Math.max(1, parseInt(document.getElementById('hifzRepeatCount')?.value || '3'));
+        hifzLoopState = { active: true, from: f, to: t, repeat: rep, remaining: rep };
+        startPlayingAyah(pageCurrentSurahNum, f);
+    }
+
+    function stopHifzLoopPlay() {
+        hifzLoopState.active = false;
+        stopAllAyahAudio();
+    }
 
     // Feature 7 Topic Ayah Mappings
     const topicAyahMap = {
@@ -573,6 +961,22 @@
                 // Reset repeat counter
                 const rSel = document.getElementById("pageAudioRepeatSelect");
                 currentRepeatRemaining = rSel ? parseInt(rSel.value) : 1;
+
+                // Hifz Range Loop Playback
+                if (typeof hifzLoopState !== 'undefined' && hifzLoopState.active) {
+                    if (ayahNum < hifzLoopState.to) {
+                        startPlayingAyah(surahNum, ayahNum + 1);
+                        return;
+                    } else if (hifzLoopState.remaining > 1) {
+                        hifzLoopState.remaining--;
+                        startPlayingAyah(surahNum, hifzLoopState.from);
+                        return;
+                    } else {
+                        hifzLoopState.active = false;
+                        stopAllAyahAudio();
+                        return;
+                    }
+                }
 
                 // Auto-Play Next Ayah
                 if (isAutoPlayNext) {
@@ -1262,6 +1666,10 @@ ${enText}`;
         const container = document.getElementById("pageAyahsContainer");
         if (!container) return;
 
+        const bms = getQuranStorageMap('quran_bookmarks_v1');
+        const notes = getQuranStorageMap('quran_notes_v1');
+        const memMap = getQuranStorageMap('quran_hifz_v1');
+
         const html = ayahsList.map((a) => {
             const idx = a.numberInSurah - 1;
             const bnAyah = (bengali.ayahs[idx] && bengali.ayahs[idx].text) ? bengali.ayahs[idx].text : "";
@@ -1269,6 +1677,12 @@ ${enText}`;
             const audioUrl = (audioRec && audioRec.ayahs[idx]) ? audioRec.ayahs[idx].audio : "";
             const secondaryAudioUrl = (audioRec && audioRec.ayahs[idx] && audioRec.ayahs[idx].secondaryAudio) ? audioRec.ayahs[idx].secondaryAudio : "";
             const isPlayingThis = (pageCurrentPlayingAyahNum === a.numberInSurah);
+            const bmKey = `${surahNum}:${a.numberInSurah}`;
+            const isBookmarked = !!bms[bmKey];
+            const savedNote = notes[bmKey] || "";
+            const isMemorized = !!memMap[bmKey];
+            const arabicRendered = applyTajweedHighlight(a.text);
+            const blurStyle = (hifzBlurArabic && QURAN_FEATURES.hifz) ? 'filter: blur(7px); cursor: pointer; transition: filter 0.25s;' : '';
 
             const cardStyle = isPlayingThis 
                 ? "background: rgba(16, 185, 129, 0.18); border: 2px solid #10b981; box-shadow: 0 0 25px rgba(16, 185, 129, 0.35); border-radius: 14px; padding: 26px; width: 100%; margin-bottom: 18px; box-sizing: border-box; transition: all 0.3s ease; position: relative;"
@@ -1304,9 +1718,37 @@ ${enText}`;
                                 <i class="fas fa-book-open"></i> তাফসীর
                             </button>
 
+                            ${QURAN_FEATURES.wbw ? `
+                            <button onclick="toggleAyahWbw(${surahNum}, ${a.numberInSurah})" style="background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; color: #fde68a; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-spell-check"></i> শব্দার্থ
+                            </button>` : ''}
+
+                            ${QURAN_FEATURES.compare_tr ? `
+                            <button onclick="toggleAyahExtraTranslations(${surahNum}, ${a.numberInSurah})" style="background: rgba(59, 130, 246, 0.18); border: 1px solid #60a5fa; color: #bfdbfe; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+                                <i class="fas fa-columns"></i> আরও অনুবাদ
+                            </button>` : ''}
+
                             <button id="ayah-audio-btn-${a.numberInSurah}" onclick="togglePlayPageAyah(${surahNum}, ${a.numberInSurah})" style="${btnStyle} padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
                                 ${btnText}
                             </button>
+
+                            ${QURAN_FEATURES.bookmarks ? `
+                            <button onclick="toggleAyahBookmark(${surahNum}, ${a.numberInSurah})" style="background: ${isBookmarked ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${isBookmarked ? '#f59e0b' : 'rgba(255,255,255,0.25)'}; color: ${isBookmarked ? '#fef08a' : '#cbd5e1'}; padding: 5px 11px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="বুকমার্ক করুন">
+                                <i class="${isBookmarked ? 'fas' : 'far'} fa-star"></i>
+                            </button>
+                            <button onclick="toggleAyahNoteBox(${surahNum}, ${a.numberInSurah})" style="background: ${savedNote ? 'rgba(16, 185, 129, 0.28)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${savedNote ? '#34d399' : 'rgba(255,255,255,0.25)'}; color: ${savedNote ? '#a7f3d0' : '#cbd5e1'}; padding: 5px 11px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="ব্যক্তিগত নোট লিখুন">
+                                <i class="fas fa-sticky-note"></i> নোট
+                            </button>` : ''}
+
+                            ${QURAN_FEATURES.hifz ? `
+                            <button onclick="toggleAyahMemorized(${surahNum}, ${a.numberInSurah})" style="background: ${isMemorized ? 'rgba(16, 185, 129, 0.35)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${isMemorized ? '#10b981' : 'rgba(255,255,255,0.25)'}; color: ${isMemorized ? '#6ee7b7' : '#cbd5e1'}; padding: 5px 11px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="মুখস্থ হিসেবে চিহ্নিত করুন">
+                                <i class="fas fa-check-circle"></i> ${isMemorized ? 'মুখস্থ হয়েছে' : 'মুখস্থ'}
+                            </button>` : ''}
+
+                            ${QURAN_FEATURES.ayah_card ? `
+                            <button onclick="openAyahCardModal(${surahNum}, ${a.numberInSurah})" style="background: rgba(236, 72, 153, 0.18); border: 1px solid #f472b6; color: #fbcfe8; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="আয়াত ইমেজ কার্ড তৈরি করুন">
+                                <i class="fas fa-image"></i> কার্ড
+                            </button>` : ''}
 
                             <button onclick="copyPageAyahText(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #60a5fa; color: #93c5fd; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(59, 130, 246, 0.35)'" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'" title="আয়াত ও অনুবাদ কপি করুন">
                                 <i class="fas fa-copy"></i> কপি
@@ -1321,8 +1763,8 @@ ${enText}`;
                         </div>
                     </div>
 
-                    <div class="page-arabic-text" style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #ffffff; direction: rtl; text-align: right; line-height: 2.0; margin-bottom: 16px; text-shadow: 0 2px 6px rgba(0,0,0,0.3);">
-                        ${a.text} ۝${toBnNum(a.numberInSurah)}
+                    <div class="page-arabic-text" onclick="if(this.style.filter) this.style.filter='none';" style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #ffffff; direction: rtl; text-align: right; line-height: 2.0; margin-bottom: 16px; text-shadow: 0 2px 6px rgba(0,0,0,0.3); ${blurStyle}" title="${hifzBlurArabic ? 'দেখতে ক্লিক করুন' : ''}">
+                        ${arabicRendered} ۝${toBnNum(a.numberInSurah)}
                     </div>
 
                     <!-- Bengali Pronunciation / Transliteration -->
@@ -1354,6 +1796,27 @@ ${enText}`;
                     </div>
 
 
+
+                    <!-- Saved Personal Note Preview -->
+                    ${savedNote ? `
+                        <div style="margin-top: 10px; padding: 10px 14px; background: rgba(16, 185, 129, 0.14); border-left: 3px solid #10b981; border-radius: 8px; font-size: 0.88rem; color: #d1fae5;">
+                            <strong style="color: #6ee7b7;"><i class="fas fa-sticky-note"></i> ব্যক্তিগত নোট:</strong> ${savedNote}
+                        </div>
+                    ` : ''}
+
+                    <!-- Inline Personal Note Editor -->
+                    <div id="note-box-${surahNum}-${a.numberInSurah}" style="display: none; margin-top: 12px; background: rgba(1, 30, 24, 0.85); border: 1px solid rgba(52, 211, 153, 0.4); border-radius: 10px; padding: 12px;">
+                        <textarea id="note-input-${surahNum}-${a.numberInSurah}" rows="2" placeholder="এই আয়াত সম্পর্কে আপনার নোট লিখুন..." style="width: 100%; background: rgba(6, 78, 59, 0.85); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 8px; color: #ffffff; padding: 8px 10px; font-family: 'Hind Siliguri', sans-serif; font-size: 0.9rem; box-sizing: border-box;">${savedNote}</textarea>
+                        <div style="margin-top: 8px; display: flex; gap: 8px; justify-content: flex-end;">
+                            <button onclick="saveAyahPersonalNote(${surahNum}, ${a.numberInSurah})" style="background: #10b981; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">নোট সেভ করুন</button>
+                        </div>
+                    </div>
+
+                    <!-- Word-by-Word Expandable Box -->
+                    <div id="wbw-box-${surahNum}-${a.numberInSurah}" style="display: none; margin-top: 14px; background: rgba(1, 30, 24, 0.85); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 12px; padding: 14px; box-sizing: border-box;"></div>
+
+                    <!-- Extra Comparative Translations Box -->
+                    <div id="extra-tr-box-${surahNum}-${a.numberInSurah}" style="display: none; margin-top: 14px;"></div>
 
                     <!-- Tafsir Expandable Box -->
                     <div id="tafsir-box-${surahNum}-${a.numberInSurah}" style="display: none; margin-top: 16px; background: rgba(1, 30, 24, 0.85); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 20px; box-sizing: border-box; transition: all 0.3s ease;">
@@ -1509,21 +1972,81 @@ ${enText}`;
         if (title) title.innerHTML = `${toBnNum(uthmani.number)}. ${bnName}`;
         if (sub) sub.innerText = `পবিত্র কুরআন • ${toBnNum(uthmani.numberOfAyahs)}টি আয়াত`;
 
+        const prevLastRead = getQuranLastRead();
+        saveQuranLastRead(surahNum, targetScrollAyah || 1, bnName);
+
+        const memMap = getQuranStorageMap('quran_hifz_v1');
+        let surahMemCount = 0;
+        for (let i = 1; i <= (uthmani.numberOfAyahs || 0); i++) {
+            if (memMap[`${surahNum}:${i}`]) surahMemCount++;
+        }
+        const totalMemCount = Object.keys(memMap).length;
+
+        let lastReadBannerHtml = '';
+        if (QURAN_FEATURES.bookmarks && prevLastRead && prevLastRead.surah && (Number(prevLastRead.surah) !== Number(surahNum) || Number(prevLastRead.ayah) > 1)) {
+            lastReadBannerHtml = `
+                <div style="background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 10px 16px; margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+                    <span style="font-size: 0.88rem; color: #fef08a; font-weight: 700;"><i class="fas fa-history"></i> সর্বশেষ পঠিত: ${prevLastRead.surahName} — আয়াত ${toBnNum(prevLastRead.ayah)}</span>
+                    <button onclick="jumpToSurahAyah(${prevLastRead.surah}, ${prevLastRead.ayah})" style="background: #f59e0b; color: #022c22; border: none; padding: 5px 14px; border-radius: 16px; font-weight: 800; font-size: 0.8rem; cursor: pointer;">পড়া চালিয়ে যান</button>
+                </div>
+            `;
+        }
+
+        const revTypeBn = (uthmani.revelationType === 'Medinan') ? 'মাদানী সূরা' : 'মাক্কী সূরা';
+
         let surahHeaderHtml = `
+            ${lastReadBannerHtml}
             <div style="background: rgba(2, 44, 34, 0.85); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 22px; text-align: center; margin-bottom: 24px; position: relative; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.3); box-sizing: border-box;">
                 <div style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 2.3rem; color: #10b981; margin-bottom: 6px;">${uthmani.name}</div>
                 <div style="font-size: 1.3rem; font-weight: 800; color: #ffffff;">${toBnNum(surahNum)}. ${bnName}</div>
                 <div style="font-size: 0.88rem; color: #a7f3d0; margin-top: 6px;">${bnName}-এর পূর্ণাঙ্গ আরবি পাঠ, বাংলা উচ্চারণ, অনুবাদ ও তিলাওয়াত।</div>
+                ${QURAN_FEATURES.compare_tr ? `
+                <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+                    <span style="background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.35); color: #a7f3d0; padding: 3px 12px; border-radius: 14px; font-size: 0.78rem; font-weight: 700;">অবতীর্ণ: ${revTypeBn}</span>
+                    <span style="background: rgba(59,130,246,0.18); border: 1px solid rgba(59,130,246,0.35); color: #bfdbfe; padding: 3px 12px; border-radius: 14px; font-size: 0.78rem; font-weight: 700;">মোট আয়াত: ${toBnNum(uthmani.numberOfAyahs)}</span>
+                </div>` : ''}
 
-                <!-- Surah Audio Control Bar -->
-                <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; flex-wrap: wrap;">
-                    <button id="topSurahPlayAllBtn" onclick="togglePlayFullSurah()" style="background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff; padding: 8px 22px; border-radius: 20px; font-weight: 800; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); transition: all 0.2s;">
+                <!-- Surah Audio & Feature Control Bar -->
+                <div style="display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+                    <button id="topSurahPlayAllBtn" onclick="togglePlayFullSurah()" style="background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff; padding: 8px 20px; border-radius: 20px; font-weight: 800; font-size: 0.88rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); transition: all 0.2s;">
                         <i class="fas fa-play"></i> সম্পূর্ণ সূরা শুনুন
                     </button>
-                    <button id="toggleAutoPlayBtn" onclick="toggleAutoPlaySetting()" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 8px 16px; border-radius: 20px; font-weight: 700; font-size: 0.85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" title="একটি আয়াত শেষ হলে স্বয়ংক্রিয়ভাবে পরবর্তী আয়াত বাজবে">
+                    <button id="toggleAutoPlayBtn" onclick="toggleAutoPlaySetting()" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="একটি আয়াত শেষ হলে স্বয়ংক্রিয়ভাবে পরবর্তী আয়াত বাজবে">
                         <i class="fas fa-forward-step" style="color: #34d399;"></i> <span>অটো-প্লে: <strong style="color: #6ee7b7;">চালু</strong></span>
                     </button>
+                    ${QURAN_FEATURES.tajweed ? `
+                    <button onclick="toggleTajweedColors()" style="background: ${tajweedColorsEnabled ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${tajweedColorsEnabled ? '#f472b6' : 'rgba(255,255,255,0.25)'}; color: ${tajweedColorsEnabled ? '#fbcfe8' : '#e2e8f0'}; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-palette"></i> তাজভীদ রঙ: ${tajweedColorsEnabled ? 'চালু' : 'বন্ধ'}
+                    </button>` : ''}
+                    ${QURAN_FEATURES.hifz ? `
+                    <button onclick="toggleHifzMode()" style="background: ${hifzModeOpen ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${hifzModeOpen ? '#f59e0b' : 'rgba(255,255,255,0.25)'}; color: ${hifzModeOpen ? '#fef08a' : '#e2e8f0'}; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-brain"></i> হিফয মোড (${toBnNum(surahMemCount)}/${toBnNum(uthmani.numberOfAyahs)})
+                    </button>` : ''}
                 </div>
+
+                ${(QURAN_FEATURES.tajweed && tajweedColorsEnabled) ? `
+                <div style="margin-top: 14px; padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 10px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; font-weight: 700;">
+                    <span style="color: #4ade80;">● গুন্নাহ</span>
+                    <span style="color: #38bdf8;">● ক্বলক্বলাহ</span>
+                    <span style="color: #f472b6;">● মাদ্দ</span>
+                    <span style="color: #fbbf24;">● লাফযুল জালালাহ</span>
+                </div>` : ''}
+
+                ${QURAN_FEATURES.hifz ? `
+                <div id="hifzControlPanel" style="display: ${hifzModeOpen ? 'block' : 'none'}; margin-top: 16px; padding: 14px; background: rgba(1, 30, 24, 0.9); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; text-align: left;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+                        <span style="font-size: 0.9rem; font-weight: 800; color: #fef08a;"><i class="fas fa-brain"></i> হিফয ও মুখস্থ অনুশীলন</span>
+                        <span style="font-size: 0.8rem; color: #6ee7b7; font-weight: 700;">এই সূরায় মুখস্থ: ${toBnNum(surahMemCount)}/${toBnNum(uthmani.numberOfAyahs)} • মোট মুখস্থ: ${toBnNum(totalMemCount)} আয়াত</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <label style="font-size: 0.8rem; color: #d1fae5;">থেকে: <input id="hifzFromAyah" type="number" min="1" max="${uthmani.numberOfAyahs}" value="1" style="width: 56px; padding: 4px 6px; border-radius: 6px; border: 1px solid #10b981; background: #022c22; color: #fff;"></label>
+                        <label style="font-size: 0.8rem; color: #d1fae5;">পর্যন্ত: <input id="hifzToAyah" type="number" min="1" max="${uthmani.numberOfAyahs}" value="${Math.min(5, uthmani.numberOfAyahs)}" style="width: 56px; padding: 4px 6px; border-radius: 6px; border: 1px solid #10b981; background: #022c22; color: #fff;"></label>
+                        <label style="font-size: 0.8rem; color: #d1fae5;">রিপিট: <select id="hifzRepeatCount" style="padding: 4px 8px; border-radius: 6px; border: 1px solid #10b981; background: #022c22; color: #fff;"><option value="3">৩ বার</option><option value="5">৫ বার</option><option value="10">১০ বার</option></select></label>
+                        <button onclick="startHifzLoopPlay()" style="background: #10b981; color: #fff; border: none; padding: 6px 14px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;"><i class="fas fa-redo"></i> লুপ প্লে</button>
+                        <button onclick="stopHifzLoopPlay()" style="background: rgba(239,68,68,0.25); color: #fca5a5; border: 1px solid #ef4444; padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">থামান</button>
+                        <button onclick="toggleHifzBlurArabic()" style="background: ${hifzBlurArabic ? '#f59e0b' : 'rgba(255,255,255,0.1)'}; color: ${hifzBlurArabic ? '#022c22' : '#fff'}; border: 1px solid rgba(255,255,255,0.25); padding: 6px 12px; border-radius: 8px; font-weight: 700; font-size: 0.82rem; cursor: pointer;">${hifzBlurArabic ? 'আরবি দেখান' : 'আরবি লুকান (টেস্ট)'}</button>
+                    </div>
+                </div>` : ''}
             </div>
         `;
 

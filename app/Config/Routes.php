@@ -39,6 +39,22 @@ $routes->get('open-database', 'Home::open_database');
 // Islamic Data DB API Routes
 $routes->get('api/quran/surah', 'Home::api_quran_surah');
 $routes->get('api/quran/tafsir', 'Home::api_quran_tafsir');
+$routes->get('api/quran/wbw', 'Home::api_quran_wbw');
+$routes->get('api/quran/translations', 'Home::api_quran_translations');
+
+// User Panel & Sync Routes
+$routes->get('user', 'User::panel');
+$routes->get('user/panel', 'User::panel');
+$routes->post('user/panel', 'User::panel');
+$routes->get('user/login', 'User::login');
+$routes->post('user/login', 'User::login');
+$routes->get('user/register', 'User::register');
+$routes->post('user/register', 'User::register');
+$routes->get('user/logout', 'User::logout');
+$routes->get('api/user/quran/state', 'User::api_quran_state');
+$routes->post('api/user/quran/sync', 'User::api_quran_sync');
+$routes->get('api/user/hadith/bookmarks', 'User::api_hadith_bookmarks');
+$routes->post('api/user/hadith/bookmark', 'User::api_hadith_bookmark');
 $routes->get('quran/(:num)/(:num)', 'Home::quran');
 $routes->get('hadith/(:segment)/(:num)', 'Home::hadith');
 $routes->get('api/hadith/books', 'Home::api_hadith_books');
@@ -57,6 +73,15 @@ $routes->get('api/v1/hadith/(:segment)', 'Home::api_v1_hadith_book/$1');
 $routes->get('api-docs', 'Home::api_docs');
 $routes->get('admin/quran_manage', 'Admin::quran_manage');
 $routes->post('admin/quran_save_override', 'Admin::quran_save_override');
+$routes->post('admin/quran_save_features', 'Admin::quran_save_features');
+$routes->get('admin/site_users', 'Admin::site_users');
+$routes->get('admin/add_site_user', 'Admin::add_site_user');
+$routes->post('admin/add_site_user', 'Admin::add_site_user');
+$routes->get('admin/edit_site_user/(:num)', 'Admin::edit_site_user/$1');
+$routes->post('admin/edit_site_user/(:num)', 'Admin::edit_site_user/$1');
+$routes->get('admin/delete_site_user/(:num)', 'Admin::delete_site_user/$1');
+$routes->get('admin/ban_site_user/(:num)', 'Admin::ban_site_user/$1');
+$routes->get('admin/unban_site_user/(:num)', 'Admin::unban_site_user/$1');
 $routes->post('admin/quran_delete_override', 'Admin::quran_delete_override');
 $routes->post('admin/quran_sync_surah', 'Admin::quran_sync_surah');
 $routes->get('admin/hadith_manage', 'Admin::hadith_manage');

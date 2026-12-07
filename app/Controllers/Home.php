@@ -1734,6 +1734,118 @@ class Home extends Controller {
         exit;
     }
 
+    public function api_quran_wbw() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+
+        $surahNum = max(1, min(114, (int)($_GET['surah'] ?? 1)));
+        $ayahNum  = max(1, (int)($_GET['ayah'] ?? 1));
+        $cacheKey = "quran_wbw_{$surahNum}_{$ayahNum}";
+
+        $cached = \App\Helpers\Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached['words'])) {
+            echo json_encode(['success' => true, 'source' => 'cache', 'words' => $cached['words']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        if (function_exists('curl_init')) {
+            $url = "https://api.quran.com/api/v4/verses/by_key/{$surahNum}:{$ayahNum}?language=bn&words=true&word_fields=text_uthmani,transliteration,translation";
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($resp && $code === 200) {
+                $json = json_decode($resp, true);
+                $rawWords = $json['verse']['words'] ?? [];
+                if (is_array($rawWords) && !empty($rawWords)) {
+                    $words = [];
+                    foreach ($rawWords as $w) {
+                        if (($w['char_type_name'] ?? '') === 'end') continue;
+                        $words[] = [
+                            'arabic'          => $w['text_uthmani'] ?? ($w['text'] ?? ''),
+                            'transliteration' => $w['transliteration']['text'] ?? '',
+                            'translation'     => $w['translation']['text'] ?? '',
+                        ];
+                    }
+                    \App\Helpers\Cache::set($cacheKey, ['words' => $words], 86400 * 30);
+                    echo json_encode(['success' => true, 'source' => 'api', 'words' => $words], JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+            }
+        }
+
+        echo json_encode(['success' => false, 'words' => []], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_quran_translations() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+
+        $surahNum = max(1, min(114, (int)($_GET['surah'] ?? 1)));
+        $ayahNum  = max(1, (int)($_GET['ayah'] ?? 1));
+        $cacheKey = "quran_multi_tr_{$surahNum}_{$ayahNum}";
+
+        $cached = \App\Helpers\Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached['translations'])) {
+            echo json_encode(['success' => true, 'source' => 'cache', 'translations' => $cached['translations']], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $translations = [];
+        if (function_exists('curl_init')) {
+            // Fetch Bengali (Muhiuddin Khan / Taisirul Quran) & English (Sahih International)
+            $editions = [
+                'bn.bengali' => 'মুহিউদ্দীন খান (বাংলা)',
+                'en.sahih'   => 'Sahih International (English)',
+            ];
+            $ch = curl_init("https://api.alquran.cloud/v1/ayah/{$surahNum}:{$ayahNum}/editions/bn.bengali,en.sahih");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($resp && $code === 200) {
+                $json = json_decode($resp, true);
+                foreach ($json['data'] ?? [] as $item) {
+                    $id = $item['edition']['identifier'] ?? '';
+                    $txt = trim((string)($item['text'] ?? ''));
+                    if ($txt !== '' && isset($editions[$id])) {
+                        $translations[] = [
+                            'id'    => $id,
+                            'label' => $editions[$id],
+                            'text'  => $txt,
+                        ];
+                    }
+                }
+                if (!empty($translations)) {
+                    \App\Helpers\Cache::set($cacheKey, ['translations' => $translations], 86400 * 30);
+                    echo json_encode(['success' => true, 'source' => 'api', 'translations' => $translations], JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+            }
+        }
+
+        echo json_encode(['success' => false, 'translations' => []], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
     // ============================================================
     // FAST LIVE API: Hadith - List Books (100% Database-Free)
     // GET /api/hadith/books
