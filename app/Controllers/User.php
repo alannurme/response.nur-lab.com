@@ -227,6 +227,25 @@ class User extends Controller {
                 $id = (int)($_POST['id'] ?? 0);
                 $db->prepare("DELETE FROM user_hadith_bookmarks WHERE user_id = ? AND id = ?")->execute([$targetUserId, $id]);
                 $flashSuccess = 'হাদিস বুকমার্ক মুছে ফেলা হয়েছে।';
+            } elseif ($action === 'ask_question') {
+                $qText = trim((string)($_POST['question'] ?? ''));
+                $catId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
+                if (mb_strlen($qText) < 10) {
+                    $flashError = 'প্রশ্নটি অন্তত ১০ অক্ষরের হতে হবে।';
+                } else {
+                    $qData = [
+                        'user_id' => $targetUserId,
+                        'name' => $user['name'] ?? 'ব্যবহারকারী',
+                        'email' => $user['email'] ?? '',
+                        'question' => $qText,
+                        'category_id' => $catId,
+                    ];
+                    if ($this->model('AdminModel')->addUserQuestion($qData)) {
+                        $flashSuccess = 'আপনার প্রশ্নটি সফলভাবে জমা দেওয়া হয়েছে! উত্তর দেওয়া হলে এখানে দেখতে পাবেন।';
+                    } else {
+                        $flashError = 'প্রশ্ন জমা দেওয়া সম্ভব হয়নি, আবার চেষ্টা করুন।';
+                    }
+                }
             }
         }
 
@@ -234,9 +253,27 @@ class User extends Controller {
         $hadithBookmarks = $targetUserId > 0 ? \App\Helpers\UserSyncHelper::getHadithBookmarks($targetUserId) : [];
 
         $qaBookmarkIds = [];
+        $myQuestions = [];
+        $bookmarkedQuestions = [];
         if ($targetUserId > 0) {
             try {
                 $qaBookmarkIds = $this->model('AdminModel')->getBookmarkedQuestionIds($targetUserId);
+            } catch (\Throwable $e) {}
+            try {
+                $uEmail = trim((string)($user['email'] ?? ''));
+                if ($uEmail !== '') {
+                    $stQ = $db->prepare("SELECT q.*, c.name as category_name FROM user_questions q LEFT JOIN question_categories c ON q.category_id = c.id WHERE q.user_id = ? OR q.email = ? ORDER BY q.created_at DESC");
+                    $stQ->execute([$targetUserId, $uEmail]);
+                } else {
+                    $stQ = $db->prepare("SELECT q.*, c.name as category_name FROM user_questions q LEFT JOIN question_categories c ON q.category_id = c.id WHERE q.user_id = ? ORDER BY q.created_at DESC");
+                    $stQ->execute([$targetUserId]);
+                }
+                $myQuestions = $stQ->fetchAll(\PDO::FETCH_ASSOC);
+            } catch (\Throwable $e) {}
+            try {
+                $stB = $db->prepare("SELECT q.*, c.name as category_name FROM customer_bookmarked_questions b JOIN user_questions q ON b.question_id = q.id LEFT JOIN question_categories c ON q.category_id = c.id WHERE b.user_id = ? ORDER BY b.created_at DESC");
+                $stB->execute([$targetUserId]);
+                $bookmarkedQuestions = $stB->fetchAll(\PDO::FETCH_ASSOC);
             } catch (\Throwable $e) {}
         }
 
@@ -247,6 +284,9 @@ class User extends Controller {
         $data['quran_state'] = $quranState;
         $data['hadith_bookmarks'] = $hadithBookmarks;
         $data['qa_bookmark_count'] = count($qaBookmarkIds);
+        $data['my_questions'] = $myQuestions;
+        $data['bookmarked_questions'] = $bookmarkedQuestions;
+        $data['question_categories'] = $this->model('AdminModel')->getQuestionCategories();
         $data['flash_success'] = $flashSuccess;
         $data['flash_error'] = $flashError;
 

@@ -1184,6 +1184,13 @@ class Home extends Controller {
     }
 
     public function ask() {
+        $loggedUserId = !empty($_SESSION['site_user_id']) ? (int)$_SESSION['site_user_id'] : ((!empty($_SESSION['user_id']) && empty($_SESSION['admin_id'])) ? (int)$_SESSION['user_id'] : 0);
+        if ($loggedUserId <= 0) {
+            $_SESSION['ask_error'] = 'প্রশ্ন করার জন্য অনুগ্রহ করে প্রথমে লগইন করুন।';
+            header('Location: ' . URLROOT . '/user/login?redirect=' . urlencode(URLROOT . '/ask'));
+            exit;
+        }
+
         $adminModel = $this->model('AdminModel');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -1194,19 +1201,20 @@ class Home extends Controller {
                 exit;
             }
 
-            $name = trim($_POST['name'] ?? '');
-            $email = trim($_POST['email'] ?? '');
+            $name = trim($_POST['name'] ?? ($_SESSION['user_name'] ?? ''));
+            $email = trim($_POST['email'] ?? ($_SESSION['user_email'] ?? ''));
             $question = trim($_POST['question'] ?? '');
             $category_id = !empty($_POST['category_id']) ? intval($_POST['category_id']) : null;
 
             if (empty($name) || mb_strlen($name) < 2) {
                 $_SESSION['ask_error'] = 'অনুগ্রহ করে একটি সঠিক নাম প্রদান করুন।';
-            } elseif (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            } elseif (!empty($email) && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $_SESSION['ask_error'] = 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা প্রদান করুন।';
             } elseif (empty($question) || mb_strlen($question) < 10) {
                 $_SESSION['ask_error'] = 'প্রশ্নটি অন্তত ১০ অক্ষরের হতে হবে।';
             } else {
                 $q_data = [
+                    'user_id' => $loggedUserId,
                     'name' => $name,
                     'email' => $email,
                     'question' => $question,

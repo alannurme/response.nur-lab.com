@@ -2777,8 +2777,20 @@ class AdminModel extends Model {
     }
 
     public function addUserQuestion($data) {
-        $stmt = $this->db->prepare("INSERT INTO user_questions (name, email, question, category_id, status) VALUES (:name, :email, :question, :category_id, 'pending')");
-        if ($stmt->execute($data)) {
+        try {
+            $this->db->query("SELECT user_id FROM user_questions LIMIT 1");
+        } catch (\Throwable $e) {
+            try { $this->db->exec("ALTER TABLE user_questions ADD COLUMN user_id INT NULL DEFAULT NULL AFTER id"); } catch (\Throwable $ignore) {}
+        }
+        $payload = [
+            'user_id' => !empty($data['user_id']) ? (int)$data['user_id'] : null,
+            'name' => $data['name'] ?? '',
+            'email' => $data['email'] ?? '',
+            'question' => $data['question'] ?? '',
+            'category_id' => $data['category_id'] ?? null,
+        ];
+        $stmt = $this->db->prepare("INSERT INTO user_questions (user_id, name, email, question, category_id, status) VALUES (:user_id, :name, :email, :question, :category_id, 'pending')");
+        if ($stmt->execute($payload)) {
             return $this->db->lastInsertId();
         }
         return false;

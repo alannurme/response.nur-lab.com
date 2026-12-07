@@ -31,6 +31,9 @@ class UserSyncHelper {
             try { $db->query("SELECT `ip_address` FROM `customer_users` LIMIT 1"); } catch (\Throwable $e) {
                 try { $db->exec("ALTER TABLE `customer_users` ADD COLUMN `ip_address` VARCHAR(45) NULL"); } catch (\Throwable $ignore) {}
             }
+            try { $db->query("SELECT `user_id` FROM `user_questions` LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE `user_questions` ADD COLUMN `user_id` INT NULL DEFAULT NULL AFTER `id`"); } catch (\Throwable $ignore) {}
+            }
             $db->exec("
                 CREATE TABLE IF NOT EXISTS `user_quran_bookmarks` (
                     `id` INT AUTO_INCREMENT PRIMARY KEY,
