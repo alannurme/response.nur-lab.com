@@ -1793,6 +1793,8 @@ class Home extends Controller {
             require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
             $ov = \App\Helpers\ScriptureOverrideHelper::getHadithOverride($bookKey, $hadithNum);
             if ($ov && (!empty($ov['text_bn']) || !empty($ov['text_ar']) || !empty($ov['text_en']))) {
+                $rawBook = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
+                $gradeNote = !empty($ov['grade_note']) ? $ov['grade_note'] : (in_array($rawBook, ['bukhari', 'muslim', 'nawawi'], true) ? 'সহীহ' : '');
                 echo json_encode([
                     'success' => true,
                     'source'  => 'custom_db_or_override',
@@ -1801,7 +1803,7 @@ class Home extends Controller {
                         'text_bn'      => $ov['text_bn'] ?? null,
                         'text_ar'      => $ov['text_ar'] ?? null,
                         'text_en'      => $ov['text_en'] ?? null,
-                        'grade_note'   => $ov['grade_note'] ?? '',
+                        'grade_note'   => $gradeNote,
                         'audio_url'    => $ov['audio_url'] ?? '',
                         'chapter_num'  => 0,
                         'chapter_name' => '',
@@ -1836,6 +1838,8 @@ class Home extends Controller {
         $nums  = range($start, $end);
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $map = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
+        $rawBook = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
+        $defaultGrade = in_array($rawBook, ['bukhari', 'muslim', 'nawawi'], true) ? 'সহীহ' : '';
         $items = [];
         foreach ($nums as $n) {
             if (isset($map[$n]) && (!empty($map[$n]['text_bn']) || !empty($map[$n]['text_ar']) || !empty($map[$n]['text_en']))) {
@@ -1844,12 +1848,97 @@ class Home extends Controller {
                     'ara' => $map[$n]['text_ar'] ?? null,
                     'ben' => $map[$n]['text_bn'] ?? null,
                     'eng' => $map[$n]['text_en'] ?? null,
-                    'grade_note' => $map[$n]['grade_note'] ?? '',
+                    'grade_note' => !empty($map[$n]['grade_note']) ? $map[$n]['grade_note'] : $defaultGrade,
+                    'audio_url' => $map[$n]['audio_url'] ?? '',
                 ];
             }
         }
         echo json_encode(['success' => true, 'source' => 'custom_db', 'items' => $items], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+
+    // ============================================================
+    // PUBLIC REST API v1 (Quran & Hadith from Local MySQL DB)
+    // ============================================================
+    public function api_v1_quran_surahs() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+        $surahs = [
+            ['number'=>1,'name_bn'=>'আল-ফাতিহা','name_en'=>'Al-Fatihah','ayahs'=>7],['number'=>2,'name_bn'=>'আল-বাকারা','name_en'=>'Al-Baqarah','ayahs'=>286],
+            ['number'=>3,'name_bn'=>'আলে-ইমরান','name_en'=>'Ali Imran','ayahs'=>200],['number'=>4,'name_bn'=>'আন-নিসা','name_en'=>'An-Nisa','ayahs'=>176],
+            ['number'=>5,'name_bn'=>'আল-মায়িদাহ','name_en'=>'Al-Maidah','ayahs'=>120],['number'=>6,'name_bn'=>'আল-আনআম','name_en'=>'Al-Anam','ayahs'=>165],
+            ['number'=>7,'name_bn'=>'আল-আরাফ','name_en'=>'Al-Araf','ayahs'=>206],['number'=>8,'name_bn'=>'আল-আনফাল','name_en'=>'Al-Anfal','ayahs'=>75],
+            ['number'=>9,'name_bn'=>'আত-তাওবাহ','name_en'=>'At-Tawbah','ayahs'=>129],['number'=>10,'name_bn'=>'ইউনুস','name_en'=>'Yunus','ayahs'=>109],
+        ];
+        // Note: full 114 surah metadata can be queried via /api/v1/quran/surah/{1..114}
+        echo json_encode(['success' => true, 'total_surahs' => 114, 'endpoint_pattern' => URLROOT . '/api/v1/quran/surah/{1..114}', 'sample' => $surahs], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_v1_quran_surah($surahNum = 1) {
+        $_GET['num'] = (int)$surahNum;
+        $this->api_quran_surah();
+    }
+
+    public function api_v1_quran_ayah($surahNum = 1, $ayahNum = 1) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+        $surahNum = max(1, min(114, (int)$surahNum));
+        $ayahNum  = max(1, (int)$ayahNum);
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $ov = \App\Helpers\ScriptureOverrideHelper::getAyahOverride($surahNum, $ayahNum);
+        if (!$ov) {
+            echo json_encode(['success' => false, 'error' => 'not_found'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $sPad = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
+        $aPad = str_pad($ayahNum, 3, '0', STR_PAD_LEFT);
+        echo json_encode([
+            'success' => true,
+            'surah' => $surahNum,
+            'ayah' => $ayahNum,
+            'arabic' => $ov['arabic'] ?? '',
+            'bangla' => $ov['bangla'] ?? '',
+            'transliteration' => $ov['transliteration'] ?? '',
+            'tafsir' => $ov['tafsir'] ?? null,
+            'audio' => !empty($ov['audio_url']) ? $ov['audio_url'] : "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3",
+            'share_url' => URLROOT . "/quran/{$surahNum}/{$ayahNum}",
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_v1_hadith_single($book = 'bukhari', $num = 1) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+        $_GET['book'] = $book;
+        $_GET['num'] = (int)$num;
+        $this->api_hadith_list();
+    }
+
+    public function api_v1_hadith_book($book = 'bukhari') {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Access-Control-Allow-Origin: *');
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $limit = max(1, min(100, (int)($_GET['limit'] ?? 20)));
+        $start = ($page - 1) * $limit + 1;
+        $end = $start + $limit - 1;
+        $_GET['book'] = $book;
+        $_GET['start'] = $start;
+        $_GET['end'] = $end;
+        $this->api_hadith_batch();
+    }
+
+    public function api_docs() {
+        $adminModel = $this->model('AdminModel');
+        $this->view('home/api_docs', [
+            'title' => 'পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন',
+            'current_page' => 'api_docs',
+            'settings' => $adminModel->getSettings(),
+            'menus' => $adminModel->getMenus(),
+            'sub_menus' => $adminModel->getSubMenus(),
+            'breaking_news' => $adminModel->getBreakingNews(),
+            'prayer_times' => $adminModel->getPrayerTimes(),
+        ]);
     }
 
     public function api_hadith_sync() {

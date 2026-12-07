@@ -3388,7 +3388,7 @@
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
                             <span style="font-size: 1.05rem; font-weight: 800; color: #ffffff;">${bookObj.name} - হাদিস নম্বর ${toBnNum(item.num)}</span>
                             <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
-                            ${item.grade_note ? `<span style="background: rgba(245,158,11,0.2); border: 1px solid rgba(251,191,36,0.45); color: #fde68a; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;">মান: ${item.grade_note}</span>` : ''}
+                            ${formatGradeBadge(item.grade_note)}
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
@@ -3691,7 +3691,7 @@
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
                             <span style="font-size: 1.05rem; font-weight: 800; color: #ffffff;">${bookObj.name} - হাদিস নম্বর ${toBnNum(item.num)}</span>
                             <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
-                            ${item.grade_note ? `<span style="background: rgba(245,158,11,0.2); border: 1px solid rgba(251,191,36,0.45); color: #fde68a; padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;">মান: ${item.grade_note}</span>` : ''}
+                            ${formatGradeBadge(item.grade_note)}
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
@@ -3796,6 +3796,15 @@
         }).catch(err => {
             console.error('Copy failed: ', err);
         });
+    }
+
+    function formatGradeBadge(grade) {
+        if (!grade) return '';
+        let bg = 'rgba(245,158,11,0.2)', br = 'rgba(251,191,36,0.45)', col = '#fde68a';
+        if (grade.includes('সহীহ')) { bg = 'rgba(16,185,129,0.22)'; br = 'rgba(52,211,153,0.5)'; col = '#6ee7b7'; }
+        else if (grade.includes('হাসান')) { bg = 'rgba(59,130,246,0.22)'; br = 'rgba(96,165,250,0.5)'; col = '#93c5fd'; }
+        else if (grade.includes('জাল') || grade.includes('যঈফ')) { bg = 'rgba(239,68,68,0.22)'; br = 'rgba(248,113,113,0.5)'; col = '#fca5a5'; }
+        return `<span style="background: ${bg}; border: 1px solid ${br}; color: ${col}; padding: 2px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;">মান: ${grade}</span>`;
     }
 
     function getHadithDirectUrl(bookId, hadithNum) {

@@ -8378,7 +8378,9 @@ class Admin extends Controller {
             $scholar  = trim((string)($g['name'] ?? ''));
             if ($rawGrade === '') return '';
             $bnGrade = $rawGrade;
-            if (stripos($rawGrade, 'Sahih') !== false || stripos($rawGrade, 'صحيح') !== false) {
+            if (stripos($rawGrade, 'Hasan Sahih') !== false || stripos($rawGrade, 'Sahih Hasan') !== false) {
+                $bnGrade = 'হাসান সহীহ';
+            } elseif (stripos($rawGrade, 'Sahih') !== false || stripos($rawGrade, 'صحيح') !== false) {
                 $bnGrade = 'সহীহ';
             } elseif (stripos($rawGrade, 'Hasan') !== false || stripos($rawGrade, 'حسن') !== false) {
                 $bnGrade = 'হাসান';

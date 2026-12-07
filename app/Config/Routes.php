@@ -47,6 +47,14 @@ $routes->get('api/hadith/list', 'Home::api_hadith_list');
 $routes->get('api/hadith/overrides', 'Home::api_hadith_overrides');
 $routes->get('api/hadith/batch', 'Home::api_hadith_batch');
 $routes->post('api/hadith/sync', 'Home::api_hadith_sync');
+// Public Quran & Hadith REST API v1
+$routes->get('api/v1/quran/surahs', 'Home::api_v1_quran_surahs');
+$routes->get('api/v1/quran/surah/(:num)', 'Home::api_v1_quran_surah/$1');
+$routes->get('api/v1/quran/ayah/(:num)/(:num)', 'Home::api_v1_quran_ayah/$1/$2');
+$routes->get('api/v1/hadith/books', 'Home::api_hadith_books');
+$routes->get('api/v1/hadith/(:segment)/(:num)', 'Home::api_v1_hadith_single/$1/$2');
+$routes->get('api/v1/hadith/(:segment)', 'Home::api_v1_hadith_book/$1');
+$routes->get('api-docs', 'Home::api_docs');
 $routes->get('admin/quran_manage', 'Admin::quran_manage');
 $routes->post('admin/quran_save_override', 'Admin::quran_save_override');
 $routes->post('admin/quran_delete_override', 'Admin::quran_delete_override');
