@@ -714,7 +714,7 @@
 
         const dbTafsirUrl = `<?= URLROOT ?>/api/quran/tafsir?surah=${surahNum}&ayah=${ayahNum}&tafsir=${encodeURIComponent(tafsirId)}`;
 
-        fetch(dbTafsirUrl)
+        fetch(dbTafsirUrl, { cache: 'no-store' })
             .then(res => res.json())
             .then(data => {
                 if (box.dataset.activeTafsirId !== tafsirId) return;
