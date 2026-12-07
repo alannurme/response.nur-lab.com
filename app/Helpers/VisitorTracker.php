@@ -3,6 +3,7 @@ namespace App\Helpers;
 
 class VisitorTracker {
     private static $tablesEnsured = false;
+    public static $lastVisitId = 0;
 
     public static function ensureTables() {
         if (self::$tablesEnsured) return;
@@ -70,6 +71,38 @@ class VisitorTracker {
                     INDEX `idx_ip_block` (`ip_address`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             ");
+            try {
+                $db->query("SELECT is_proxy FROM visitor_logs LIMIT 1");
+            } catch (\Throwable $e) {
+                $alters = [
+                    "ALTER TABLE visitor_logs ADD COLUMN language VARCHAR(30) NULL DEFAULT '' AFTER os",
+                    "ALTER TABLE visitor_logs ADD COLUMN screen_res VARCHAR(30) NULL DEFAULT '' AFTER language",
+                    "ALTER TABLE visitor_logs ADD COLUMN timezone VARCHAR(64) NULL DEFAULT '' AFTER screen_res",
+                    "ALTER TABLE visitor_logs ADD COLUMN duration_sec INT NOT NULL DEFAULT 0 AFTER timezone",
+                    "ALTER TABLE visitor_logs ADD COLUMN visitor_name VARCHAR(150) NULL DEFAULT '' AFTER duration_sec",
+                    "ALTER TABLE visitor_logs ADD COLUMN visitor_email VARCHAR(150) NULL DEFAULT '' AFTER visitor_name",
+                    "ALTER TABLE visitor_logs ADD COLUMN is_proxy TINYINT(1) NOT NULL DEFAULT 0 AFTER isp",
+                    "ALTER TABLE visitor_logs ADD COLUMN lat DECIMAL(10,6) NULL DEFAULT NULL AFTER is_proxy",
+                    "ALTER TABLE visitor_logs ADD COLUMN lon DECIMAL(10,6) NULL DEFAULT NULL AFTER lat",
+                    "ALTER TABLE visitor_logs ADD COLUMN org_asn VARCHAR(150) NULL DEFAULT '' AFTER lon",
+                ];
+                foreach ($alters as $sql) {
+                    try { $db->exec($sql); } catch (\Throwable $ignore) {}
+                }
+            }
+            try {
+                $db->query("SELECT is_proxy FROM ip_geo_cache LIMIT 1");
+            } catch (\Throwable $e) {
+                $alters2 = [
+                    "ALTER TABLE ip_geo_cache ADD COLUMN is_proxy TINYINT(1) NOT NULL DEFAULT 0 AFTER isp",
+                    "ALTER TABLE ip_geo_cache ADD COLUMN lat DECIMAL(10,6) NULL DEFAULT NULL AFTER is_proxy",
+                    "ALTER TABLE ip_geo_cache ADD COLUMN lon DECIMAL(10,6) NULL DEFAULT NULL AFTER lat",
+                    "ALTER TABLE ip_geo_cache ADD COLUMN org_asn VARCHAR(150) NULL DEFAULT '' AFTER lon",
+                ];
+                foreach ($alters2 as $sql) {
+                    try { $db->exec($sql); } catch (\Throwable $ignore) {}
+                }
+            }
             self::$tablesEnsured = true;
         } catch (\Throwable $e) {
             // Silently ignore so frontend never breaks
@@ -122,12 +155,12 @@ class VisitorTracker {
 
     public static function resolveGeoIp($ip, $allowRemoteFetch = false) {
         if ($ip === '127.0.0.1' || $ip === '::1' || strpos($ip, '192.168.') === 0 || strpos($ip, '10.') === 0) {
-            return ['country' => 'Localhost', 'country_code' => 'LOCAL', 'city' => 'Local Network', 'isp' => 'Local'];
+            return ['country' => 'Localhost', 'country_code' => 'LOCAL', 'city' => 'Local Network', 'isp' => 'Local', 'is_proxy' => 0, 'lat' => null, 'lon' => null, 'org_asn' => ''];
         }
 
         try {
             $db = \Config\Database::pdoConnect();
-            $stmt = $db->prepare("SELECT country, country_code, city, isp FROM ip_geo_cache WHERE ip_address = :ip LIMIT 1");
+            $stmt = $db->prepare("SELECT country, country_code, city, isp, is_proxy, lat, lon, org_asn FROM ip_geo_cache WHERE ip_address = :ip LIMIT 1");
             $stmt->execute(['ip' => $ip]);
             $cached = $stmt->fetch(\PDO::FETCH_ASSOC);
             if ($cached) {
@@ -135,12 +168,12 @@ class VisitorTracker {
             }
 
             if (!$allowRemoteFetch) {
-                return ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => ''];
+                return ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => '', 'is_proxy' => 0, 'lat' => null, 'lon' => null, 'org_asn' => ''];
             }
 
-            $geo = ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => ''];
+            $geo = ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => '', 'is_proxy' => 0, 'lat' => null, 'lon' => null, 'org_asn' => ''];
             if (function_exists('curl_init')) {
-                $ch = curl_init("http://ip-api.com/json/" . urlencode($ip) . "?fields=status,country,countryCode,city,isp");
+                $ch = curl_init("http://ip-api.com/json/" . urlencode($ip) . "?fields=status,country,countryCode,city,isp,org,as,lat,lon,proxy,hosting");
                 curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
                 curl_setopt($ch, CURLOPT_TIMEOUT, 2);
                 curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 1);
@@ -153,28 +186,36 @@ class VisitorTracker {
                             'country' => $json['country'] ?? 'Unknown',
                             'country_code' => $json['countryCode'] ?? '',
                             'city' => $json['city'] ?? '',
-                            'isp' => $json['isp'] ?? ''
+                            'isp' => $json['isp'] ?? '',
+                            'is_proxy' => (!empty($json['proxy']) || !empty($json['hosting'])) ? 1 : 0,
+                            'lat' => isset($json['lat']) ? (float)$json['lat'] : null,
+                            'lon' => isset($json['lon']) ? (float)$json['lon'] : null,
+                            'org_asn' => mb_substr((string)($json['as'] ?: ($json['org'] ?? '')), 0, 145, 'UTF-8'),
                         ];
                     }
                 }
             }
 
             $ins = $db->prepare("
-                INSERT INTO ip_geo_cache (ip_address, country, country_code, city, isp)
-                VALUES (:ip, :country, :cc, :city, :isp)
-                ON DUPLICATE KEY UPDATE country = VALUES(country), country_code = VALUES(country_code), city = VALUES(city), isp = VALUES(isp)
+                INSERT INTO ip_geo_cache (ip_address, country, country_code, city, isp, is_proxy, lat, lon, org_asn)
+                VALUES (:ip, :country, :cc, :city, :isp, :is_proxy, :lat, :lon, :org_asn)
+                ON DUPLICATE KEY UPDATE country = VALUES(country), country_code = VALUES(country_code), city = VALUES(city), isp = VALUES(isp), is_proxy = VALUES(is_proxy), lat = VALUES(lat), lon = VALUES(lon), org_asn = VALUES(org_asn)
             ");
             $ins->execute([
                 'ip' => $ip,
                 'country' => $geo['country'],
                 'cc' => $geo['country_code'],
                 'city' => $geo['city'],
-                'isp' => $geo['isp']
+                'isp' => $geo['isp'],
+                'is_proxy' => $geo['is_proxy'],
+                'lat' => $geo['lat'],
+                'lon' => $geo['lon'],
+                'org_asn' => $geo['org_asn'],
             ]);
 
             return $geo;
         } catch (\Throwable $e) {
-            return ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => ''];
+            return ['country' => 'Unknown', 'country_code' => '', 'city' => '', 'isp' => '', 'is_proxy' => 0, 'lat' => null, 'lon' => null, 'org_asn' => ''];
         }
     }
 
@@ -182,11 +223,11 @@ class VisitorTracker {
         try {
             $uri = $_SERVER['REQUEST_URI'] ?? '/';
             if (strpos($uri, '/admin') !== false || strpos($uri, 'ajax_') !== false || strpos($uri, '/api/') !== false) {
-                return;
+                return 0;
             }
             $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
             if (self::isBot($ua)) {
-                return;
+                return 0;
             }
 
             self::ensureTables();
@@ -194,11 +235,18 @@ class VisitorTracker {
             $geo = self::resolveGeoIp($ip, false);
             $parsed = self::parseUserAgent($ua);
             $ref = $_SERVER['HTTP_REFERER'] ?? '';
+            $lang = '';
+            if (!empty($_SERVER['HTTP_ACCEPT_LANGUAGE'])) {
+                $lang = trim(explode(',', $_SERVER['HTTP_ACCEPT_LANGUAGE'])[0]);
+                $lang = mb_substr($lang, 0, 25, 'UTF-8');
+            }
+            $vName = trim((string)($_SESSION['visitor_name'] ?? $_SESSION['user_name'] ?? $_SESSION['member_name'] ?? ''));
+            $vEmail = trim((string)($_SESSION['visitor_email'] ?? $_SESSION['user_email'] ?? $_SESSION['member_email'] ?? ''));
 
             $db = \Config\Database::pdoConnect();
             $stmt = $db->prepare("
-                INSERT INTO visitor_logs (ip_address, country, country_code, city, isp, page_url, referrer, device_type, browser, os, user_agent)
-                VALUES (:ip, :country, :cc, :city, :isp, :url, :ref, :device, :browser, :os, :ua)
+                INSERT INTO visitor_logs (ip_address, country, country_code, city, isp, is_proxy, lat, lon, org_asn, page_url, referrer, device_type, browser, os, language, visitor_name, visitor_email, user_agent)
+                VALUES (:ip, :country, :cc, :city, :isp, :is_proxy, :lat, :lon, :org_asn, :url, :ref, :device, :browser, :os, :lang, :vname, :vemail, :ua)
             ");
             $stmt->execute([
                 'ip' => $ip,
@@ -206,16 +254,74 @@ class VisitorTracker {
                 'cc' => $geo['country_code'] ?? '',
                 'city' => $geo['city'] ?? '',
                 'isp' => $geo['isp'] ?? '',
+                'is_proxy' => (int)($geo['is_proxy'] ?? 0),
+                'lat' => $geo['lat'] ?? null,
+                'lon' => $geo['lon'] ?? null,
+                'org_asn' => $geo['org_asn'] ?? '',
                 'url' => mb_substr($uri, 0, 490, 'UTF-8'),
                 'ref' => mb_substr($ref, 0, 490, 'UTF-8'),
                 'device' => $parsed['device'],
                 'browser' => $parsed['browser'],
                 'os' => $parsed['os'],
+                'lang' => $lang,
+                'vname' => mb_substr($vName, 0, 145, 'UTF-8'),
+                'vemail' => mb_substr($vEmail, 0, 145, 'UTF-8'),
                 'ua' => mb_substr($ua, 0, 490, 'UTF-8')
             ]);
+            self::$lastVisitId = (int)$db->lastInsertId();
+            return self::$lastVisitId;
         } catch (\Throwable $e) {
-            // Never block frontend rendering
+            return 0;
         }
+    }
+
+    public static function updateVisitTelemetry($visitId, $screenRes = '', $timezone = '', $language = '', $durationSec = 0) {
+        $visitId = (int)$visitId;
+        if ($visitId <= 0) return;
+        try {
+            self::ensureTables();
+            $db = \Config\Database::pdoConnect();
+            $dur = max(0, min(86400, (int)$durationSec));
+            $st = $db->prepare("
+                UPDATE visitor_logs
+                SET screen_res = COALESCE(NULLIF(:scr, ''), screen_res),
+                    timezone = COALESCE(NULLIF(:tz, ''), timezone),
+                    language = COALESCE(NULLIF(:lang, ''), language),
+                    duration_sec = GREATEST(duration_sec, :dur)
+                WHERE id = :id
+            ");
+            $st->execute([
+                'scr' => mb_substr(trim((string)$screenRes), 0, 28, 'UTF-8'),
+                'tz' => mb_substr(trim((string)$timezone), 0, 60, 'UTF-8'),
+                'lang' => mb_substr(trim((string)$language), 0, 28, 'UTF-8'),
+                'dur' => $dur,
+                'id' => $visitId,
+            ]);
+        } catch (\Throwable $e) {}
+    }
+
+    public static function identifyVisitor($name, $email = '') {
+        $name = trim((string)$name);
+        $email = trim((string)$email);
+        if ($name === '' && $email === '') return;
+        try {
+            if ($name !== '') $_SESSION['visitor_name'] = $name;
+            if ($email !== '') $_SESSION['visitor_email'] = $email;
+            self::ensureTables();
+            $db = \Config\Database::pdoConnect();
+            $ip = self::getClientIp();
+            $st = $db->prepare("
+                UPDATE visitor_logs
+                SET visitor_name = COALESCE(NULLIF(:n, ''), visitor_name),
+                    visitor_email = COALESCE(NULLIF(:e, ''), visitor_email)
+                WHERE ip_address = :ip AND visited_at >= DATE_SUB(NOW(), INTERVAL 24 HOUR)
+            ");
+            $st->execute([
+                'n' => mb_substr($name, 0, 145, 'UTF-8'),
+                'e' => mb_substr($email, 0, 145, 'UTF-8'),
+                'ip' => $ip,
+            ]);
+        } catch (\Throwable $e) {}
     }
 
     public static function trackSearch($query, $resultsCount = 0, $source = 'live_popup') {
@@ -274,8 +380,18 @@ class VisitorTracker {
             foreach ($ips as $ip) {
                 $geo = self::resolveGeoIp($ip, true);
                 if (!empty($geo['country']) && $geo['country'] !== 'Unknown') {
-                    $up1 = $db->prepare("UPDATE visitor_logs SET country = :c, country_code = :cc, city = :city, isp = :isp WHERE ip_address = :ip");
-                    $up1->execute(['c' => $geo['country'], 'cc' => $geo['country_code'], 'city' => $geo['city'], 'isp' => $geo['isp'], 'ip' => $ip]);
+                    $up1 = $db->prepare("UPDATE visitor_logs SET country = :c, country_code = :cc, city = :city, isp = :isp, is_proxy = :prx, lat = :lat, lon = :lon, org_asn = :org WHERE ip_address = :ip");
+                    $up1->execute([
+                        'c' => $geo['country'],
+                        'cc' => $geo['country_code'],
+                        'city' => $geo['city'],
+                        'isp' => $geo['isp'],
+                        'prx' => (int)($geo['is_proxy'] ?? 0),
+                        'lat' => $geo['lat'] ?? null,
+                        'lon' => $geo['lon'] ?? null,
+                        'org' => $geo['org_asn'] ?? '',
+                        'ip' => $ip
+                    ]);
 
                     $up2 = $db->prepare("UPDATE visitor_search_events SET country = :c WHERE ip_address = :ip AND (country = 'Unknown' OR country = '')");
                     $up2->execute(['c' => $geo['country'], 'ip' => $ip]);

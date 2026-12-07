@@ -565,6 +565,49 @@
 })();
 </script>
 
+<?php if (class_exists('\App\Helpers\VisitorTracker') && \App\Helpers\VisitorTracker::$lastVisitId > 0): ?>
+<script>
+(function() {
+    var vid = <?= (int)\App\Helpers\VisitorTracker::$lastVisitId ?>;
+    var startTs = Date.now();
+    var scr = (window.screen ? (window.screen.width + 'x' + window.screen.height) : '');
+    var tz = '';
+    try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var lang = navigator.language || '';
+    var endpoint = '<?= URLROOT ?>/api/visitor_ping';
+
+    function sendTelemetry(dur) {
+        var payload = JSON.stringify({
+            visit_id: vid,
+            screen_res: scr,
+            timezone: tz,
+            language: lang,
+            duration_sec: dur
+        });
+        if (navigator.sendBeacon) {
+            navigator.sendBeacon(endpoint, new Blob([payload], { type: 'application/json' }));
+        } else {
+            fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload, keepalive: true }).catch(function(){});
+        }
+    }
+
+    setTimeout(function() { sendTelemetry(1); }, 800);
+
+    var sentFinal = false;
+    function flushDuration() {
+        if (sentFinal) return;
+        sentFinal = true;
+        var dur = Math.max(1, Math.round((Date.now() - startTs) / 1000));
+        sendTelemetry(dur);
+    }
+    window.addEventListener('pagehide', flushDuration);
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'hidden') flushDuration();
+    });
+})();
+</script>
+<?php endif; ?>
+
 <?php require_once APPROOT . '/Views/inc/live_player.php'; ?>
 
 </body>

@@ -116,6 +116,7 @@ $routes->match(['GET', 'POST'], 'admin/delete_gdrive', 'Admin::delete_gdrive');
 // AJAX Live Search Routes
 $routes->get('ajax_search', 'Home::ajax_search');
 $routes->post('ajax_search', 'Home::ajax_search');
+$routes->post('api/visitor_ping', 'Home::api_visitor_ping');
 $routes->get('admin/ajax_search_posts', 'Admin::ajax_search_posts');
 $routes->post('admin/ajax_search_posts', 'Admin::ajax_search_posts');
 $routes->match(['GET', 'POST'], 'admin/ajax_hybrid_search', 'Admin::ajax_hybrid_search');

@@ -286,9 +286,28 @@ $sum = $data['summary'] ?? [];
                         <tr><td colspan="8" style="text-align:center; color:#94a3b8; padding:24px;">এখনো কোনো IP লগ নেই।</td></tr>
                     <?php else: foreach ($data['ip_logs'] as $ip): $isBlocked = !empty($bMap[$ip['ip_address']]); ?>
                         <tr>
-                            <td style="font-family: monospace; font-weight: 700; color: #1d4ed8;"><?= htmlspecialchars($ip['ip_address']) ?></td>
-                            <td><?= htmlspecialchars($ip['country'] ?: 'Unknown') ?><?= !empty($ip['city']) ? ', ' . htmlspecialchars($ip['city']) : '' ?></td>
-                            <td style="font-size: 12.5px; color: #475569;"><?= htmlspecialchars($ip['isp'] ?: '-') ?></td>
+                            <td style="font-family: monospace; font-weight: 700; color: #1d4ed8;">
+                                <?= htmlspecialchars($ip['ip_address']) ?>
+                                <?php if (!empty($ip['is_proxy'])): ?>
+                                    <span class="vt-badge vt-badge-red" style="font-size:10px; padding:1px 6px;">VPN/Proxy</span>
+                                <?php endif; ?>
+                                <?php if (!empty($ip['visitor_name']) || !empty($ip['visitor_email'])): ?>
+                                    <div style="font-family:sans-serif; font-size:11.5px; color:#047857; margin-top:2px;">
+                                        <?= htmlspecialchars($ip['visitor_name'] ?: '') ?> <?= !empty($ip['visitor_email']) ? '(' . htmlspecialchars($ip['visitor_email']) . ')' : '' ?>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <?= htmlspecialchars($ip['country'] ?: 'Unknown') ?><?= !empty($ip['city']) ? ', ' . htmlspecialchars($ip['city']) : '' ?>
+                                <?php if (!empty($ip['lat']) && !empty($ip['lon'])): ?>
+                                    <div style="font-size:11px; color:#64748b;">
+                                        <a href="https://maps.google.com/?q=<?= urlencode($ip['lat'] . ',' . $ip['lon']) ?>" target="_blank" style="color:#2563eb; text-decoration:none;">
+                                            <i class="fas fa-map-pin"></i> <?= htmlspecialchars($ip['lat'] . ', ' . $ip['lon']) ?>
+                                        </a>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td style="font-size: 12.5px; color: #475569;"><?= htmlspecialchars($ip['isp'] ?: '-') ?><?= !empty($ip['org_asn']) ? '<div style="font-size:11px;color:#94a3b8;">' . htmlspecialchars($ip['org_asn']) . '</div>' : '' ?></td>
                             <td><span class="vt-badge vt-badge-gray"><?= htmlspecialchars($ip['device_type']) ?> · <?= htmlspecialchars($ip['browser']) ?></span></td>
                             <td><span class="vt-badge vt-badge-blue"><?= (int)$ip['visit_count'] ?></span></td>
                             <td style="max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($ip['last_page']) ?>"><?= htmlspecialchars($ip['last_page']) ?></td>
@@ -383,7 +402,7 @@ $sum = $data['summary'] ?? [];
         </h3>
         <div class="vt-table-wrap">
             <table class="vt-table">
-                <thead><tr><th>সময়</th><th>IP ঠিকানা</th><th>দেশ</th><th>পেজ URL</th><th>রেফারার</th><th>ডিভাইস / ব্রাউজার</th><th>অ্যাকশন</th></tr></thead>
+                <thead><tr><th>সময়</th><th>IP ও পরিচয়</th><th>দেশ</th><th>পেজ URL</th><th>ডিভাইস ও স্ক্রিন</th><th>সময়কাল</th><th>অ্যাকশন</th></tr></thead>
                 <tbody>
                     <?php $bMap = $data['blocked_ips_map'] ?? []; ?>
                     <?php if (empty($data['recent_visits'])): ?>
@@ -391,11 +410,35 @@ $sum = $data['summary'] ?? [];
                     <?php else: foreach ($data['recent_visits'] as $v): $isBlocked = !empty($bMap[$v['ip_address']]); ?>
                         <tr>
                             <td style="font-size: 12px; color: #64748b; white-space: nowrap;"><?= date('d M, h:i A', strtotime($v['visited_at'])) ?></td>
-                            <td style="font-family: monospace; font-size: 12.5px;"><?= htmlspecialchars($v['ip_address']) ?></td>
+                            <td style="font-family: monospace; font-size: 12.5px;">
+                                <?= htmlspecialchars($v['ip_address']) ?>
+                                <?php if (!empty($v['is_proxy'])): ?>
+                                    <span class="vt-badge vt-badge-red" style="font-size:10px; padding:1px 6px;">VPN/Proxy</span>
+                                <?php endif; ?>
+                                <?php if (!empty($v['visitor_name']) || !empty($v['visitor_email'])): ?>
+                                    <div style="font-family:sans-serif; font-size:11px; color:#047857; font-weight:700;">
+                                        <?= htmlspecialchars($v['visitor_name'] ?: '') ?> <?= !empty($v['visitor_email']) ? '&lt;' . htmlspecialchars($v['visitor_email']) . '&gt;' : '' ?>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
                             <td><?= htmlspecialchars($v['country'] ?: 'Unknown') ?></td>
-                            <td style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($v['page_url']) ?>"><?= htmlspecialchars($v['page_url']) ?></td>
-                            <td style="max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #64748b; font-size: 12px;"><?= htmlspecialchars($v['referrer'] ?: 'Direct') ?></td>
-                            <td><span class="vt-badge vt-badge-gray"><?= htmlspecialchars($v['device_type']) ?> · <?= htmlspecialchars($v['browser']) ?> (<?= htmlspecialchars($v['os']) ?>)</span></td>
+                            <td style="max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="<?= htmlspecialchars($v['page_url']) ?>">
+                                <?= htmlspecialchars($v['page_url']) ?>
+                                <?php if (!empty($v['referrer'])): ?>
+                                    <div style="font-size:11px; color:#64748b; overflow:hidden; text-overflow:ellipsis;">Ref: <?= htmlspecialchars($v['referrer']) ?></div>
+                                <?php endif; ?>
+                            </td>
+                            <td>
+                                <span class="vt-badge vt-badge-gray"><?= htmlspecialchars($v['device_type']) ?> · <?= htmlspecialchars($v['browser']) ?> (<?= htmlspecialchars($v['os']) ?>)</span>
+                                <?php if (!empty($v['screen_res']) || !empty($v['timezone']) || !empty($v['language'])): ?>
+                                    <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                                        <?= htmlspecialchars(implode(' · ', array_filter([$v['screen_res'] ?? '', $v['timezone'] ?? '', $v['language'] ?? '']))) ?>
+                                    </div>
+                                <?php endif; ?>
+                            </td>
+                            <td style="font-size:12px; color:#475569; white-space:nowrap;">
+                                <?= !empty($v['duration_sec']) ? ((int)$v['duration_sec'] . 's') : '-' ?>
+                            </td>
                             <td>
                                 <?php if ($isBlocked): ?>
                                     <span class="vt-badge vt-badge-red">Blocked</span>
@@ -562,18 +605,35 @@ $sum = $data['summary'] ?? [];
                 </table>
             <?php else: ?>
                 <table class="vt-table">
-                    <thead><tr><th>সময়</th><th>IP ঠিকানা</th><th>দেশ</th><th>পেজ URL</th><th>রেফারার</th><th>ডিভাইস / ব্রাউজার</th></tr></thead>
+                    <thead><tr><th>সময়</th><th>IP ও পরিচয়</th><th>দেশ</th><th>পেজ URL</th><th>ডিভাইস, স্ক্রিন ও টাইমজোন</th><th>সময়কাল</th></tr></thead>
                     <tbody>
                         <?php if (empty($rows)): ?>
                             <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:24px;">কোনো ডাটা পাওয়া যায়নি।</td></tr>
                         <?php else: foreach ($rows as $row): ?>
                             <tr>
                                 <td style="font-size:12px; color:#64748b; white-space:nowrap;"><?= date('d M Y, h:i A', strtotime($row['visited_at'])) ?></td>
-                                <td style="font-family:monospace; font-size:12px;"><?= htmlspecialchars($row['ip_address']) ?></td>
+                                <td style="font-family:monospace; font-size:12px;">
+                                    <?= htmlspecialchars($row['ip_address']) ?>
+                                    <?php if (!empty($row['is_proxy'])): ?>
+                                        <span class="vt-badge vt-badge-red" style="font-size:10px; padding:1px 6px;">VPN/Proxy</span>
+                                    <?php endif; ?>
+                                    <?php if (!empty($row['visitor_name']) || !empty($row['visitor_email'])): ?>
+                                        <div style="font-family:sans-serif; font-size:11px; color:#047857; font-weight:700;">
+                                            <?= htmlspecialchars($row['visitor_name'] ?: '') ?> <?= !empty($row['visitor_email']) ? '&lt;' . htmlspecialchars($row['visitor_email']) . '&gt;' : '' ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?= htmlspecialchars($row['country'] ?: 'Unknown') ?></td>
                                 <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="<?= htmlspecialchars($row['page_url']) ?>"><?= htmlspecialchars($row['page_url']) ?></td>
-                                <td style="max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; color:#64748b;"><?= htmlspecialchars($row['referrer'] ?: 'Direct') ?></td>
-                                <td><span class="vt-badge vt-badge-gray"><?= htmlspecialchars($row['device_type']) ?> · <?= htmlspecialchars($row['browser']) ?> (<?= htmlspecialchars($row['os']) ?>)</span></td>
+                                <td>
+                                    <span class="vt-badge vt-badge-gray"><?= htmlspecialchars($row['device_type']) ?> · <?= htmlspecialchars($row['browser']) ?> (<?= htmlspecialchars($row['os']) ?>)</span>
+                                    <?php if (!empty($row['screen_res']) || !empty($row['timezone']) || !empty($row['language'])): ?>
+                                        <div style="font-size:11px; color:#64748b; margin-top:2px;">
+                                            <?= htmlspecialchars(implode(' · ', array_filter([$row['screen_res'] ?? '', $row['timezone'] ?? '', $row['language'] ?? '']))) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
+                                <td style="font-size:12px; color:#475569; white-space:nowrap;"><?= !empty($row['duration_sec']) ? ((int)$row['duration_sec'] . 's') : '-' ?></td>
                             </tr>
                         <?php endforeach; endif; ?>
                     </tbody>

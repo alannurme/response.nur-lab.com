@@ -414,9 +414,11 @@ class Admin extends Controller {
                 fputcsv($out, [$row['period_key'], $row['total_visits'], $row['unique_ips'], $row['unique_countries']]);
             }
         } elseif ($reportType === 'ip_summary') {
-            fputcsv($out, ['IP Address', 'Country', 'City', 'ISP', 'Total Visits', 'Device', 'Browser', 'Last Page', 'Last Seen']);
+            fputcsv($out, ['IP Address', 'Country', 'City', 'ISP', 'ASN/Org', 'VPN/Proxy', 'Lat', 'Lon', 'Visitor Name', 'Visitor Email', 'Total Visits', 'Device', 'Browser', 'Last Page', 'Last Seen']);
             $st = $db->prepare("
                 SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                       MAX(org_asn) as org_asn, MAX(is_proxy) as is_proxy, MAX(lat) as lat, MAX(lon) as lon,
+                       MAX(visitor_name) as visitor_name, MAX(visitor_email) as visitor_email,
                        COUNT(*) as visit_count, MAX(device_type) as device_type, MAX(browser) as browser,
                        MAX(page_url) as last_page, MAX(visited_at) as last_seen
                 FROM visitor_logs
@@ -426,7 +428,7 @@ class Admin extends Controller {
             ");
             $st->execute($params);
             while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
-                fputcsv($out, [$row['ip_address'], $row['country'], $row['city'], $row['isp'], $row['visit_count'], $row['device_type'], $row['browser'], $row['last_page'], $row['last_seen']]);
+                fputcsv($out, [$row['ip_address'], $row['country'], $row['city'], $row['isp'], $row['org_asn'], !empty($row['is_proxy']) ? 'Yes' : 'No', $row['lat'], $row['lon'], $row['visitor_name'], $row['visitor_email'], $row['visit_count'], $row['device_type'], $row['browser'], $row['last_page'], $row['last_seen']]);
             }
         } elseif ($reportType === 'searches') {
             fputcsv($out, ['ID', 'Query', 'Results Count', 'IP Address', 'Country', 'Source', 'Searched At']);
@@ -436,11 +438,11 @@ class Admin extends Controller {
                 fputcsv($out, [$row['id'], $row['query'], $row['results_count'], $row['ip_address'], $row['country'], $row['source'], $row['searched_at']]);
             }
         } else {
-            fputcsv($out, ['ID', 'Visited At', 'IP Address', 'Country', 'City', 'ISP', 'Page URL', 'Referrer', 'Device', 'Browser', 'OS']);
-            $st = $db->prepare("SELECT id, visited_at, ip_address, country, city, isp, page_url, referrer, device_type, browser, os FROM visitor_logs WHERE $where ORDER BY id DESC");
+            fputcsv($out, ['ID', 'Visited At', 'IP Address', 'Visitor Name', 'Visitor Email', 'Country', 'City', 'ISP', 'VPN/Proxy', 'Lat', 'Lon', 'Page URL', 'Referrer', 'Device', 'Browser', 'OS', 'Screen', 'Timezone', 'Language', 'Duration (s)']);
+            $st = $db->prepare("SELECT id, visited_at, ip_address, visitor_name, visitor_email, country, city, isp, is_proxy, lat, lon, page_url, referrer, device_type, browser, os, screen_res, timezone, language, duration_sec FROM visitor_logs WHERE $where ORDER BY id DESC");
             $st->execute($params);
             while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
-                fputcsv($out, [$row['id'], $row['visited_at'], $row['ip_address'], $row['country'], $row['city'], $row['isp'], $row['page_url'], $row['referrer'], $row['device_type'], $row['browser'], $row['os']]);
+                fputcsv($out, [$row['id'], $row['visited_at'], $row['ip_address'], $row['visitor_name'], $row['visitor_email'], $row['country'], $row['city'], $row['isp'], !empty($row['is_proxy']) ? 'Yes' : 'No', $row['lat'], $row['lon'], $row['page_url'], $row['referrer'], $row['device_type'], $row['browser'], $row['os'], $row['screen_res'], $row['timezone'], $row['language'], $row['duration_sec']]);
             }
         }
         fclose($out);
@@ -601,6 +603,8 @@ class Admin extends Controller {
 
             $ipLogs = $db->query("
                 SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                       MAX(org_asn) as org_asn, MAX(is_proxy) as is_proxy, MAX(lat) as lat, MAX(lon) as lon,
+                       MAX(visitor_name) as visitor_name, MAX(visitor_email) as visitor_email,
                        COUNT(*) as visit_count, MAX(page_url) as last_page, MAX(device_type) as device_type,
                        MAX(browser) as browser, MAX(visited_at) as last_seen
                 FROM visitor_logs
@@ -711,6 +715,8 @@ class Admin extends Controller {
 
                 $st = $db->prepare("
                     SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                           MAX(org_asn) as org_asn, MAX(is_proxy) as is_proxy, MAX(lat) as lat, MAX(lon) as lon,
+                           MAX(visitor_name) as visitor_name, MAX(visitor_email) as visitor_email,
                            COUNT(*) as visit_count, MAX(device_type) as device_type, MAX(browser) as browser,
                            MAX(page_url) as last_page, MAX(visited_at) as last_seen
                     FROM visitor_logs

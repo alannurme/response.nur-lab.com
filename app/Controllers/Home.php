@@ -833,6 +833,27 @@ class Home extends Controller {
         exit;
     }
 
+    public function api_visitor_ping() {
+        header('Content-Type: application/json; charset=utf-8');
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw ?: '', true);
+        if (!is_array($payload)) $payload = $_POST;
+
+        $visitId = (int)($payload['visit_id'] ?? 0);
+        if ($visitId > 0) {
+            require_once APPPATH . 'Helpers/VisitorTracker.php';
+            \App\Helpers\VisitorTracker::updateVisitTelemetry(
+                $visitId,
+                $payload['screen_res'] ?? '',
+                $payload['timezone'] ?? '',
+                $payload['language'] ?? '',
+                (int)($payload['duration_sec'] ?? 0)
+            );
+        }
+        echo json_encode(['ok' => true]);
+        exit;
+    }
+
     public function open_database() {
         header('Location: ' . URLROOT . '/records', true, 301);
         exit;
@@ -1134,6 +1155,8 @@ class Home extends Controller {
                 ];
                 
                 if ($adminModel->addMessage($msg_data)) {
+                    require_once APPPATH . 'Helpers/VisitorTracker.php';
+                    \App\Helpers\VisitorTracker::identifyVisitor($name, $email);
                     $_SESSION['contact_success'] = 'আপনার বার্তাটি সফলভাবে পাঠানো হয়েছে। আমরা শীঘ্রই যোগাযোগ করব। ধন্যবাদ।';
                 } else {
                     $_SESSION['contact_error'] = 'দুঃখিত, বার্তাটি পাঠানো সম্ভব হয়নি। আবার চেষ্টা করুন।';
@@ -2068,6 +2091,10 @@ class Home extends Controller {
             $name = trim(strip_tags($_POST['name'] ?? ''));
             $email = trim(strip_tags($_POST['email'] ?? ''));
             $comment = trim(strip_tags($_POST['comment'] ?? ''));
+            if ($name !== '' || $email !== '') {
+                require_once APPPATH . 'Helpers/VisitorTracker.php';
+                \App\Helpers\VisitorTracker::identifyVisitor($name, $email);
+            }
 
             if (empty($name) || empty($comment)) {
                 $_SESSION['comment_error'] = 'দয়া করে আপনার নাম এবং মন্তব্য লিখুন।';
