@@ -1746,6 +1746,34 @@ class Home extends Controller {
                         ];
                     }
 
+                    if (function_exists('curl_init')) {
+                        $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
+                        curl_setopt_array($chT, [
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_TIMEOUT => 10,
+                            CURLOPT_FOLLOWLOCATION => true,
+                            CURLOPT_SSL_VERIFYPEER => false,
+                            CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                        ]);
+                        $tResp = curl_exec($chT);
+                        curl_close($chT);
+                        $tJson = $tResp ? json_decode($tResp, true) : null;
+                        if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
+                            $tMap = [];
+                            foreach ($tJson['tafsirs'] as $tf) {
+                                if (!empty($tf['verse_key']) && !empty($tf['text'])) {
+                                    $parts = explode(':', $tf['verse_key']);
+                                    if (isset($parts[1])) $tMap[(int)$parts[1]] = $tf['text'];
+                                }
+                            }
+                            foreach ($ayahs as &$ay) {
+                                $n = (int)($ay['num'] ?? 0);
+                                if (empty($ay['tafsir']) && isset($tMap[$n])) $ay['tafsir'] = $tMap[$n];
+                            }
+                            unset($ay);
+                        }
+                    }
+
                     $payload = [
                         'success'       => true,
                         'source'        => 'live_api',

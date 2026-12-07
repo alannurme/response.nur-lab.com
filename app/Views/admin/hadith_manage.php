@@ -90,6 +90,9 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
                 <button type="button" onclick="createScriptureTable('hadith', 'hadithDbStatus')" style="padding:8px 14px; border-radius:8px; border:1px solid #bfdbfe; background:#eff6ff; color:#1d4ed8; font-weight:700; cursor:pointer;">
                     <i class="fas fa-table"></i> টেবিল তৈরি করুন
                 </button>
+                <button type="button" onclick="syncAllHadithBooks('hadithDbStatus')" style="padding:8px 14px; border-radius:8px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-weight:700; cursor:pointer;">
+                    <i class="fas fa-sync"></i> সব কিতাব ডাটাবেজে সিঙ্ক করুন
+                </button>
                 <button type="submit" style="padding:8px 18px; border-radius:8px; border:none; background:#2563eb; color:#fff; font-weight:700; cursor:pointer;">
                     <i class="fas fa-save"></i> সেভ করুন
                 </button>
@@ -102,19 +105,33 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
 <?php if ($bookKey === ''): ?>
     <!-- All Hadith Books Grid -->
     <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <h3 style="margin:0 0 16px 0; font-size:17px; font-weight:800; color:#0f172a;">
-            <i class="fas fa-books" style="color:#059669;"></i> সকল হাদিস গ্রন্থসমূহ (বইয়ের উপর ক্লিক করুন)
-        </h3>
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">
+                <i class="fas fa-books" style="color:#059669;"></i> সকল হাদিস গ্রন্থসমূহ (বইয়ের উপর ক্লিক করুন বা সিঙ্ক করুন)
+            </h3>
+            <button type="button" onclick="syncAllHadithBooks('hadithGridSyncStatus')" style="padding:8px 14px; border-radius:8px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-weight:700; cursor:pointer; font-size:13px;">
+                <i class="fas fa-sync"></i> সবগুলো কিতাব একসাথে সিঙ্ক করুন
+            </button>
+        </div>
+        <div id="hadithGridSyncStatus" style="margin-bottom:12px; font-size:13px; font-weight:600;"></div>
         <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px;">
             <?php foreach ($books as $bk => $bInfo): ?>
-                <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bk) ?>&page=1" style="text-decoration:none; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:8px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
-                    <div style="display:flex; justify-content:space-between; align-items:center;">
-                        <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px;"><i class="fas fa-book-open"></i></span>
-                        <span style="background:#eff6ff; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;"><?= number_format($bInfo['total']) ?> হাদিস</span>
+                <div style="background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
+                    <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bk) ?>&page=1" style="text-decoration:none; display:flex; flex-direction:column; gap:8px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px;"><i class="fas fa-book-open"></i></span>
+                            <span style="background:#eff6ff; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;"><?= number_format($bInfo['total']) ?> হাদিস</span>
+                        </div>
+                        <div style="font-weight:800; font-size:15.5px; color:#0f172a;"><?= htmlspecialchars($bInfo['name']) ?></div>
+                        <div style="font-size:12.5px; color:#64748b;"><?= htmlspecialchars($bInfo['en']) ?></div>
+                    </a>
+                    <div style="display:flex; gap:6px; padding-top:6px; border-top:1px solid #e2e8f0;">
+                        <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bk) ?>&page=1" style="flex:1; text-align:center; padding:6px 8px; border-radius:8px; background:#eff6ff; color:#1d4ed8; text-decoration:none; font-size:12px; font-weight:700;">দেখুন ও এডিট</a>
+                        <button type="button" onclick="syncCurrentHadithBook('hadithGridSyncStatus', <?= htmlspecialchars(json_encode($bk)) ?>)" style="padding:6px 10px; border-radius:8px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-size:12px; font-weight:700; cursor:pointer;">
+                            <i class="fas fa-sync"></i> সিঙ্ক
+                        </button>
                     </div>
-                    <div style="font-weight:800; font-size:15.5px; color:#0f172a;"><?= htmlspecialchars($bInfo['name']) ?></div>
-                    <div style="font-size:12.5px; color:#64748b;"><?= htmlspecialchars($bInfo['en']) ?></div>
-                </a>
+                </div>
             <?php endforeach; ?>
         </div>
     </div>
@@ -319,6 +336,23 @@ async function syncCurrentHadithBook(statusId, book) {
     } catch (e) {
         st.innerHTML = `<span style="color:#dc2626;">সিঙ্ক এরর হয়েছে।</span>`;
     }
+}
+async function syncAllHadithBooks(statusId) {
+    const st = document.getElementById(statusId);
+    const allBooks = <?= json_encode(array_keys($books)) ?>;
+    let totalSaved = 0;
+    for (let i = 0; i < allBooks.length; i++) {
+        const bk = allBooks[i];
+        st.innerHTML = `<span style="color:#2563eb;"><i class="fas fa-spinner fa-spin"></i> (${i + 1}/${allBooks.length}) "${bk}" ডাটাবেজে সিঙ্ক হচ্ছে (মোট সংরক্ষিত: ${totalSaved})...</span>`;
+        const fd = new FormData();
+        fd.append('book', bk);
+        try {
+            const res = await fetch('<?= URLROOT ?>/admin/hadith_sync_book', { method: 'POST', body: fd });
+            const d = await res.json();
+            if (d.success) totalSaved += (d.saved || 0);
+        } catch (e) {}
+    }
+    st.innerHTML = `<span style="color:#047857;"><i class="fas fa-check-circle"></i> সব কিতাব সিঙ্ক সম্পন্ন! মোট ${totalSaved}টি হাদিস আপনার নিজস্ব MySQL ডাটাবেজে সেভ হয়েছে।</span>`;
 }
 </script>
 

@@ -7999,6 +7999,41 @@ class Admin extends Controller {
                     if (empty($existingCustom)) {
                         \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $parsed['ayahs']);
                     }
+                    // Auto-fetch Tafsir by chapter if missing in custom DB
+                    $hasAnyTafsir = false;
+                    foreach ($overrides as $ovRow) {
+                        if (!empty($ovRow['tafsir'])) { $hasAnyTafsir = true; break; }
+                    }
+                    if (!$hasAnyTafsir && function_exists('curl_init')) {
+                        $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
+                        curl_setopt_array($chT, [
+                            CURLOPT_RETURNTRANSFER => true,
+                            CURLOPT_TIMEOUT => 12,
+                            CURLOPT_FOLLOWLOCATION => true,
+                            CURLOPT_SSL_VERIFYPEER => false,
+                            CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                        ]);
+                        $tResp = curl_exec($chT);
+                        curl_close($chT);
+                        $tJson = $tResp ? json_decode($tResp, true) : null;
+                        if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
+                            $tAyahs = [];
+                            foreach ($tJson['tafsirs'] as $tf) {
+                                if (!empty($tf['verse_key']) && !empty($tf['text'])) {
+                                    $parts = explode(':', $tf['verse_key']);
+                                    if (isset($parts[1])) {
+                                        $an = (int)$parts[1];
+                                        $tAyahs[] = ['num' => $an, 'tafsir' => $tf['text']];
+                                        if (!isset($overrides[$an])) $overrides[$an] = [];
+                                        $overrides[$an]['tafsir'] = $tf['text'];
+                                    }
+                                }
+                            }
+                            if (!empty($tAyahs)) {
+                                \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $tAyahs);
+                            }
+                        }
+                    }
                     $sInfo = $surahList[$surahNum - 1] ?? null;
                     $surahName = $sInfo ? ($sInfo[1] . ' (' . $sInfo[2] . ') — ' . $sInfo[3]) : ($parsed['surah_name_bn'] ?? "Surah {$surahNum}");
                     $sPad = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
@@ -8268,7 +8303,7 @@ class Admin extends Controller {
         }
         // Also fetch Bangla Tafsir for the whole surah from Quran.com API
         if (!empty($ayahs) && function_exists('curl_init')) {
-            $chT = curl_init("https://api.quran.com/api/v4/quran/tafsirs/165?chapter_number={$surahNum}");
+            $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
             curl_setopt_array($chT, [
                 CURLOPT_RETURNTRANSFER => true,
                 CURLOPT_TIMEOUT => 12,
