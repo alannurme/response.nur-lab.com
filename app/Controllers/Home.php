@@ -1717,7 +1717,7 @@ class Home extends Controller {
         $colMap = ['165' => 'tafsir', '166' => 'tafsir_166', '164' => 'tafsir_164', '381' => 'tafsir_381'];
         $targetCol = $colMap[$tafsirId] ?? 'tafsir';
         $chosenText = trim((string)($ovTafsir[$targetCol] ?? ''));
-        if ($chosenText !== '') {
+        if ($chosenText !== '' && strtolower($chosenText) !== 'undefined') {
             echo json_encode([
                 'success' => true,
                 'source'  => 'custom_db',
@@ -1729,16 +1729,53 @@ class Home extends Controller {
             exit;
         }
 
-        // Check local cache if available (no external API calls on frontend)
+        // Check local cache if available
         $cacheKey = "quran_tafsir_{$tafsirId}_{$surahNum}_{$ayahNum}";
         $cachedData = \App\Helpers\Cache::get($cacheKey);
-        if ($cachedData && !empty($cachedData['text'])) {
+        if (is_array($cachedData) && !empty($cachedData['text']) && strtolower(trim((string)$cachedData['text'])) !== 'undefined') {
             echo json_encode([
                 'success' => true,
                 'source'  => 'cache',
-                'tafsir'  => $cachedData
+                'tafsir'  => [
+                    'resource_name' => $tafsirTitle,
+                    'text'          => (string)$cachedData['text'],
+                ],
             ], JSON_UNESCAPED_UNICODE);
             exit;
+        }
+
+        // Fallback: fetch on-demand from Quran.com by_ayah API (handles grouped ayahs like Ibn Kathir & unsynced surahs) and cache locally
+        if (function_exists('curl_init') && in_array($tafsirId, ['165', '166', '164', '381'], true)) {
+            $ch = curl_init("https://api.quran.com/api/v4/tafsirs/{$tafsirId}/by_ayah/{$surahNum}:{$ayahNum}");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+
+            if ($resp && $httpCode === 200) {
+                $json = json_decode($resp, true);
+                $fetchedText = trim((string)($json['tafsir']['text'] ?? ''));
+                if ($fetchedText !== '' && strtolower($fetchedText) !== 'undefined') {
+                    $tafsirPayload = [
+                        'resource_name' => $tafsirTitle,
+                        'text'          => $fetchedText,
+                    ];
+                    \App\Helpers\Cache::set($cacheKey, $tafsirPayload, 86400 * 30);
+                    echo json_encode([
+                        'success' => true,
+                        'source'  => 'api_cached',
+                        'tafsir'  => $tafsirPayload,
+                    ], JSON_UNESCAPED_UNICODE);
+                    exit;
+                }
+            }
         }
 
         echo json_encode(['success' => false, 'error' => 'not_in_local_db']);

@@ -695,11 +695,12 @@
         const box = document.getElementById(`tafsir-box-${surahNum}-${ayahNum}`);
         if (!box) return;
 
-        const tafsirId = overrideTafsirId || selectedTafsirIdGlobal;
+        const tafsirId = String(overrideTafsirId || selectedTafsirIdGlobal || "165");
         selectedTafsirIdGlobal = tafsirId;
+        box.dataset.activeTafsirId = tafsirId;
         const cacheKey = `${tafsirId}_${surahNum}_${ayahNum}`;
 
-        if (tafsirCache[cacheKey]) {
+        if (tafsirCache[cacheKey] && tafsirCache[cacheKey].text && String(tafsirCache[cacheKey].text).trim().toLowerCase() !== 'undefined') {
             renderTafsirBox(box, tafsirCache[cacheKey], surahNum, ayahNum, tafsirId);
             return;
         }
@@ -711,12 +712,14 @@
             </div>
         `;
 
-        const dbTafsirUrl = `<?= URLROOT ?>/api/quran/tafsir?surah=${surahNum}&ayah=${ayahNum}&tafsir=${tafsirId}`;
+        const dbTafsirUrl = `<?= URLROOT ?>/api/quran/tafsir?surah=${surahNum}&ayah=${ayahNum}&tafsir=${encodeURIComponent(tafsirId)}`;
 
         fetch(dbTafsirUrl)
             .then(res => res.json())
             .then(data => {
-                if (data && data.success && data.tafsir) {
+                if (box.dataset.activeTafsirId !== tafsirId) return;
+                const rawText = (data && data.tafsir && typeof data.tafsir.text === 'string') ? data.tafsir.text.trim() : '';
+                if (data && data.success && data.tafsir && rawText !== '' && rawText.toLowerCase() !== 'undefined') {
                     tafsirCache[cacheKey] = data.tafsir;
                     renderTafsirBox(box, data.tafsir, surahNum, ayahNum, tafsirId);
                 } else {
@@ -724,14 +727,18 @@
                 }
             })
             .catch(err => {
+                if (box.dataset.activeTafsirId !== tafsirId) return;
                 console.error("Local DB Tafsir load error:", err);
                 renderTafsirBox(box, { resource_name: "তাফসীর", text: '<div style="color: #f87171; text-align: center; font-size: 0.9rem; padding: 10px;">তাফসীর লোড করতে সমস্যা হয়েছে।</div>' }, surahNum, ayahNum, tafsirId);
             });
     }
 
     function renderTafsirBox(box, tafsirData, surahNum, ayahNum, currentTafsirId) {
-        const tafsirName = tafsirData.resource_name || "তাফসীর";
-        const activeTafsir = currentTafsirId || selectedTafsirIdGlobal;
+        const tafsirName = (tafsirData && tafsirData.resource_name) ? tafsirData.resource_name : "তাফসীর";
+        const activeTafsir = String(currentTafsirId || selectedTafsirIdGlobal || "165");
+        const safeText = (tafsirData && typeof tafsirData.text === 'string' && tafsirData.text.trim() !== '' && tafsirData.text.trim().toLowerCase() !== 'undefined')
+            ? tafsirData.text
+            : '<div style="color: #f87171; text-align: center; font-size: 0.9rem; padding: 10px;">এই আয়াতের তাফসীর পাওয়া যায়নি।</div>';
 
         box.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16, 185, 129, 0.3); padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap; gap: 8px;">
@@ -750,7 +757,7 @@
                 </div>
             </div>
             <div class="tafsir-content-text" style="font-size: 1.02rem; color: #e2e8f0; line-height: 1.8; text-align: justify; font-family: 'Hind Siliguri', sans-serif;">
-                ${tafsirData.text}
+                ${safeText}
             </div>
         `;
         applyPageFontSize();
