@@ -12,6 +12,7 @@ $qaCount = (int)($data['qa_bookmark_count'] ?? 0);
 $myQuestions = $data['my_questions'] ?? [];
 $bookmarkedQuestions = $data['bookmarked_questions'] ?? [];
 $questionCategories = $data['question_categories'] ?? [];
+$activeTab = $data['active_tab'] ?? 'overview';
 ?>
 
 <style>
@@ -107,6 +108,9 @@ $questionCategories = $data['question_categories'] ?? [];
                 <?php endif; ?>
 
                 <div style="border-top: 1px solid rgba(16,185,129,0.25); margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                    <?php if (!$isPreview && !empty($u['id'])): ?>
+                    <button type="button" onclick="switchUserPanelTab('qa')" style="background: linear-gradient(135deg, #ec4899, #db2777); color: #fff; border: none; padding: 9px 12px; border-radius: 9px; font-weight: 800; font-size: 0.86rem; cursor: pointer; font-family: 'Hind Siliguri', sans-serif;"><i class="fas fa-pen-to-square"></i> নতুন প্রশ্ন করুন</button>
+                    <?php endif; ?>
                     <a href="<?= URLROOT ?>/quran" style="background: #10b981; color: #fff; padding: 8px 12px; border-radius: 9px; font-weight: 700; text-decoration: none; font-size: 0.86rem; text-align: center;"><i class="fas fa-quran"></i> কুরআন পড়ুন</a>
                     <a href="<?= URLROOT ?>/hadith/ben-bukhari/1" style="background: rgba(59,130,246,0.22); border: 1px solid #60a5fa; color: #bfdbfe; padding: 8px 12px; border-radius: 9px; font-weight: 700; text-decoration: none; font-size: 0.86rem; text-align: center;"><i class="fas fa-book"></i> হাদিস পড়ুন</a>
                     <?php if (!$isPreview): ?>
@@ -150,7 +154,7 @@ $questionCategories = $data['question_categories'] ?? [];
                     </div>
                     <?php endif; ?>
 
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px;">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 20px;">
                         <div style="background: rgba(4,47,36,0.88); border: 1px solid rgba(16,185,129,0.3); border-radius: 16px; padding: 18px;">
                             <h3 style="margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; color: #fef08a;"><i class="fas fa-star"></i> সাম্প্রতিক কুরআন বুকমার্ক</h3>
                             <?php if (empty($qBookmarks)): ?>
@@ -173,6 +177,48 @@ $questionCategories = $data['question_categories'] ?? [];
                                 </div>
                             <?php endforeach; endif; ?>
                         </div>
+                    </div>
+
+                    <?php if (!$isPreview && !empty($u['id'])): ?>
+                    <div style="background: rgba(4,47,36,0.88); border: 1px solid rgba(244,114,182,0.4); border-radius: 16px; padding: 20px; margin-bottom: 20px;">
+                        <h3 style="margin: 0 0 12px; font-size: 1.12rem; font-weight: 800; color: #f9a8d4;"><i class="fas fa-pen-to-square"></i> সরাসরি প্রশ্ন করুন (Q&amp;A)</h3>
+                        <form method="POST">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="ask_question">
+                            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
+                                <select name="category_id" style="width: 100%; max-width: 300px; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.4); background: #022c22; color: #fff; font-family: 'Hind Siliguri', sans-serif;">
+                                    <option value="">সাধারণ বিষয়</option>
+                                    <?php foreach ($questionCategories as $cat): ?>
+                                        <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <textarea name="question" rows="3" required minlength="10" placeholder="আপনার দ্বীনি বা বিষয়ভিত্তিক প্রশ্নটি এখানে লিখুন (কমপক্ষে ১০ অক্ষর)..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.4); background: #022c22; color: #fff; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; margin-bottom: 10px;"></textarea>
+                            <button type="submit" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 9px 20px; border-radius: 8px; font-weight: 800; cursor: pointer;"><i class="fas fa-paper-plane"></i> প্রশ্ন জমা দিন</button>
+                        </form>
+                    </div>
+                    <?php endif; ?>
+
+                    <div style="background: rgba(4,47,36,0.88); border: 1px solid rgba(16,185,129,0.3); border-radius: 16px; padding: 20px;">
+                        <h3 style="margin: 0 0 12px; font-size: 1.12rem; font-weight: 800; color: #fef08a;"><i class="fas fa-comments"></i> আমার প্রশ্ন ও প্রাপ্ত উত্তরসমূহ (<?= count($myQuestions) ?>টি)</h3>
+                        <?php if (empty($myQuestions)): ?>
+                            <p style="color: #94a3b8; font-size: 0.9rem;">আপনি এখনো কোনো প্রশ্ন করেননি।</p>
+                        <?php else: foreach ($myQuestions as $mq): $isAns = (($mq['status'] ?? '') === 'answered' && !empty($mq['answer'])); ?>
+                            <div style="background: rgba(2,44,34,0.85); border: 1px solid <?= $isAns ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)' ?>; border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                                    <span style="font-size: 0.78rem; color: #a7f3d0; font-weight: 700;"><?= htmlspecialchars($mq['category_name'] ?: 'সাধারণ') ?> • <?= htmlspecialchars($mq['created_at'] ?? '') ?></span>
+                                    <span style="background: <?= $isAns ? 'rgba(16,185,129,0.25)' : 'rgba(245,158,11,0.25)' ?>; color: <?= $isAns ? '#6ee7b7' : '#fef08a' ?>; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">
+                                        <?= $isAns ? 'উত্তর পাওয়া গেছে' : 'অপেক্ষমান' ?>
+                                    </span>
+                                </div>
+                                <div style="font-size: 0.95rem; font-weight: 700; color: #ffffff; margin-bottom: 6px;">প্রশ্ন: <?= htmlspecialchars($mq['question']) ?></div>
+                                <?php if ($isAns): ?>
+                                    <div style="background: rgba(16,185,129,0.12); border-left: 3px solid #10b981; padding: 9px 12px; border-radius: 8px; font-size: 0.9rem; color: #d1fae5; line-height: 1.65;">
+                                        <strong style="color: #6ee7b7;">উত্তর:</strong> <?= strip_tags($mq['answer'], '<p><br><b><strong><i><ul><ol><li>') ?>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; endif; ?>
                     </div>
                 </div>
 
@@ -382,6 +428,12 @@ function switchUserPanelTab(tabId) {
     if (sec) sec.classList.add('active');
     if (btn) btn.classList.add('active');
 }
+document.addEventListener('DOMContentLoaded', function() {
+    const initialTab = <?= json_encode($activeTab) ?>;
+    if (initialTab && initialTab !== 'overview') {
+        switchUserPanelTab(initialTab);
+    }
+});
 </script>
 
 <?php require APPROOT . '/Views/inc/footer.php'; ?>

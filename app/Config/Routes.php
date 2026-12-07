@@ -16,6 +16,8 @@ $routes->setAutoRoute(true);
 $routes->get('/', 'Home::index');
 $routes->get('sitemap.xml', 'Home::sitemap');
 $routes->get('q&a', 'Home::qa');
+$routes->get('q%26a', 'Home::qa');
+$routes->get('qa', 'Home::qa');
 $routes->get('p/(:num)', 'Home::redirectPostById/$1');
 $routes->get('api/og_banner', 'Home::ogBanner');
 $routes->get('og-image.jpg', 'Home::ogBanner');

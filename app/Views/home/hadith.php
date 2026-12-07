@@ -3809,10 +3809,11 @@
 
     function formatGradeBadge(grade) {
         if (!grade) return '';
+        const gLow = String(grade).toLowerCase();
         let bg = 'rgba(245,158,11,0.2)', br = 'rgba(251,191,36,0.45)', col = '#fde68a';
-        if (grade.includes('সহীহ')) { bg = 'rgba(16,185,129,0.22)'; br = 'rgba(52,211,153,0.5)'; col = '#6ee7b7'; }
-        else if (grade.includes('হাসান')) { bg = 'rgba(59,130,246,0.22)'; br = 'rgba(96,165,250,0.5)'; col = '#93c5fd'; }
-        else if (grade.includes('জাল') || grade.includes('যঈফ')) { bg = 'rgba(239,68,68,0.22)'; br = 'rgba(248,113,113,0.5)'; col = '#fca5a5'; }
+        if (grade.includes('সহীহ') || gLow.includes('sahih')) { bg = 'rgba(16,185,129,0.22)'; br = 'rgba(52,211,153,0.5)'; col = '#6ee7b7'; }
+        else if (grade.includes('হাসান') || gLow.includes('hasan')) { bg = 'rgba(59,130,246,0.22)'; br = 'rgba(96,165,250,0.5)'; col = '#93c5fd'; }
+        else if (grade.includes('জাল') || grade.includes('যঈফ') || gLow.includes('daif') || gLow.includes('weak') || gLow.includes('mawdu')) { bg = 'rgba(239,68,68,0.22)'; br = 'rgba(248,113,113,0.5)'; col = '#fca5a5'; }
         return `<span style="background: ${bg}; border: 1px solid ${br}; color: ${col}; padding: 2px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;">মান: ${grade}</span>`;
     }
 

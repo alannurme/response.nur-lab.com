@@ -1906,7 +1906,7 @@ class Home extends Controller {
             $ov = \App\Helpers\ScriptureOverrideHelper::getHadithOverride($bookKey, $hadithNum);
             if ($ov && (!empty($ov['text_bn']) || !empty($ov['text_ar']) || !empty($ov['text_en']))) {
                 $rawBook = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
-                $gradeNote = !empty($ov['grade_note']) ? $ov['grade_note'] : (in_array($rawBook, ['bukhari', 'muslim', 'nawawi'], true) ? 'সহীহ' : '');
+                $gradeNote = !empty($ov['grade_note']) ? $ov['grade_note'] : $this->resolveHadithGrade($rawBook, $hadithNum);
                 echo json_encode([
                     'success' => true,
                     'source'  => 'custom_db_or_override',
@@ -1951,22 +1951,65 @@ class Home extends Controller {
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $map = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
         $rawBook = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
-        $defaultGrade = in_array($rawBook, ['bukhari', 'muslim', 'nawawi'], true) ? 'সহীহ' : '';
         $items = [];
         foreach ($nums as $n) {
             if (isset($map[$n]) && (!empty($map[$n]['text_bn']) || !empty($map[$n]['text_ar']) || !empty($map[$n]['text_en']))) {
+                $gNote = !empty($map[$n]['grade_note']) ? $map[$n]['grade_note'] : $this->resolveHadithGrade($rawBook, $n);
                 $items[$n] = [
                     'num' => $n,
                     'ara' => $map[$n]['text_ar'] ?? null,
                     'ben' => $map[$n]['text_bn'] ?? null,
                     'eng' => $map[$n]['text_en'] ?? null,
-                    'grade_note' => !empty($map[$n]['grade_note']) ? $map[$n]['grade_note'] : $defaultGrade,
+                    'grade_note' => $gNote,
                     'audio_url' => $map[$n]['audio_url'] ?? '',
                 ];
             }
         }
         echo json_encode(['success' => true, 'source' => 'custom_db', 'items' => $items], JSON_UNESCAPED_UNICODE);
         exit;
+    }
+
+    private function resolveHadithGrade($rawBook, $hadithNum) {
+        if (in_array($rawBook, ['bukhari', 'muslim', 'nawawi'], true)) {
+            return 'সহীহ';
+        }
+        $cacheKey = "hadith_grades_map_{$rawBook}";
+        $gradesMap = \App\Helpers\Cache::get($cacheKey);
+        if (!is_array($gradesMap) && function_exists('curl_init')) {
+            $url = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-{$rawBook}.min.json";
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT        => 12,
+                CURLOPT_CONNECTTIMEOUT => 5,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            $code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            curl_close($ch);
+            if ($resp && $code === 200) {
+                $json = json_decode($resp, true);
+                $gradesMap = [];
+                foreach ($json['hadiths'] ?? [] as $h) {
+                    $num = (int)($h['hadithnumber'] ?? 0);
+                    if ($num <= 0 || empty($h['grades'][0]['grade'])) continue;
+                    $rawG = strtolower(trim((string)$h['grades'][0]['grade']));
+                    if (strpos($rawG, 'mawdu') !== false || strpos($rawG, 'fabricated') !== false) $bnG = 'জাল';
+                    elseif (strpos($rawG, 'daif') !== false || strpos($rawG, 'weak') !== false) $bnG = 'যঈফ';
+                    elseif (strpos($rawG, 'hasan') !== false && strpos($rawG, 'sahih') !== false) $bnG = 'হাসান সহীহ';
+                    elseif (strpos($rawG, 'hasan') !== false) $bnG = 'হাসান';
+                    elseif (strpos($rawG, 'sahih') !== false) $bnG = 'সহীহ';
+                    else $bnG = trim((string)$h['grades'][0]['grade']);
+                    $gradesMap[$num] = $bnG;
+                }
+                if (!empty($gradesMap)) {
+                    \App\Helpers\Cache::set($cacheKey, $gradesMap, 86400 * 30);
+                }
+            }
+        }
+        return is_array($gradesMap) ? ($gradesMap[(int)$hadithNum] ?? '') : '';
     }
 
     // ============================================================

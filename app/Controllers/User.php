@@ -241,7 +241,9 @@ class User extends Controller {
                         'category_id' => $catId,
                     ];
                     if ($this->model('AdminModel')->addUserQuestion($qData)) {
-                        $flashSuccess = 'আপনার প্রশ্নটি সফলভাবে জমা দেওয়া হয়েছে! উত্তর দেওয়া হলে এখানে দেখতে পাবেন।';
+                        $_SESSION['user_panel_flash_success'] = 'আপনার প্রশ্নটি সফলভাবে জমা দেওয়া হয়েছে! উত্তর দেওয়া হলে এখানে দেখতে পাবেন।';
+                        header('Location: ' . URLROOT . '/user/panel');
+                        exit;
                     } else {
                         $flashError = 'প্রশ্ন জমা দেওয়া সম্ভব হয়নি, আবার চেষ্টা করুন।';
                     }
@@ -287,8 +289,13 @@ class User extends Controller {
         $data['my_questions'] = $myQuestions;
         $data['bookmarked_questions'] = $bookmarkedQuestions;
         $data['question_categories'] = $this->model('AdminModel')->getQuestionCategories();
+        if (!empty($_SESSION['user_panel_flash_success'])) {
+            $flashSuccess = $_SESSION['user_panel_flash_success'];
+            unset($_SESSION['user_panel_flash_success']);
+        }
         $data['flash_success'] = $flashSuccess;
         $data['flash_error'] = $flashError;
+        $data['active_tab'] = trim((string)($_GET['tab'] ?? 'overview'));
 
         $this->view('user/panel', $data);
     }
