@@ -926,7 +926,7 @@ ${enText}`;
     }
 
     function getAyahDirectUrl(surahNum, ayahNum) {
-        return `<?= URLROOT ?>/quran?surah=${surahNum}&ayah=${ayahNum}`;
+        return `<?= URLROOT ?>/quran/${surahNum}/${ayahNum}`;
     }
 
     function copyAyahLink(surahNum, ayahNum, btn) {

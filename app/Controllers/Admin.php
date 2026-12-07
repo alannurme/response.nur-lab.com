@@ -8371,30 +8371,58 @@ class Admin extends Controller {
                ?: $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}.json");
         $enData = $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-{$rawKey}.min.json");
 
+        $extractGrade = function($h) {
+            if (empty($h['grades']) || !is_array($h['grades'])) return '';
+            $g = $h['grades'][0];
+            $rawGrade = trim((string)($g['grade'] ?? ''));
+            $scholar  = trim((string)($g['name'] ?? ''));
+            if ($rawGrade === '') return '';
+            $bnGrade = $rawGrade;
+            if (stripos($rawGrade, 'Sahih') !== false || stripos($rawGrade, 'صحيح') !== false) {
+                $bnGrade = 'সহীহ';
+            } elseif (stripos($rawGrade, 'Hasan') !== false || stripos($rawGrade, 'حسن') !== false) {
+                $bnGrade = 'হাসান';
+            } elseif (stripos($rawGrade, 'Mawdu') !== false || stripos($rawGrade, 'Fabricated') !== false || stripos($rawGrade, 'موضوع') !== false) {
+                $bnGrade = 'জাল (মাওযূ)';
+            } elseif (stripos($rawGrade, 'Daif') !== false || stripos($rawGrade, 'Weak') !== false || stripos($rawGrade, 'ضعيف') !== false) {
+                $bnGrade = 'যঈফ';
+            }
+            return $scholar !== '' ? "{$bnGrade} ({$scholar})" : $bnGrade;
+        };
+
         $byNum = [];
         foreach ($bnData['hadiths'] ?? [] as $h) {
             $n = (int)($h['hadithnumber'] ?? 0);
             if ($n > 0) {
-                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => '', 'grade_note' => ''];
                 $txt = trim((string)($h['text'] ?? ''));
                 if ($txt !== '') $byNum[$n]['text_bn'] = $byNum[$n]['text_bn'] !== '' ? ($byNum[$n]['text_bn'] . "\n" . $txt) : $txt;
+                if ($byNum[$n]['grade_note'] === '') $byNum[$n]['grade_note'] = $extractGrade($h);
             }
         }
         foreach ($arData['hadiths'] ?? [] as $h) {
             $n = (int)($h['hadithnumber'] ?? 0);
             if ($n > 0) {
-                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => '', 'grade_note' => ''];
                 $txt = trim((string)($h['text'] ?? ''));
                 if ($txt !== '') $byNum[$n]['text_ar'] = $byNum[$n]['text_ar'] !== '' ? ($byNum[$n]['text_ar'] . "\n" . $txt) : $txt;
+                if ($byNum[$n]['grade_note'] === '') $byNum[$n]['grade_note'] = $extractGrade($h);
             }
         }
         foreach ($enData['hadiths'] ?? [] as $h) {
             $n = (int)($h['hadithnumber'] ?? 0);
             if ($n > 0) {
-                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => '', 'grade_note' => ''];
                 $txt = trim((string)($h['text'] ?? ''));
                 if ($txt !== '') $byNum[$n]['text_en'] = $byNum[$n]['text_en'] !== '' ? ($byNum[$n]['text_en'] . "\n" . $txt) : $txt;
+                if ($byNum[$n]['grade_note'] === '') $byNum[$n]['grade_note'] = $extractGrade($h);
             }
+        }
+        if (in_array($rawKey, ['bukhari', 'muslim'], true)) {
+            foreach ($byNum as &$item) {
+                if ($item['grade_note'] === '') $item['grade_note'] = 'সহীহ';
+            }
+            unset($item);
         }
         $saved = \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, array_values($byNum));
         echo json_encode([

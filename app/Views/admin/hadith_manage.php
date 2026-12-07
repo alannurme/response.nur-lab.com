@@ -63,7 +63,7 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
 </div>
 
 <!-- Separate MySQL Database Connection Card -->
-<div id="hadithDbCard" style="display:<?= ($bookKey === '') ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+<div id="hadithDbCard" style="display:<?= ($bookKey === '' && empty($dbCfg['enabled'])) ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">
             <i class="fas fa-database" style="color:#2563eb;"></i> হাদিসের জন্য আলাদা MySQL ডাটাবেজ কানেকশন
@@ -140,17 +140,18 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
             <?php foreach ($books as $bk => $bInfo):
                 $bkStat = $perBookStats[$bk] ?? null;
                 $savedCnt = (int)($bkStat['count'] ?? 0);
+                $displayTotal = max((int)$bInfo['total'], $savedCnt);
             ?>
                 <div style="background:<?= $savedCnt > 0 ? '#f0fdf4' : '#f8fafc' ?>; border:1.5px solid <?= $savedCnt > 0 ? '#86efac' : '#e2e8f0' ?>; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:10px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#ecfdf5';" onmouseout="this.style.borderColor='<?= $savedCnt > 0 ? '#86efac' : '#e2e8f0' ?>'; this.style.background='<?= $savedCnt > 0 ? '#f0fdf4' : '#f8fafc' ?>';">
                     <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bk) ?>&page=1" style="text-decoration:none; display:flex; flex-direction:column; gap:8px;">
                         <div style="display:flex; justify-content:space-between; align-items:center;">
                             <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px;"><i class="fas fa-book-open"></i></span>
-                            <span style="background:#eff6ff; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;"><?= number_format($bInfo['total']) ?> হাদিস</span>
+                            <span style="background:#eff6ff; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;"><?= number_format($displayTotal) ?> হাদিস</span>
                         </div>
                         <div style="font-weight:800; font-size:15.5px; color:#0f172a;"><?= htmlspecialchars($bInfo['name']) ?></div>
                         <div style="font-size:12.5px; color:#64748b;"><?= htmlspecialchars($bInfo['en']) ?></div>
                         <div style="font-size:11.5px; font-weight:700; <?= $savedCnt > 0 ? 'color:#166534;' : 'color:#94a3b8;' ?>">
-                            <?= $savedCnt > 0 ? ('ডাটাবেজে সেভ আছে: ' . number_format($savedCnt) . ' / ' . number_format($bInfo['total']) . ' টি') : 'ডাটাবেজে এখনো সেভ হয়নি' ?>
+                            <?= $savedCnt > 0 ? ('ডাটাবেজে সেভ আছে: ' . number_format($savedCnt) . ' / ' . number_format($displayTotal) . ' টি') : 'ডাটাবেজে এখনো সেভ হয়নি' ?>
                         </div>
                     </a>
                     <div style="display:flex; gap:6px; padding-top:6px; border-top:1px solid #e2e8f0;">
@@ -202,9 +203,9 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
             </div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <form method="GET" action="<?= URLROOT ?>/admin/hadith_manage" style="display:flex; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.25); border-radius:10px; overflow:hidden;">
+            <form method="GET" action="<?= URLROOT ?>/admin/hadith_manage" style="display:flex; background:#ffffff; border:1px solid rgba(255,255,255,0.4); border-radius:10px; overflow:hidden;">
                 <input type="hidden" name="book" value="<?= htmlspecialchars($bookKey) ?>">
-                <input type="number" name="num" min="1" max="<?= $totalInBook ?>" value="<?= $jumpNum ?: '' ?>" placeholder="হাদিস নং..." style="width:110px; padding:8px 12px; border:none; background:transparent; color:#fff; font-weight:700; outline:none;">
+                <input type="number" name="num" min="1" max="<?= $totalInBook ?>" value="<?= $jumpNum ?: '' ?>" placeholder="হাদিস নং..." style="width:110px; padding:8px 12px; border:none; background:transparent; color:#0f172a; font-weight:700; outline:none;">
                 <button type="submit" style="padding:8px 14px; border:none; background:#10b981; color:#fff; font-weight:700; cursor:pointer;">খুঁজুন</button>
             </form>
             <button type="button" onclick="syncCurrentHadithBook('bookSyncStatus', <?= json_encode($bookKey) ?>)" style="padding:9px 15px; border-radius:10px; border:1px solid rgba(255,255,255,0.3); background:#ffffff; color:#065f46; font-weight:800; cursor:pointer; font-size:13px;">
@@ -229,7 +230,7 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
                         <?php endif; ?>
                     </div>
                     <div style="display:flex; gap:8px;">
-                        <button type="button" onclick='openHadithEditModal(<?= json_encode($h, JSON_UNESCAPED_UNICODE) ?>)' style="background:#2563eb; color:#fff; border:none; border-radius:9px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <button type="button" data-item="<?= htmlspecialchars(json_encode($h, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>" onclick="openHadithEditModal(this)" style="background:#2563eb; color:#fff; border:none; border-radius:9px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                             <i class="fas fa-pen"></i> এডিট করুন
                         </button>
                         <?php if (!empty($h['is_edited'])): ?>
@@ -326,7 +327,8 @@ $totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
 </div>
 
 <script>
-function openHadithEditModal(h) {
+function openHadithEditModal(btn) {
+    const h = JSON.parse(btn.getAttribute('data-item'));
     document.getElementById('hadithEditTitle').textContent = 'হাদিস #' + h.num + ' (আন্তর্জাতিক নং: #' + h.num + ') এডিট করুন';
     document.getElementById('editHadithNum').value = h.num;
     document.getElementById('editHadithAr').value = h.text_ar || '';

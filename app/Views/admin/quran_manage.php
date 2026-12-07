@@ -58,7 +58,7 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
 </div>
 
 <!-- Separate MySQL Database Connection Card -->
-<div id="quranDbCard" style="display:<?= ($surahNum === 0) ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+<div id="quranDbCard" style="display:<?= ($surahNum === 0 && empty($dbCfg['enabled'])) ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">
             <i class="fas fa-database" style="color:#2563eb;"></i> কুরআনের জন্য আলাদা MySQL ডাটাবেজ কানেকশন
@@ -173,8 +173,8 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
             </div>
         </div>
         <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-            <div style="display:flex; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.25); border-radius:10px; overflow:hidden;">
-                <input type="number" id="ayahJumpInput" min="1" max="<?= count($ayahs) ?>" placeholder="আয়াত নং..." style="width:105px; padding:8px 12px; border:none; background:transparent; color:#fff; font-weight:700; outline:none;">
+            <div style="display:flex; background:#ffffff; border:1px solid rgba(255,255,255,0.4); border-radius:10px; overflow:hidden;">
+                <input type="number" id="ayahJumpInput" min="1" max="<?= count($ayahs) ?>" placeholder="আয়াত নং..." style="width:110px; padding:8px 12px; border:none; background:transparent; color:#0f172a; font-weight:700; outline:none;">
                 <button type="button" onclick="jumpToAyah()" style="padding:8px 14px; border:none; background:#10b981; color:#fff; font-weight:700; cursor:pointer;">যান</button>
             </div>
             <button type="button" onclick="syncSingleSurah(<?= $surahNum ?>, 'singleSurahSyncStatus')" style="padding:9px 15px; border-radius:10px; border:1px solid rgba(255,255,255,0.3); background:#ffffff; color:#065f46; font-weight:800; cursor:pointer; font-size:13px;">
@@ -197,7 +197,7 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
                         <?php endif; ?>
                     </div>
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <button type="button" onclick='openAyahEditModal(<?= json_encode($a, JSON_UNESCAPED_UNICODE) ?>)' style="background:#2563eb; color:#fff; border:none; border-radius:9px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                        <button type="button" data-item="<?= htmlspecialchars(json_encode($a, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') ?>" onclick="openAyahEditModal(this)" style="background:#2563eb; color:#fff; border:none; border-radius:9px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
                             <i class="fas fa-pen"></i> এডিট করুন
                         </button>
                         <?php if (!empty($a['is_edited'])): ?>
@@ -299,7 +299,8 @@ function jumpToAyah() {
     const target = document.getElementById('ayah-' + n);
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
-function openAyahEditModal(a) {
+function openAyahEditModal(btn) {
+    const a = JSON.parse(btn.getAttribute('data-item'));
     document.getElementById('ayahEditTitle').textContent = 'সূরা <?= $surahNum ?> — আয়াত ' + a.num + ' এডিট করুন';
     document.getElementById('editAyahNum').value = a.num;
     document.getElementById('editAyahArabic').value = a.arabic || '';

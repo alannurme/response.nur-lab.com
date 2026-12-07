@@ -534,7 +534,8 @@ class ScriptureOverrideHelper {
                     ON DUPLICATE KEY UPDATE
                         `text_ar` = COALESCE(NULLIF(`text_ar`, ''), VALUES(`text_ar`)),
                         `text_bn` = COALESCE(NULLIF(`text_bn`, ''), VALUES(`text_bn`)),
-                        `text_en` = COALESCE(NULLIF(`text_en`, ''), VALUES(`text_en`))
+                        `text_en` = COALESCE(NULLIF(`text_en`, ''), VALUES(`text_en`)),
+                        `grade_note` = COALESCE(NULLIF(`grade_note`, ''), VALUES(`grade_note`))
                 ");
                 foreach ($chunk as $it) {
                     $num = (int)($it['num'] ?? $it['hadith_num'] ?? 0);
