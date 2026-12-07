@@ -4255,17 +4255,24 @@ class Admin extends Controller {
     }
 
     public function add_site_user() {
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        \App\Helpers\UserSyncHelper::ensureTables();
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $client_ip = $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? null;
             if ($client_ip && strpos($client_ip, ',') !== false) {
                 $client_ip = trim(explode(',', $client_ip)[0]);
             }
 
+            $name  = trim((string)($_POST['name'] ?? ''));
+            $phone = trim((string)($_POST['phone'] ?? ''));
+            $email = trim((string)($_POST['email'] ?? ''));
+            $pass  = (string)($_POST['password'] ?? '');
+
             $data = [
-                'name' => $_POST['name'],
-                'phone' => $_POST['phone'],
-                'email' => !empty($_POST['email']) ? $_POST['email'] : null,
-                'password' => password_hash($_POST['password'], PASSWORD_DEFAULT),
+                'name' => $name,
+                'phone' => $phone,
+                'email' => $email !== '' ? $email : null,
+                'password' => password_hash($pass, PASSWORD_DEFAULT),
                 'ip_address' => $client_ip
             ];
             

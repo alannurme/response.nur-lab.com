@@ -3,8 +3,22 @@ namespace App\Controllers;
 use App\Core\Controller;
 
 class User extends Controller {
+    public function __construct() {
+        if (ini_get('session.gc_maxlifetime') < 31536000) {
+            @ini_set('session.gc_maxlifetime', '31536000');
+        }
+        service('session');
+    }
+
     private function ensureCustomerTable() {
-        $this->model('AdminModel')->getCustomers();
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        \App\Helpers\UserSyncHelper::ensureTables();
+    }
+
+    private function getLoggedInUserId() {
+        if (!empty($_SESSION['site_user_id'])) return (int)$_SESSION['site_user_id'];
+        if (!empty($_SESSION['user_id']) && empty($_SESSION['admin_id'])) return (int)$_SESSION['user_id'];
+        return 0;
     }
 
     private function baseLayoutData($title) {
@@ -20,7 +34,7 @@ class User extends Controller {
     }
 
     public function login() {
-        if (!empty($_SESSION['user_id'])) {
+        if ($this->getLoggedInUserId() > 0) {
             header('Location: ' . URLROOT . '/user/panel');
             exit;
         }
@@ -39,15 +53,27 @@ class User extends Controller {
                 $st = $db->prepare("SELECT * FROM customer_users WHERE phone = ? OR email = ? LIMIT 1");
                 $st->execute([$identifier, $identifier]);
                 $user = $st->fetch(\PDO::FETCH_ASSOC);
-                if (!$user || !password_verify($password, $user['password'])) {
+                $passOk = false;
+                if ($user) {
+                    $storedPass = (string)($user['password'] ?? '');
+                    if (password_verify($password, $storedPass)) {
+                        $passOk = true;
+                    } elseif ($storedPass !== '' && ($storedPass === $password || $storedPass === md5($password))) {
+                        $passOk = true;
+                        $db->prepare("UPDATE customer_users SET password = ? WHERE id = ?")
+                            ->execute([password_hash($password, PASSWORD_DEFAULT), (int)$user['id']]);
+                    }
+                }
+                if (!$user || !$passOk) {
                     $error = 'ভুল মোবাইল নম্বর/ইমেইল অথবা পাসওয়ার্ড!';
                 } elseif (!empty($user['is_banned'])) {
                     $error = 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।';
                 } else {
-                    $_SESSION['user_id']    = (int)$user['id'];
-                    $_SESSION['user_name']  = $user['name'];
-                    $_SESSION['user_phone'] = $user['phone'];
-                    $_SESSION['user_email'] = $user['email'] ?? '';
+                    $_SESSION['site_user_id'] = (int)$user['id'];
+                    $_SESSION['user_id']      = (int)$user['id'];
+                    $_SESSION['user_name']    = $user['name'];
+                    $_SESSION['user_phone']   = $user['phone'];
+                    $_SESSION['user_email']   = $user['email'] ?? '';
                     $redirect = !empty($_POST['redirect']) ? (string)$_POST['redirect'] : (URLROOT . '/user/panel');
                     header('Location: ' . $redirect);
                     exit;
@@ -63,7 +89,7 @@ class User extends Controller {
     }
 
     public function register() {
-        if (!empty($_SESSION['user_id'])) {
+        if ($this->getLoggedInUserId() > 0) {
             header('Location: ' . URLROOT . '/user/panel');
             exit;
         }
@@ -94,10 +120,11 @@ class User extends Controller {
                         $client_ip,
                     ]);
                     $newId = (int)$db->lastInsertId();
-                    $_SESSION['user_id']    = $newId;
-                    $_SESSION['user_name']  = $name;
-                    $_SESSION['user_phone'] = $phone;
-                    $_SESSION['user_email'] = $email;
+                    $_SESSION['site_user_id'] = $newId;
+                    $_SESSION['user_id']      = $newId;
+                    $_SESSION['user_name']    = $name;
+                    $_SESSION['user_phone']   = $phone;
+                    $_SESSION['user_email']   = $email;
                     header('Location: ' . URLROOT . '/user/panel');
                     exit;
                 } catch (\PDOException $e) {
@@ -112,7 +139,7 @@ class User extends Controller {
     }
 
     public function logout() {
-        unset($_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_phone'], $_SESSION['user_email']);
+        unset($_SESSION['site_user_id'], $_SESSION['user_id'], $_SESSION['user_name'], $_SESSION['user_phone'], $_SESSION['user_email']);
         header('Location: ' . URLROOT . '/user/login');
         exit;
     }
@@ -123,12 +150,13 @@ class User extends Controller {
 
         $isAdmin = !empty($_SESSION['admin_id']);
         $previewUserId = isset($_GET['preview_user']) ? (int)$_GET['preview_user'] : 0;
+        $loggedUserId = $this->getLoggedInUserId();
 
         if ($isAdmin && $previewUserId > 0) {
             $targetUserId = $previewUserId;
             $isAdminPreview = true;
-        } elseif (!empty($_SESSION['user_id'])) {
-            $targetUserId = (int)$_SESSION['user_id'];
+        } elseif ($loggedUserId > 0) {
+            $targetUserId = $loggedUserId;
             $isAdminPreview = false;
         } elseif ($isAdmin) {
             // Admin opened /user/panel directly without preview_user -> preview first user or empty demo
@@ -227,25 +255,26 @@ class User extends Controller {
 
     public function api_quran_state() {
         header('Content-Type: application/json; charset=utf-8');
-        if (empty($_SESSION['user_id'])) {
+        $uid = $this->getLoggedInUserId();
+        if ($uid <= 0) {
             echo json_encode(['logged_in' => false]);
             exit;
         }
         require_once APPPATH . 'Helpers/UserSyncHelper.php';
-        $state = \App\Helpers\UserSyncHelper::getQuranState((int)$_SESSION['user_id']);
+        $state = \App\Helpers\UserSyncHelper::getQuranState($uid);
         echo json_encode(array_merge(['logged_in' => true, 'user_name' => $_SESSION['user_name'] ?? ''], $state), JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     public function api_quran_sync() {
         header('Content-Type: application/json; charset=utf-8');
-        if (empty($_SESSION['user_id'])) {
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
             echo json_encode(['success' => false, 'error' => 'not_logged_in']);
             exit;
         }
         require_once APPPATH . 'Helpers/UserSyncHelper.php';
         \App\Helpers\UserSyncHelper::ensureTables();
-        $userId = (int)$_SESSION['user_id'];
         $raw = file_get_contents('php://input');
         $payload = json_decode($raw, true);
         if (!is_array($payload)) $payload = $_POST;
@@ -299,25 +328,26 @@ class User extends Controller {
 
     public function api_hadith_bookmarks() {
         header('Content-Type: application/json; charset=utf-8');
-        if (empty($_SESSION['user_id'])) {
+        $uid = $this->getLoggedInUserId();
+        if ($uid <= 0) {
             echo json_encode(['logged_in' => false, 'items' => []]);
             exit;
         }
         require_once APPPATH . 'Helpers/UserSyncHelper.php';
-        $items = \App\Helpers\UserSyncHelper::getHadithBookmarks((int)$_SESSION['user_id']);
+        $items = \App\Helpers\UserSyncHelper::getHadithBookmarks($uid);
         echo json_encode(['logged_in' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
         exit;
     }
 
     public function api_hadith_bookmark() {
         header('Content-Type: application/json; charset=utf-8');
-        if (empty($_SESSION['user_id'])) {
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
             echo json_encode(['success' => false, 'error' => 'not_logged_in']);
             exit;
         }
         require_once APPPATH . 'Helpers/UserSyncHelper.php';
         \App\Helpers\UserSyncHelper::ensureTables();
-        $userId = (int)$_SESSION['user_id'];
         $raw = file_get_contents('php://input');
         $payload = json_decode($raw, true);
         if (!is_array($payload)) $payload = $_POST;

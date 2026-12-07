@@ -2696,7 +2696,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </a>
 
                 <!-- User Panel / Login Button -->
-                <?php if (!empty($_SESSION['user_id'])): ?>
+                <?php if (!empty($_SESSION['site_user_id']) || (!empty($_SESSION['user_id']) && empty($_SESSION['admin_id']))): ?>
                     <a href="<?= URLROOT ?>/user/panel" title="ইউজার প্যানেল" style="background: rgba(16, 185, 129, 0.25); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(52, 211, 153, 0.55); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;">
                         <i class="fas fa-user-circle" style="color: #6ee7b7; font-size: 0.85rem;"></i>
                         <span><?= htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'প্রোফাইল', 0, 14)) ?></span>

@@ -10,6 +10,28 @@ class UserSyncHelper {
         try {
             $db = \Config\Database::pdoConnect();
             $db->exec("
+                CREATE TABLE IF NOT EXISTS `customer_users` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `name` VARCHAR(100) NOT NULL,
+                    `phone` VARCHAR(30) NOT NULL UNIQUE,
+                    `email` VARCHAR(150) NULL UNIQUE,
+                    `password` VARCHAR(255) NOT NULL,
+                    `is_banned` TINYINT(1) DEFAULT 0,
+                    `ip_address` VARCHAR(45) NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+            try { $db->exec("ALTER TABLE `customer_users` MODIFY COLUMN `password` VARCHAR(255) NOT NULL"); } catch (\Throwable $ignore) {}
+            try { $db->query("SELECT `email` FROM `customer_users` LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE `customer_users` ADD COLUMN `email` VARCHAR(150) NULL UNIQUE AFTER `phone`"); } catch (\Throwable $ignore) {}
+            }
+            try { $db->query("SELECT `is_banned` FROM `customer_users` LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE `customer_users` ADD COLUMN `is_banned` TINYINT(1) DEFAULT 0"); } catch (\Throwable $ignore) {}
+            }
+            try { $db->query("SELECT `ip_address` FROM `customer_users` LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE `customer_users` ADD COLUMN `ip_address` VARCHAR(45) NULL"); } catch (\Throwable $ignore) {}
+            }
+            $db->exec("
                 CREATE TABLE IF NOT EXISTS `user_quran_bookmarks` (
                     `id` INT AUTO_INCREMENT PRIMARY KEY,
                     `user_id` INT NOT NULL,
