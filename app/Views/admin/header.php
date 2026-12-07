@@ -869,7 +869,7 @@ if (empty($current_page)) {
                     <i class="fas fa-globe"></i><span>Visit Website</span>
                 </a>
 
-                <?php $visitor_tracking_active = in_array($current_page, ['visitor_overview', 'visitor_searches', 'visitor_locations', 'visitor_visits']); ?>
+                <?php $visitor_tracking_active = in_array($current_page, ['visitor_overview', 'visitor_searches', 'visitor_locations', 'visitor_visits', 'visitor_reports', 'visitor_security']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $visitor_tracking_active ? 'active' : '' ?>">
                         <i class="fas fa-chart-line" style="color: #059669;"></i><span>Visitor Tracking</span>
@@ -887,6 +887,12 @@ if (empty($current_page)) {
                         </a>
                         <a href="<?= URLROOT ?>/admin/visitor_visits" class="<?= $current_page == 'visitor_visits' ? 'active-sub' : '' ?>">
                             <i class="fas fa-shoe-prints"></i> Live Visits & Sources
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/visitor_reports" class="<?= $current_page == 'visitor_reports' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-file-csv"></i> Reports & Export
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/visitor_security" class="<?= $current_page == 'visitor_security' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-shield-alt"></i> Security & IP Block
                         </a>
                     </div>
                 </div>

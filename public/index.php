@@ -40,6 +40,12 @@ if (is_file($cacheConfig)) {
 
 require_once FCPATH . '../app/Config/Paths.php';
 
+$visitorTrackerFile = FCPATH . '../app/Helpers/VisitorTracker.php';
+if (is_file($visitorTrackerFile)) {
+    require_once $visitorTrackerFile;
+    \App\Helpers\VisitorTracker::enforceFrontSecurity();
+}
+
 $paths = new Paths();
 
 require_once $paths->systemDirectory . '/Boot.php';

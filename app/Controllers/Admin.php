@@ -306,6 +306,216 @@ class Admin extends Controller {
         $this->renderVisitorTracking('visits');
     }
 
+    public function visitor_reports() {
+        $this->renderVisitorTracking('reports');
+    }
+
+    public function visitor_security() {
+        $this->renderVisitorTracking('security');
+    }
+
+    private function buildVisitorDateFilter($col = 'visited_at') {
+        $period   = $_GET['period'] ?? 'all';
+        $month    = trim($_GET['month'] ?? date('Y-m'));
+        $year     = trim($_GET['year'] ?? date('Y'));
+        $dateFrom = trim($_GET['date_from'] ?? '');
+        $dateTo   = trim($_GET['date_to'] ?? '');
+
+        $where = '1=1';
+        $params = [];
+        $label = 'এ পর্যন্ত সকল ডাটা (All Time)';
+
+        if ($period === 'today') {
+            $where = "DATE($col) = CURDATE()";
+            $label = 'আজকের ডাটা (' . date('d M Y') . ')';
+        } elseif ($period === 'monthly' && preg_match('/^\d{4}-\d{2}$/', $month)) {
+            $where = "DATE_FORMAT($col, '%Y-%m') = :m";
+            $params[':m'] = $month;
+            $label = 'মাসিক: ' . $month;
+        } elseif ($period === 'yearly' && preg_match('/^\d{4}$/', $year)) {
+            $where = "YEAR($col) = :y";
+            $params[':y'] = (int)$year;
+            $label = 'বাৎসরিক: ' . $year;
+        } elseif ($period === 'custom' && ($dateFrom !== '' || $dateTo !== '')) {
+            $parts = [];
+            if ($dateFrom !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateFrom)) {
+                $parts[] = "DATE($col) >= :df";
+                $params[':df'] = $dateFrom;
+            }
+            if ($dateTo !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateTo)) {
+                $parts[] = "DATE($col) <= :dt";
+                $params[':dt'] = $dateTo;
+            }
+            if (!empty($parts)) {
+                $where = implode(' AND ', $parts);
+                $label = ($dateFrom ?: '...') . ' থেকে ' . ($dateTo ?: '...');
+            }
+        }
+        return [
+            'where' => $where,
+            'params' => $params,
+            'period' => $period,
+            'month' => $month,
+            'year' => $year,
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+            'label' => $label,
+        ];
+    }
+
+    public function visitor_export() {
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::ensureTables();
+        $db = \Config\Database::pdoConnect();
+
+        $reportType = $_GET['report_type'] ?? 'all_visits';
+        $col = ($reportType === 'searches') ? 'searched_at' : 'visited_at';
+        $df = $this->buildVisitorDateFilter($col);
+        $where = $df['where'];
+        $params = $df['params'];
+
+        $filename = 'visitor_report_' . $reportType . '_' . date('Y-m-d_His') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        echo "\xEF\xBB\xBF"; // UTF-8 BOM for Excel
+
+        $out = fopen('php://output', 'w');
+
+        if ($reportType === 'monthly') {
+            fputcsv($out, ['Month (YYYY-MM)', 'Total Visits', 'Unique IPs', 'Unique Countries']);
+            $st = $db->prepare("
+                SELECT DATE_FORMAT(visited_at, '%Y-%m') as period_key,
+                       COUNT(*) as total_visits,
+                       COUNT(DISTINCT ip_address) as unique_ips,
+                       COUNT(DISTINCT NULLIF(NULLIF(country, ''), 'Unknown')) as unique_countries
+                FROM visitor_logs
+                WHERE $where
+                GROUP BY period_key
+                ORDER BY period_key DESC
+            ");
+            $st->execute($params);
+            while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
+                fputcsv($out, [$row['period_key'], $row['total_visits'], $row['unique_ips'], $row['unique_countries']]);
+            }
+        } elseif ($reportType === 'yearly') {
+            fputcsv($out, ['Year', 'Total Visits', 'Unique IPs', 'Unique Countries']);
+            $st = $db->prepare("
+                SELECT YEAR(visited_at) as period_key,
+                       COUNT(*) as total_visits,
+                       COUNT(DISTINCT ip_address) as unique_ips,
+                       COUNT(DISTINCT NULLIF(NULLIF(country, ''), 'Unknown')) as unique_countries
+                FROM visitor_logs
+                WHERE $where
+                GROUP BY period_key
+                ORDER BY period_key DESC
+            ");
+            $st->execute($params);
+            while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
+                fputcsv($out, [$row['period_key'], $row['total_visits'], $row['unique_ips'], $row['unique_countries']]);
+            }
+        } elseif ($reportType === 'ip_summary') {
+            fputcsv($out, ['IP Address', 'Country', 'City', 'ISP', 'Total Visits', 'Device', 'Browser', 'Last Page', 'Last Seen']);
+            $st = $db->prepare("
+                SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                       COUNT(*) as visit_count, MAX(device_type) as device_type, MAX(browser) as browser,
+                       MAX(page_url) as last_page, MAX(visited_at) as last_seen
+                FROM visitor_logs
+                WHERE $where
+                GROUP BY ip_address
+                ORDER BY visit_count DESC, last_seen DESC
+            ");
+            $st->execute($params);
+            while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
+                fputcsv($out, [$row['ip_address'], $row['country'], $row['city'], $row['isp'], $row['visit_count'], $row['device_type'], $row['browser'], $row['last_page'], $row['last_seen']]);
+            }
+        } elseif ($reportType === 'searches') {
+            fputcsv($out, ['ID', 'Query', 'Results Count', 'IP Address', 'Country', 'Source', 'Searched At']);
+            $st = $db->prepare("SELECT id, query, results_count, ip_address, country, source, searched_at FROM visitor_search_events WHERE $where ORDER BY id DESC");
+            $st->execute($params);
+            while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
+                fputcsv($out, [$row['id'], $row['query'], $row['results_count'], $row['ip_address'], $row['country'], $row['source'], $row['searched_at']]);
+            }
+        } else {
+            fputcsv($out, ['ID', 'Visited At', 'IP Address', 'Country', 'City', 'ISP', 'Page URL', 'Referrer', 'Device', 'Browser', 'OS']);
+            $st = $db->prepare("SELECT id, visited_at, ip_address, country, city, isp, page_url, referrer, device_type, browser, os FROM visitor_logs WHERE $where ORDER BY id DESC");
+            $st->execute($params);
+            while ($row = $st->fetch(\PDO::FETCH_ASSOC)) {
+                fputcsv($out, [$row['id'], $row['visited_at'], $row['ip_address'], $row['country'], $row['city'], $row['isp'], $row['page_url'], $row['referrer'], $row['device_type'], $row['browser'], $row['os']]);
+            }
+        }
+        fclose($out);
+        exit;
+    }
+
+    public function visitor_block_ip() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/admin/visitor_security');
+            exit;
+        }
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::ensureTables();
+        $ip = trim($_POST['ip_address'] ?? '');
+        $reason = trim($_POST['reason'] ?? 'Manual block from Visitor Tracking');
+        $redirect = trim($_POST['redirect'] ?? '/admin/visitor_security');
+
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            $myIp = \App\Helpers\VisitorTracker::getClientIp();
+            if ($ip === $myIp) {
+                header('Location: ' . URLROOT . $redirect . (strpos($redirect, '?') !== false ? '&' : '?') . 'msg=self_ip_error');
+                exit;
+            }
+            $db = \Config\Database::pdoConnect();
+            $db->prepare("INSERT INTO blocked_ips (ip_address, reason, blocked_by) VALUES (?, ?, 'Admin') ON DUPLICATE KEY UPDATE reason = VALUES(reason), blocked_at = CURRENT_TIMESTAMP")
+               ->execute([$ip, mb_substr($reason, 0, 250, 'UTF-8')]);
+            \App\Helpers\VisitorTracker::syncBlockedIpsCache();
+        }
+        header('Location: ' . URLROOT . $redirect . (strpos($redirect, '?') !== false ? '&' : '?') . 'msg=ip_blocked');
+        exit;
+    }
+
+    public function visitor_unblock_ip() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/admin/visitor_security');
+            exit;
+        }
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        \App\Helpers\VisitorTracker::ensureTables();
+        $ip = trim($_POST['ip_address'] ?? '');
+        $redirect = trim($_POST['redirect'] ?? '/admin/visitor_security');
+        if ($ip !== '') {
+            $db = \Config\Database::pdoConnect();
+            $db->prepare("DELETE FROM blocked_ips WHERE ip_address = ?")->execute([$ip]);
+            \App\Helpers\VisitorTracker::syncBlockedIpsCache();
+        }
+        header('Location: ' . URLROOT . $redirect . (strpos($redirect, '?') !== false ? '&' : '?') . 'msg=ip_unblocked');
+        exit;
+    }
+
+    public function visitor_security_save() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/VisitorTracker.php';
+            $settings = [
+                'rate_limit_enabled' => !empty($_POST['rate_limit_enabled']),
+                'rate_limit_max' => max(10, intval($_POST['rate_limit_max'] ?? 120)),
+                'block_scrapers' => !empty($_POST['block_scrapers']),
+                'auto_block_on_rate_limit' => !empty($_POST['auto_block_on_rate_limit']),
+            ];
+            \App\Helpers\VisitorTracker::saveSecuritySettings($settings);
+        }
+        header('Location: ' . URLROOT . '/admin/visitor_security?msg=sec_saved');
+        exit;
+    }
+
+    public function visitor_security_clear_log() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/VisitorTracker.php';
+            $file = \App\Helpers\VisitorTracker::getSecurityCacheDir() . '/security_block_log.json';
+            @file_put_contents($file, '[]');
+        }
+        header('Location: ' . URLROOT . '/admin/visitor_security?msg=sec_cleared');
+        exit;
+    }
+
     public function clear_visitor_logs() {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             header('Location: ' . URLROOT . '/admin/visitor_overview');
@@ -439,7 +649,116 @@ class Admin extends Controller {
             'searches'  => 'visitor_searches',
             'locations' => 'visitor_locations',
             'visits'    => 'visitor_visits',
+            'reports'   => 'visitor_reports',
+            'security'  => 'visitor_security',
         ];
+
+        $blockedIpsList = [];
+        $blockedIpsMap = [];
+        try {
+            $blockedIpsList = $db->query("SELECT * FROM blocked_ips ORDER BY id DESC")->fetchAll(\PDO::FETCH_ASSOC);
+            foreach ($blockedIpsList as $bi) {
+                $blockedIpsMap[$bi['ip_address']] = true;
+            }
+        } catch (\Throwable $e) {}
+
+        $reportData = [];
+        if ($tab === 'reports') {
+            $reportType = $_GET['report_type'] ?? 'all_visits';
+            $col = ($reportType === 'searches') ? 'searched_at' : 'visited_at';
+            $df = $this->buildVisitorDateFilter($col);
+            $where = $df['where'];
+            $params = $df['params'];
+
+            $page = max(1, intval($_GET['page'] ?? 1));
+            $perPage = 100;
+            $offset = ($page - 1) * $perPage;
+            $totalRows = 0;
+            $rows = [];
+
+            if ($reportType === 'monthly') {
+                $st = $db->prepare("
+                    SELECT DATE_FORMAT(visited_at, '%Y-%m') as period_key,
+                           COUNT(*) as total_visits,
+                           COUNT(DISTINCT ip_address) as unique_ips,
+                           COUNT(DISTINCT NULLIF(NULLIF(country, ''), 'Unknown')) as unique_countries
+                    FROM visitor_logs
+                    WHERE $where
+                    GROUP BY period_key
+                    ORDER BY period_key DESC
+                ");
+                $st->execute($params);
+                $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+                $totalRows = count($rows);
+            } elseif ($reportType === 'yearly') {
+                $st = $db->prepare("
+                    SELECT YEAR(visited_at) as period_key,
+                           COUNT(*) as total_visits,
+                           COUNT(DISTINCT ip_address) as unique_ips,
+                           COUNT(DISTINCT NULLIF(NULLIF(country, ''), 'Unknown')) as unique_countries
+                    FROM visitor_logs
+                    WHERE $where
+                    GROUP BY period_key
+                    ORDER BY period_key DESC
+                ");
+                $st->execute($params);
+                $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+                $totalRows = count($rows);
+            } elseif ($reportType === 'ip_summary') {
+                $cntSt = $db->prepare("SELECT COUNT(DISTINCT ip_address) FROM visitor_logs WHERE $where");
+                $cntSt->execute($params);
+                $totalRows = (int)$cntSt->fetchColumn();
+
+                $st = $db->prepare("
+                    SELECT ip_address, MAX(country) as country, MAX(city) as city, MAX(isp) as isp,
+                           COUNT(*) as visit_count, MAX(device_type) as device_type, MAX(browser) as browser,
+                           MAX(page_url) as last_page, MAX(visited_at) as last_seen
+                    FROM visitor_logs
+                    WHERE $where
+                    GROUP BY ip_address
+                    ORDER BY visit_count DESC, last_seen DESC
+                    LIMIT $perPage OFFSET $offset
+                ");
+                $st->execute($params);
+                $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+            } elseif ($reportType === 'searches') {
+                $cntSt = $db->prepare("SELECT COUNT(*) FROM visitor_search_events WHERE $where");
+                $cntSt->execute($params);
+                $totalRows = (int)$cntSt->fetchColumn();
+
+                $st = $db->prepare("SELECT * FROM visitor_search_events WHERE $where ORDER BY id DESC LIMIT $perPage OFFSET $offset");
+                $st->execute($params);
+                $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+            } else {
+                $cntSt = $db->prepare("SELECT COUNT(*) FROM visitor_logs WHERE $where");
+                $cntSt->execute($params);
+                $totalRows = (int)$cntSt->fetchColumn();
+
+                $st = $db->prepare("SELECT * FROM visitor_logs WHERE $where ORDER BY id DESC LIMIT $perPage OFFSET $offset");
+                $st->execute($params);
+                $rows = $st->fetchAll(\PDO::FETCH_ASSOC);
+            }
+
+            $reportData = [
+                'report_type' => $reportType,
+                'filter' => $df,
+                'rows' => $rows,
+                'total_rows' => $totalRows,
+                'page' => $page,
+                'per_page' => $perPage,
+                'total_pages' => max(1, (int)ceil($totalRows / $perPage)),
+            ];
+        }
+
+        $securityData = [];
+        if ($tab === 'security') {
+            $securityData = [
+                'blocked_ips' => $blockedIpsList,
+                'settings' => \App\Helpers\VisitorTracker::getSecuritySettings(),
+                'events' => \App\Helpers\VisitorTracker::getSecurityEvents(),
+                'my_ip' => \App\Helpers\VisitorTracker::getClientIp(),
+            ];
+        }
 
         $this->view('admin/visitor_tracking', [
             'current_page' => $pageMap[$tab] ?? 'visitor_overview',
@@ -456,6 +775,9 @@ class Admin extends Controller {
             'recent_visits' => $recentVisits,
             'search_filter' => $searchFilter,
             'zero_only' => $zeroOnly,
+            'blocked_ips_map' => $blockedIpsMap,
+            'report_data' => $reportData,
+            'security_data' => $securityData,
             'settings' => $this->siteSettings
         ]);
     }

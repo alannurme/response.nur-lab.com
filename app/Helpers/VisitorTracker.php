@@ -60,6 +60,16 @@ class VisitorTracker {
                     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             ");
+            $db->exec("
+                CREATE TABLE IF NOT EXISTS `blocked_ips` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `ip_address` VARCHAR(64) NOT NULL UNIQUE,
+                    `reason` VARCHAR(255) NULL DEFAULT '',
+                    `blocked_by` VARCHAR(100) NULL DEFAULT 'Admin',
+                    `blocked_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    INDEX `idx_ip_block` (`ip_address`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
             self::$tablesEnsured = true;
         } catch (\Throwable $e) {
             // Silently ignore so frontend never breaks
@@ -272,5 +282,142 @@ class VisitorTracker {
                 }
             }
         } catch (\Throwable $e) {}
+    }
+
+    public static function getSecurityCacheDir() {
+        $dir = dirname(__DIR__, 2) . '/writable/cache';
+        if (!is_dir($dir)) @mkdir($dir, 0775, true);
+        return $dir;
+    }
+
+    public static function syncBlockedIpsCache() {
+        try {
+            self::ensureTables();
+            $db = \Config\Database::pdoConnect();
+            $rows = $db->query("SELECT ip_address, reason, blocked_at FROM blocked_ips ORDER BY id DESC")->fetchAll(\PDO::FETCH_ASSOC);
+            $map = [];
+            foreach ($rows as $r) {
+                $map[$r['ip_address']] = [
+                    'reason' => $r['reason'] ?? '',
+                    'blocked_at' => $r['blocked_at'] ?? ''
+                ];
+            }
+            @file_put_contents(self::getSecurityCacheDir() . '/blocked_ips.json', json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        } catch (\Throwable $e) {}
+    }
+
+    public static function getSecuritySettings() {
+        $defaults = [
+            'rate_limit_enabled' => false,
+            'rate_limit_max' => 120,
+            'block_scrapers' => false,
+            'blocked_countries' => '',
+            'auto_block_on_rate_limit' => false,
+        ];
+        $file = self::getSecurityCacheDir() . '/visitor_security.json';
+        if (is_file($file)) {
+            $data = json_decode(@file_get_contents($file), true);
+            if (is_array($data)) return array_merge($defaults, $data);
+        }
+        return $defaults;
+    }
+
+    public static function saveSecuritySettings(array $settings) {
+        $file = self::getSecurityCacheDir() . '/visitor_security.json';
+        @file_put_contents($file, json_encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    public static function logSecurityEvent($ip, $reason, $uri = '') {
+        try {
+            $file = self::getSecurityCacheDir() . '/security_block_log.json';
+            $logs = is_file($file) ? (json_decode(@file_get_contents($file), true) ?: []) : [];
+            array_unshift($logs, [
+                'ip' => $ip,
+                'reason' => $reason,
+                'uri' => mb_substr((string)$uri, 0, 200, 'UTF-8'),
+                'ua' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160, 'UTF-8'),
+                'time' => date('Y-m-d H:i:s'),
+            ]);
+            if (count($logs) > 200) $logs = array_slice($logs, 0, 200);
+            @file_put_contents($file, json_encode($logs, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        } catch (\Throwable $e) {}
+    }
+
+    public static function getSecurityEvents() {
+        $file = self::getSecurityCacheDir() . '/security_block_log.json';
+        if (is_file($file)) {
+            $logs = json_decode(@file_get_contents($file), true);
+            if (is_array($logs)) return $logs;
+        }
+        return [];
+    }
+
+    public static function enforceFrontSecurity() {
+        $uri = $_SERVER['REQUEST_URI'] ?? '/';
+        if (strpos($uri, '/admin') !== false) {
+            return;
+        }
+        $ip = self::getClientIp();
+        $cacheDir = self::getSecurityCacheDir();
+
+        // 1. Check blocked IPs cache
+        $blockedFile = $cacheDir . '/blocked_ips.json';
+        if (is_file($blockedFile)) {
+            $blocked = json_decode(@file_get_contents($blockedFile), true);
+            if (is_array($blocked) && isset($blocked[$ip])) {
+                self::logSecurityEvent($ip, 'Blocked IP: ' . ($blocked[$ip]['reason'] ?: 'Manual Block'), $uri);
+                self::sendForbiddenResponse('আপনার IP ঠিকানা (' . htmlspecialchars($ip) . ') নিরাপত্তাজনিত কারণে ব্লক করা হয়েছে।');
+            }
+        }
+
+        // 2. Check security rules
+        $sec = self::getSecuritySettings();
+        $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+
+        if (!empty($sec['block_scrapers']) && $ua !== '') {
+            if (preg_match('/(python-requests|scrapy|curl\/|wget\/|nikto|sqlmap|masscan|nmap|acunetix|dirbuster|gobuster|bytespider|ahrefsbot|semrushbot)/i', $ua)) {
+                self::logSecurityEvent($ip, 'Blocked Scraper / Suspicious Bot', $uri);
+                self::sendForbiddenResponse('Access denied: Automated scraper traffic is blocked.');
+            }
+        }
+
+        // 3. Rate limiting per IP (per minute)
+        if (!empty($sec['rate_limit_enabled'])) {
+            $maxReq = max(10, intval($sec['rate_limit_max'] ?? 120));
+            $rlDir = $cacheDir . '/ratelimit';
+            if (!is_dir($rlDir)) @mkdir($rlDir, 0775, true);
+            $rlFile = $rlDir . '/' . md5($ip) . '.json';
+            $now = time();
+            $bucket = ['window' => $now, 'count' => 0];
+            if (is_file($rlFile)) {
+                $old = json_decode(@file_get_contents($rlFile), true);
+                if (is_array($old) && ($now - ($old['window'] ?? 0)) < 60) {
+                    $bucket = $old;
+                }
+            }
+            $bucket['count']++;
+            @file_put_contents($rlFile, json_encode($bucket));
+            if ($bucket['count'] > $maxReq) {
+                self::logSecurityEvent($ip, "Rate Limit Exceeded ({$bucket['count']}/min)", $uri);
+                if (!empty($sec['auto_block_on_rate_limit'])) {
+                    try {
+                        self::ensureTables();
+                        $db = \Config\Database::pdoConnect();
+                        $db->prepare("INSERT IGNORE INTO blocked_ips (ip_address, reason, blocked_by) VALUES (?, ?, 'Auto-RateLimit')")
+                           ->execute([$ip, "Auto-blocked: exceeded {$maxReq} req/min"]);
+                        self::syncBlockedIpsCache();
+                    } catch (\Throwable $e) {}
+                }
+                header('HTTP/1.1 429 Too Many Requests');
+                echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>429 Too Many Requests</title></head><body style="font-family:sans-serif;text-align:center;padding:60px;"><h2>429 - Too Many Requests</h2><p>অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।</p></body></html>';
+                exit;
+            }
+        }
+    }
+
+    private static function sendForbiddenResponse($msg) {
+        header('HTTP/1.1 403 Forbidden');
+        echo '<!DOCTYPE html><html><head><meta charset="utf-8"><title>403 Access Denied</title></head><body style="font-family:sans-serif;text-align:center;padding:60px;background:#f8fafc;color:#0f172a;"><div style="max-width:480px;margin:0 auto;background:#fff;padding:30px;border-radius:14px;border:1px solid #e2e8f0;"><h2>403 - Access Denied</h2><p style="color:#475569;">' . $msg . '</p></div></body></html>';
+        exit;
     }
 }
