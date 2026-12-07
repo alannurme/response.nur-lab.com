@@ -7999,39 +7999,47 @@ class Admin extends Controller {
                     if (empty($existingCustom)) {
                         \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $parsed['ayahs']);
                     }
-                    // Auto-fetch Tafsir by chapter if missing in custom DB
-                    $hasAnyTafsir = false;
-                    foreach ($overrides as $ovRow) {
-                        if (!empty($ovRow['tafsir'])) { $hasAnyTafsir = true; break; }
+                    // Auto-fetch all 4 Bengali Tafsirs by chapter if missing in custom DB
+                    $tafsirCols = ['165' => 'tafsir', '166' => 'tafsir_166', '164' => 'tafsir_164', '381' => 'tafsir_381'];
+                    $missingTafsirs = [];
+                    foreach ($tafsirCols as $tid => $colName) {
+                        $foundCol = false;
+                        foreach ($overrides as $ovRow) {
+                            if (!empty($ovRow[$colName])) { $foundCol = true; break; }
+                        }
+                        if (!$foundCol) $missingTafsirs[$tid] = $colName;
                     }
-                    if (!$hasAnyTafsir && function_exists('curl_init')) {
-                        $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
-                        curl_setopt_array($chT, [
-                            CURLOPT_RETURNTRANSFER => true,
-                            CURLOPT_TIMEOUT => 12,
-                            CURLOPT_FOLLOWLOCATION => true,
-                            CURLOPT_SSL_VERIFYPEER => false,
-                            CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
-                        ]);
-                        $tResp = curl_exec($chT);
-                        curl_close($chT);
-                        $tJson = $tResp ? json_decode($tResp, true) : null;
-                        if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
-                            $tAyahs = [];
-                            foreach ($tJson['tafsirs'] as $tf) {
-                                if (!empty($tf['verse_key']) && !empty($tf['text'])) {
-                                    $parts = explode(':', $tf['verse_key']);
-                                    if (isset($parts[1])) {
-                                        $an = (int)$parts[1];
-                                        $tAyahs[] = ['num' => $an, 'tafsir' => $tf['text']];
-                                        if (!isset($overrides[$an])) $overrides[$an] = [];
-                                        $overrides[$an]['tafsir'] = $tf['text'];
+                    if (!empty($missingTafsirs) && function_exists('curl_init')) {
+                        $tAyahMap = [];
+                        foreach ($missingTafsirs as $tid => $colName) {
+                            $chT = curl_init("https://api.quran.com/api/v4/tafsirs/{$tid}/by_chapter/{$surahNum}?per_page=300");
+                            curl_setopt_array($chT, [
+                                CURLOPT_RETURNTRANSFER => true,
+                                CURLOPT_TIMEOUT => 10,
+                                CURLOPT_FOLLOWLOCATION => true,
+                                CURLOPT_SSL_VERIFYPEER => false,
+                                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                            ]);
+                            $tResp = curl_exec($chT);
+                            curl_close($chT);
+                            $tJson = $tResp ? json_decode($tResp, true) : null;
+                            if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
+                                foreach ($tJson['tafsirs'] as $tf) {
+                                    if (!empty($tf['verse_key']) && !empty($tf['text'])) {
+                                        $parts = explode(':', $tf['verse_key']);
+                                        if (isset($parts[1])) {
+                                            $an = (int)$parts[1];
+                                            if (!isset($tAyahMap[$an])) $tAyahMap[$an] = ['num' => $an];
+                                            $tAyahMap[$an][$colName] = $tf['text'];
+                                            if (!isset($overrides[$an])) $overrides[$an] = [];
+                                            $overrides[$an][$colName] = $tf['text'];
+                                        }
                                     }
                                 }
                             }
-                            if (!empty($tAyahs)) {
-                                \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $tAyahs);
-                            }
+                        }
+                        if (!empty($tAyahMap)) {
+                            \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, array_values($tAyahMap));
                         }
                     }
                     $sInfo = $surahList[$surahNum - 1] ?? null;
@@ -8047,6 +8055,9 @@ class Admin extends Controller {
                             'bangla' => !empty($ov['bangla']) ? $ov['bangla'] : ($a['bangla'] ?? ''),
                             'transliteration' => !empty($ov['transliteration']) ? $ov['transliteration'] : ($a['transliteration'] ?? ''),
                             'tafsir' => $ov['tafsir'] ?? '',
+                            'tafsir_166' => $ov['tafsir_166'] ?? '',
+                            'tafsir_164' => $ov['tafsir_164'] ?? '',
+                            'tafsir_381' => $ov['tafsir_381'] ?? '',
                             'audio_url' => !empty($ov['audio_url']) ? $ov['audio_url'] : ($a['audio_url'] ?? $a['audio'] ?? "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3"),
                             'is_edited' => !empty($ov['_edited']),
                         ];
@@ -8082,7 +8093,10 @@ class Admin extends Controller {
                 trim($_POST['bangla'] ?? ''),
                 trim($_POST['transliteration'] ?? ''),
                 trim($_POST['tafsir'] ?? ''),
-                trim($_POST['audio_url'] ?? '')
+                trim($_POST['audio_url'] ?? ''),
+                trim($_POST['tafsir_166'] ?? ''),
+                trim($_POST['tafsir_164'] ?? ''),
+                trim($_POST['tafsir_381'] ?? '')
             );
             header('Location: ' . URLROOT . '/admin/quran_manage?surah=' . $surahNum . '&msg=saved#ayah-' . $ayahNum);
             exit;
@@ -8306,34 +8320,37 @@ class Admin extends Controller {
                 }
             }
         }
-        // Also fetch Bangla Tafsir for the whole surah from Quran.com API
+        // Also fetch all 4 Bangla Tafsirs for the whole surah from Quran.com API
         if (!empty($ayahs) && function_exists('curl_init')) {
-            $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
-            curl_setopt_array($chT, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 12,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
-            ]);
-            $tResp = curl_exec($chT);
-            curl_close($chT);
-            $tJson = $tResp ? json_decode($tResp, true) : null;
-            if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
-                $tMap = [];
-                foreach ($tJson['tafsirs'] as $tf) {
-                    if (!empty($tf['verse_key']) && !empty($tf['text'])) {
-                        $parts = explode(':', $tf['verse_key']);
-                        if (isset($parts[1])) $tMap[(int)$parts[1]] = $tf['text'];
+            $tafsirCols = ['165' => 'tafsir', '166' => 'tafsir_166', '164' => 'tafsir_164', '381' => 'tafsir_381'];
+            foreach ($tafsirCols as $tid => $colName) {
+                $chT = curl_init("https://api.quran.com/api/v4/tafsirs/{$tid}/by_chapter/{$surahNum}?per_page=300");
+                curl_setopt_array($chT, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 12,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_SSL_VERIFYPEER => false,
+                    CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                ]);
+                $tResp = curl_exec($chT);
+                curl_close($chT);
+                $tJson = $tResp ? json_decode($tResp, true) : null;
+                if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
+                    $tMap = [];
+                    foreach ($tJson['tafsirs'] as $tf) {
+                        if (!empty($tf['verse_key']) && !empty($tf['text'])) {
+                            $parts = explode(':', $tf['verse_key']);
+                            if (isset($parts[1])) $tMap[(int)$parts[1]] = $tf['text'];
+                        }
                     }
-                }
-                foreach ($ayahs as &$ay) {
-                    $n = (int)($ay['num'] ?? 0);
-                    if (empty($ay['tafsir']) && isset($tMap[$n])) {
-                        $ay['tafsir'] = $tMap[$n];
+                    foreach ($ayahs as &$ay) {
+                        $n = (int)($ay['num'] ?? 0);
+                        if (empty($ay[$colName]) && isset($tMap[$n])) {
+                            $ay[$colName] = $tMap[$n];
+                        }
                     }
+                    unset($ay);
                 }
-                unset($ay);
             }
         }
         $saved = \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $ayahs);

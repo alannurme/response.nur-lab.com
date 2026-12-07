@@ -25,6 +25,9 @@
             <div class="hadith-search-box-row" style="display: flex; align-items: center; gap: 12px;">
                 <input type="number" id="pageHadithNumberInput" placeholder="হাদিস নম্বর" min="1" style="width: 110px; padding: 8px 12px; background: rgba(6, 78, 59, 0.8); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 10px; color: #fff; font-size: 0.88rem; text-align: center; outline: none; font-family: 'Hind Siliguri', sans-serif;">
                 <button onclick="fetchPageHadithByNumber()" style="background: #10b981; border: none; color: #fff; padding: 8px 18px; border-radius: 10px; font-size: 0.88rem; font-weight: 700; cursor: pointer;">খুঁজুন</button>
+                <a href="<?= URLROOT ?>/api-docs" target="_blank" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন">
+                    <i class="fas fa-code"></i> পাবলিক API
+                </a>
             </div>
         </div>
     </div>

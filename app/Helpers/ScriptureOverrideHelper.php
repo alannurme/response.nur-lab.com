@@ -134,6 +134,9 @@ class ScriptureOverrideHelper {
                         `bangla` LONGTEXT NULL,
                         `transliteration` LONGTEXT NULL,
                         `tafsir` LONGTEXT NULL,
+                        `tafsir_166` LONGTEXT NULL,
+                        `tafsir_164` LONGTEXT NULL,
+                        `tafsir_381` LONGTEXT NULL,
                         `audio_url` VARCHAR(500) NULL DEFAULT '',
                         `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                         UNIQUE KEY `uniq_surah_ayah` (`surah_num`, `ayah_num`)
@@ -174,6 +177,9 @@ class ScriptureOverrideHelper {
                     `bangla` LONGTEXT NULL,
                     `transliteration` LONGTEXT NULL,
                     `tafsir` LONGTEXT NULL,
+                    `tafsir_166` LONGTEXT NULL,
+                    `tafsir_164` LONGTEXT NULL,
+                    `tafsir_381` LONGTEXT NULL,
                     `audio_url` VARCHAR(500) NULL DEFAULT '',
                     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     UNIQUE KEY `uniq_surah_ayah` (`surah_num`, `ayah_num`)
@@ -195,6 +201,9 @@ class ScriptureOverrideHelper {
             ");
             try { $db->query("SELECT audio_url FROM quran_overrides LIMIT 1"); } catch (\Throwable $e) {
                 try { $db->exec("ALTER TABLE quran_overrides ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
+            }
+            try { $db->query("SELECT tafsir_166 FROM quran_overrides LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE quran_overrides ADD COLUMN tafsir_166 LONGTEXT NULL AFTER tafsir, ADD COLUMN tafsir_164 LONGTEXT NULL AFTER tafsir_166, ADD COLUMN tafsir_381 LONGTEXT NULL AFTER tafsir_164"); } catch (\Throwable $ignore) {}
             }
             try { $db->query("SELECT audio_url FROM hadith_overrides LIMIT 1"); } catch (\Throwable $e) {
                 try { $db->exec("ALTER TABLE hadith_overrides ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER grade_note"); } catch (\Throwable $ignore) {}
@@ -228,7 +237,7 @@ class ScriptureOverrideHelper {
             foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
                 $aNum = (int)$r['ayah_num'];
                 if (isset($map[$aNum])) {
-                    foreach (['arabic', 'bangla', 'transliteration', 'tafsir', 'audio_url'] as $col) {
+                    foreach (['arabic', 'bangla', 'transliteration', 'tafsir', 'tafsir_166', 'tafsir_164', 'tafsir_381', 'audio_url'] as $col) {
                         if (!empty($r[$col])) $map[$aNum][$col] = $r[$col];
                     }
                     $map[$aNum]['_edited'] = true;
@@ -246,17 +255,20 @@ class ScriptureOverrideHelper {
         return $all[(int)$ayahNum] ?? null;
     }
 
-    public static function saveAyahOverride($surahNum, $ayahNum, $arabic, $bangla, $translit, $tafsir, $audioUrl = '') {
+    public static function saveAyahOverride($surahNum, $ayahNum, $arabic, $bangla, $translit, $tafsir, $audioUrl = '', $tafsir166 = '', $tafsir164 = '', $tafsir381 = '') {
         self::ensureTables();
         $db = \Config\Database::pdoConnect();
         $st = $db->prepare("
-            INSERT INTO `quran_overrides` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO `quran_overrides` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `tafsir_166`, `tafsir_164`, `tafsir_381`, `audio_url`)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 `arabic` = VALUES(`arabic`),
                 `bangla` = VALUES(`bangla`),
                 `transliteration` = VALUES(`transliteration`),
                 `tafsir` = VALUES(`tafsir`),
+                `tafsir_166` = VALUES(`tafsir_166`),
+                `tafsir_164` = VALUES(`tafsir_164`),
+                `tafsir_381` = VALUES(`tafsir_381`),
                 `audio_url` = VALUES(`audio_url`)
         ");
         $st->execute([
@@ -266,6 +278,9 @@ class ScriptureOverrideHelper {
             $bangla !== '' ? $bangla : null,
             $translit !== '' ? $translit : null,
             $tafsir !== '' ? $tafsir : null,
+            $tafsir166 !== '' ? $tafsir166 : null,
+            $tafsir164 !== '' ? $tafsir164 : null,
+            $tafsir381 !== '' ? $tafsir381 : null,
             trim((string)$audioUrl),
         ]);
 
@@ -277,14 +292,20 @@ class ScriptureOverrideHelper {
                 try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
                     try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
                 }
+                try { $custom->query("SELECT tafsir_166 FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                    try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN tafsir_166 LONGTEXT NULL AFTER tafsir, ADD COLUMN tafsir_164 LONGTEXT NULL AFTER tafsir_166, ADD COLUMN tafsir_381 LONGTEXT NULL AFTER tafsir_164"); } catch (\Throwable $ignore) {}
+                }
                 $cst = $custom->prepare("
-                    INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                    INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `tafsir_166`, `tafsir_164`, `tafsir_381`, `audio_url`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
                         `arabic` = VALUES(`arabic`),
                         `bangla` = VALUES(`bangla`),
                         `transliteration` = VALUES(`transliteration`),
                         `tafsir` = VALUES(`tafsir`),
+                        `tafsir_166` = VALUES(`tafsir_166`),
+                        `tafsir_164` = VALUES(`tafsir_164`),
+                        `tafsir_381` = VALUES(`tafsir_381`),
                         `audio_url` = VALUES(`audio_url`)
                 ");
                 $cst->execute([
@@ -294,6 +315,9 @@ class ScriptureOverrideHelper {
                     $bangla !== '' ? $bangla : null,
                     $translit !== '' ? $translit : null,
                     $tafsir !== '' ? $tafsir : null,
+                    $tafsir166 !== '' ? $tafsir166 : null,
+                    $tafsir164 !== '' ? $tafsir164 : null,
+                    $tafsir381 !== '' ? $tafsir381 : null,
                     trim((string)$audioUrl),
                 ]);
             }
@@ -464,15 +488,21 @@ class ScriptureOverrideHelper {
             try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
                 try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
             }
+            try { $custom->query("SELECT tafsir_166 FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN tafsir_166 LONGTEXT NULL AFTER tafsir, ADD COLUMN tafsir_164 LONGTEXT NULL AFTER tafsir_166, ADD COLUMN tafsir_381 LONGTEXT NULL AFTER tafsir_164"); } catch (\Throwable $ignore) {}
+            }
             $custom->beginTransaction();
             $st = $custom->prepare("
-                INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `tafsir_166`, `tafsir_164`, `tafsir_381`, `audio_url`)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON DUPLICATE KEY UPDATE
                     `arabic` = COALESCE(NULLIF(`arabic`, ''), VALUES(`arabic`)),
                     `bangla` = COALESCE(NULLIF(`bangla`, ''), VALUES(`bangla`)),
                     `transliteration` = COALESCE(NULLIF(`transliteration`, ''), VALUES(`transliteration`)),
                     `tafsir` = COALESCE(NULLIF(`tafsir`, ''), VALUES(`tafsir`)),
+                    `tafsir_166` = COALESCE(NULLIF(`tafsir_166`, ''), VALUES(`tafsir_166`)),
+                    `tafsir_164` = COALESCE(NULLIF(`tafsir_164`, ''), VALUES(`tafsir_164`)),
+                    `tafsir_381` = COALESCE(NULLIF(`tafsir_381`, ''), VALUES(`tafsir_381`)),
                     `audio_url` = COALESCE(NULLIF(`audio_url`, ''), VALUES(`audio_url`))
             ");
             $count = 0;
@@ -489,6 +519,9 @@ class ScriptureOverrideHelper {
                     $a['bangla'] ?? null,
                     $a['transliteration'] ?? null,
                     $a['tafsir'] ?? null,
+                    $a['tafsir_166'] ?? null,
+                    $a['tafsir_164'] ?? null,
+                    $a['tafsir_381'] ?? null,
                     $audioUrl,
                 ]);
                 $count++;

@@ -230,11 +230,21 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
                     <?php if (!empty($a['audio_url'])): ?>
                         <audio controls preload="none" src="<?= htmlspecialchars($a['audio_url']) ?>" style="height:34px; max-width:320px;"></audio>
                     <?php endif; ?>
-                    <?php if (!empty($a['tafsir'])): ?>
-                        <details style="flex:1; min-width:240px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:8px 14px;">
-                            <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#047857;"><i class="fas fa-book-open"></i> বাংলা তাফসীর পড়ুন</summary>
-                            <div style="margin-top:8px; font-size:13.5px; color:#334155; line-height:1.75; max-height:260px; overflow-y:auto;">
-                                <?= $a['tafsir'] ?>
+                    <?php if (!empty($a['tafsir']) || !empty($a['tafsir_166']) || !empty($a['tafsir_164']) || !empty($a['tafsir_381'])): ?>
+                        <details style="flex:1; min-width:260px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:8px 14px;">
+                            <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#047857;"><i class="fas fa-book-open"></i> সকল বাংলা তাফসীর পড়ুন (<?= count(array_filter([$a['tafsir'] ?? '', $a['tafsir_166'] ?? '', $a['tafsir_164'] ?? '', $a['tafsir_381'] ?? ''])) ?>টি)</summary>
+                            <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px; max-height:340px; overflow-y:auto;">
+                                <?php foreach ([
+                                    ['key' => 'tafsir', 'title' => '১. তাফসীর আহসানুল বায়ান'],
+                                    ['key' => 'tafsir_166', 'title' => '২. তাফসীর আবু বকর জাকারিয়া'],
+                                    ['key' => 'tafsir_164', 'title' => '৩. তাফসীর ইবনে কাছীর'],
+                                    ['key' => 'tafsir_381', 'title' => '৪. তাফসীর ফাতহুল মাজীদ'],
+                                ] as $tfMeta): if (!empty($a[$tfMeta['key']])): ?>
+                                    <div style="background:#fff; border:1px solid #d1fae5; border-radius:8px; padding:10px 12px;">
+                                        <div style="font-weight:800; font-size:12.5px; color:#059669; margin-bottom:4px;"><?= $tfMeta['title'] ?></div>
+                                        <div style="font-size:13.5px; color:#334155; line-height:1.75;"><?= $a[$tfMeta['key']] ?></div>
+                                    </div>
+                                <?php endif; endforeach; ?>
                             </div>
                         </details>
                     <?php else: ?>
@@ -270,8 +280,20 @@ $perSurahStats = $dbStats['per_surah'] ?? [];
                 <textarea name="transliteration" id="editAyahTranslit" rows="2" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
             </div>
             <div>
-                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">তাফসীর (Tafsir)</label>
-                <textarea name="tafsir" id="editAyahTafsir" rows="4" placeholder="অটো-সিঙ্ক করা বা কাস্টম তাফসীর..." style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">১. তাফসীর আহসানুল বায়ান</label>
+                <textarea name="tafsir" id="editAyahTafsir" rows="3" placeholder="অটো-সিঙ্ক করা বা কাস্টম তাফসীর..." style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">২. তাফসীর আবু বকর জাকারিয়া</label>
+                <textarea name="tafsir_166" id="editAyahTafsir166" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">৩. তাফসীর ইবনে কাছীর</label>
+                <textarea name="tafsir_164" id="editAyahTafsir164" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">৪. তাফসীর ফাতহুল মাজীদ</label>
+                <textarea name="tafsir_381" id="editAyahTafsir381" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
             </div>
             <div>
                 <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">অডিও লিংক (অটোমেটিক সংরক্ষিত MP3 URL)</label>
@@ -307,6 +329,9 @@ function openAyahEditModal(btn) {
     document.getElementById('editAyahBangla').value = a.bangla || '';
     document.getElementById('editAyahTranslit').value = a.transliteration || '';
     document.getElementById('editAyahTafsir').value = a.tafsir || '';
+    document.getElementById('editAyahTafsir166').value = a.tafsir_166 || '';
+    document.getElementById('editAyahTafsir164').value = a.tafsir_164 || '';
+    document.getElementById('editAyahTafsir381').value = a.tafsir_381 || '';
     document.getElementById('editAyahAudio').value = a.audio_url || '';
     document.getElementById('ayahEditModal').style.display = 'flex';
 }

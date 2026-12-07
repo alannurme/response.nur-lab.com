@@ -42,6 +42,10 @@
                     <input type="text" id="pageAyahSearchInput" oninput="filterPageAyahs()" placeholder="আয়াত খুঁজুন (নম্বর/শব্দ)..." style="width: 100%; padding: 8px 12px 8px 34px; background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; color: #ffffff; outline: none; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; box-sizing: border-box;" title="আয়াত নম্বর (যেমন: ২৫৫) বা আরবি/বাংলা/ইংরেজি শব্দ দিয়ে খুঁজুন">
                 </div>
 
+                <a href="<?= URLROOT ?>/api-docs" target="_blank" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন">
+                    <i class="fas fa-code"></i> পাবলিক API
+                </a>
+
                 <div style="display: flex; align-items: center; gap: 8px;">
                     <span style="font-size: 0.88rem; color: #d1fae5; font-weight: 700;">ক্বারী:</span>
                     <select id="pageQuranReciterSelect" onchange="onPageReciterChange()" style="background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; font-weight: 700; padding: 8px 14px; border-radius: 10px; outline: none; cursor: pointer;">
