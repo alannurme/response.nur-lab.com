@@ -3130,7 +3130,7 @@ if (!$is_islamic_dedicated_page):
                 <li>
                     <a href="<?= URLROOT ?>/references" class="nav-regular-link">
                         <i class="fas fa-book-quran"></i>
-                        <span>আয়াত ও হাদিস ইনডেক্স</span>
+                        <span>ইনডেক্স</span>
                     </a>
                 </li>
                 <li class="nav-search-item" style="margin-left: auto; display: flex; align-items: center; list-style: none; padding-left: 15px; position: relative;">
