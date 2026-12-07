@@ -27,7 +27,7 @@ $favicon_url = !empty($data['settings']['site_favicon']) ? resolve_setting_image
             <button type="button" class="tab-btn" data-tab="contact"><i class="fas fa-envelope"></i> Contact</button>
             <button type="button" class="tab-btn" data-tab="seo"><i class="fas fa-search"></i> SEO Settings</button>
             <button type="button" class="tab-btn" data-tab="email_server"><i class="fas fa-server"></i> Email Server</button>
-            <button type="button" class="tab-btn" data-tab="adsense"><i class="fab fa-google"></i> Google AdSense</button>
+            <button type="button" class="tab-btn" data-tab="muslim_ads"><i class="fas fa-mosque"></i> Muslim Ad Network</button>
             <button type="button" class="tab-btn" data-tab="system_info"><i class="fas fa-microchip"></i> System Info</button>
         </div>
 
@@ -521,44 +521,37 @@ $favicon_url = !empty($data['settings']['site_favicon']) ? resolve_setting_image
             </div>
         </div>
 
-        <!-- Google AdSense Settings -->
-        <div class="tab-content" id="adsense">
+        <!-- Muslim Ad Network Settings -->
+        <div class="tab-content" id="muslim_ads">
             <div class="form-grid">
                 <div class="form-group full-width" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 16px;">
                     <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-size: 1rem; font-weight: 700; color: #166534;">
-                        <input type="checkbox" name="settings[adsense_enabled]" value="1" <?= (!empty($data['settings']['adsense_enabled']) && $data['settings']['adsense_enabled'] === '1') ? 'checked' : '' ?> style="width: 18px; height: 18px; accent-color: #16a34a;">
-                        Enable Google AdSense (গুগল অ্যাডসেন্স চালু করুন)
+                        <input type="checkbox" name="settings[man_enabled]" value="1" <?= (!empty($data['settings']['man_enabled']) && $data['settings']['man_enabled'] === '1') ? 'checked' : '' ?> style="width: 18px; height: 18px; accent-color: #16a34a;">
+                        Enable Muslim Ad Network (মুসলিম অ্যাড নেটওয়ার্ক চালু করুন)
                     </label>
                     <small style="color: #15803d; display: block; margin-top: 6px; font-family: 'Hind Siliguri', sans-serif;">
-                        এটি চালু থাকলে এবং নিচে Publisher ID দেওয়া থাকলে আপনার ওয়েবসাইটের সকল পাবলিক পেজে স্বয়ংক্রিয়ভাবে AdSense ভেরিফিকেশন ও কোড যুক্ত হবে।
+                        এটি চালু থাকলে নিচে দেওয়া Muslim Ad Network-এর স্ক্রিপ্ট ওয়েবসাইটের পাবলিক পেজগুলোতে স্বয়ংক্রিয়ভাবে যুক্ত হবে।
                     </small>
                 </div>
 
-                <div class="form-group">
-                    <label>AdSense Publisher / Client ID</label>
-                    <input type="text" name="settings[adsense_client_id]" value="<?= htmlspecialchars($data['settings']['adsense_client_id'] ?? '') ?>" class="form-control" placeholder="ca-pub-1234567890123456">
-                    <small style="color: #64748b; font-family: 'Hind Siliguri', sans-serif;">আপনার AdSense অ্যাকাউন্ট থেকে প্রাপ্ত <code>ca-pub-...</code> আইডি দিন।</small>
-                </div>
-
-                <div class="form-group" style="display: flex; flex-direction: column; justify-content: center;">
-                    <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; margin-bottom: 6px;">
-                        <input type="checkbox" name="settings[adsense_auto_ads]" value="1" <?= (($data['settings']['adsense_auto_ads'] ?? '1') === '1') ? 'checked' : '' ?> style="width: 17px; height: 17px; accent-color: #2563eb;">
-                        Enable Google Auto Ads Script
-                    </label>
-                    <small style="color: #64748b; font-family: 'Hind Siliguri', sans-serif;">পাবলিক পেজের <code>&lt;head&gt;</code> ট্যাগে AdSense Auto Ads স্ক্রিপ্ট লোড করবে।</small>
+                <div class="form-group full-width" style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 16px; font-family: 'Hind Siliguri', sans-serif;">
+                    <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                        <div>
+                            <h5 style="margin: 0 0 6px 0; color: #92400e; font-weight: 700;"><i class="fas fa-external-link-alt"></i> Muslim Ad Network পোর্টাল</h5>
+                            <p style="margin: 0; color: #78350f; font-size: 0.9rem; line-height: 1.6;">
+                                Muslim Ad Network-এর কোনো পাবলিক OAuth অটো-কানেক্ট API নেই। নিচের বাটনে ক্লিক করে সরাসরি তাদের পাবলিশার পোর্টালে লগইন/সাইনআপ করে অ্যাড স্ক্রিপ্ট/ট্যাগ সংগ্রহ করুন এবং নিচের ঘরে বসিয়ে সেভ করুন।
+                            </p>
+                        </div>
+                        <a href="https://muslimadnetwork.com" target="_blank" rel="noopener noreferrer" style="background: #059669; color: #ffffff; padding: 10px 18px; border-radius: 10px; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;">
+                            <i class="fas fa-plug"></i> Open Muslim Ad Network
+                        </a>
+                    </div>
                 </div>
 
                 <div class="form-group full-width">
-                    <label>ads.txt Content (<a href="<?= URLROOT ?>/ads.txt" target="_blank" style="color: #2563eb; text-decoration: underline;">/ads.txt দেখুন</a>)</label>
-                    <textarea name="settings[adsense_ads_txt]" class="form-control" rows="3" placeholder="google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0"><?= htmlspecialchars($data['settings']['adsense_ads_txt'] ?? '') ?></textarea>
-                    <small style="color: #64748b; font-family: 'Hind Siliguri', sans-serif;">AdSense থেকে পাওয়া <code>ads.txt</code> লাইন এখানে পেস্ট করলে <code><?= URLROOT ?>/ads.txt</code> স্বয়ংক্রিয়ভাবে কাজ করবে।</small>
-                </div>
-
-                <div class="form-group full-width" style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 16px; font-family: 'Hind Siliguri', sans-serif;">
-                    <h5 style="margin: 0 0 8px 0; color: #1e40af; font-weight: 700;"><i class="fas fa-shield-alt"></i> ইসলামিক অ্যাড ফিল্টারিং নির্দেশিকা</h5>
-                    <p style="margin: 0; color: #1e3a8a; font-size: 0.92rem; line-height: 1.7;">
-                        অনাকাঙ্ক্ষিত বিজ্ঞাপন (যেমন: জুয়া, সুদ/ব্যাংকিং লোন, ডেটিং, অ্যালকোহল বা অশালীন বিজ্ঞাপন) বন্ধ রাখতে আপনার <strong>Google AdSense Dashboard &rarr; Brand safety &rarr; Content &rarr; Blocking controls &rarr; Manage Sensitive categories</strong> থেকে অগ্রহণযোগ্য ক্যাটাগরিগুলো ব্লক করে দিন।
-                    </p>
+                    <label>Muslim Ad Network Header Script / Ad Tag (&lt;head&gt;)</label>
+                    <textarea name="settings[man_head_script]" class="form-control" rows="5" placeholder="<!-- Muslim Ad Network থেকে প্রাপ্ত <script> বা অ্যাড কোড এখানে পেস্ট করুন -->"><?= htmlspecialchars($data['settings']['man_head_script'] ?? '') ?></textarea>
+                    <small style="color: #64748b; font-family: 'Hind Siliguri', sans-serif;">পাবলিশার ড্যাশবোর্ড থেকে পাওয়া হেডার স্ক্রিপ্ট/ভেরিফিকেশন ট্যাগ এখানে দিলে সাইটের সকল পাবলিক পেজের <code>&lt;head&gt;</code>-এ যুক্ত হবে।</small>
                 </div>
             </div>
         </div>

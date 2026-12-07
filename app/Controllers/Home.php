@@ -2394,13 +2394,4 @@ class Home extends Controller {
         ];
         $this->view('home/references', $data);
     }
-
-    public function ads_txt() {
-        header('Content-Type: text/plain; charset=utf-8');
-        $adminModel = $this->model('AdminModel');
-        $settings = $adminModel->getSettings();
-        $content = trim((string)($settings['adsense_ads_txt'] ?? ''));
-        echo $content !== '' ? $content . "\n" : '';
-        exit;
-    }
 }

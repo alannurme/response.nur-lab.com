@@ -3463,15 +3463,9 @@ class Admin extends Controller {
                     $settings['google_drives'] = '[]';
                 }
 
-                // Handle Google AdSense settings fallback
-                if (!isset($settings['adsense_enabled'])) {
-                    $settings['adsense_enabled'] = '0';
-                }
-                if (!isset($settings['adsense_auto_ads'])) {
-                    $settings['adsense_auto_ads'] = '0';
-                }
-                if (isset($settings['adsense_client_id'])) {
-                    $settings['adsense_client_id'] = trim((string)$settings['adsense_client_id']);
+                // Handle Muslim Ad Network settings fallback
+                if (!isset($settings['man_enabled'])) {
+                    $settings['man_enabled'] = '0';
                 }
 
                 // Preserve existing SMTP password if left empty
