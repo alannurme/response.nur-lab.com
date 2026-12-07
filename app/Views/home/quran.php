@@ -1280,7 +1280,7 @@ ${enText}`;
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <span style="font-size: 0.85rem; font-weight: 800; color: #10b981; font-family: 'Outfit', sans-serif; background: rgba(16, 185, 129, 0.15); padding: 3px 10px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
-                                ${toBnNum(surahNum)}:${toBnNum(a.numberInSurah)}
+                                ${toBnNum(surahNum)}:${toBnNum(a.numberInSurah)} <span style="font-size:0.75rem; color:#a7f3d0; font-weight:700;">(Intl ${surahNum}:${a.numberInSurah})</span>
                             </span>
                             <div id="ayah-playing-badge-slot-${a.numberInSurah}" class="ayah-playing-badge-container">
                                 ${isPlayingThis ? `

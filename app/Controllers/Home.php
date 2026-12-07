@@ -1644,11 +1644,43 @@ class Home extends Controller {
                         if (!empty($ov['bangla'])) $ay['bangla'] = $ov['bangla'];
                         if (!empty($ov['transliteration'])) $ay['transliteration'] = $ov['transliteration'];
                         if (!empty($ov['tafsir'])) $ay['tafsir'] = $ov['tafsir'];
+                        if (!empty($ov['audio_url'])) $ay['audio'] = $ov['audio_url'];
                     }
                 }
                 unset($ay);
                 return $payload;
             };
+
+            // 1. Serve directly from Custom Local MySQL DB if populated
+            $customRows = \App\Helpers\ScriptureOverrideHelper::getSurahFromCustomDb($surahNum);
+            if (!empty($customRows)) {
+                $sPad = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
+                $ayahs = [];
+                foreach ($customRows as $cr) {
+                    $aNum = (int)$cr['ayah_num'];
+                    $aPad = str_pad($aNum, 3, '0', STR_PAD_LEFT);
+                    $ov = $overrides[$aNum] ?? null;
+                    $ayahs[] = [
+                        'num'             => $aNum,
+                        'intl_ref'        => "{$surahNum}:{$aNum}",
+                        'arabic'          => !empty($ov['arabic']) ? $ov['arabic'] : ($cr['arabic'] ?? ''),
+                        'bangla'          => !empty($ov['bangla']) ? $ov['bangla'] : ($cr['bangla'] ?? ''),
+                        'transliteration' => !empty($ov['transliteration']) ? $ov['transliteration'] : ($cr['transliteration'] ?? ''),
+                        'tafsir'          => !empty($ov['tafsir']) ? $ov['tafsir'] : ($cr['tafsir'] ?? null),
+                        'audio'           => !empty($ov['audio_url']) ? $ov['audio_url'] : (!empty($cr['audio_url']) ? $cr['audio_url'] : "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3"),
+                    ];
+                }
+                echo json_encode([
+                    'success'       => true,
+                    'source'        => 'custom_db',
+                    'surah'         => $surahNum,
+                    'surah_name_bn' => "Surah {$surahNum}",
+                    'surah_name_ar' => '',
+                    'total_ayahs'   => count($ayahs),
+                    'ayahs'         => $ayahs,
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
 
             $cacheDir = APPPATH . 'cache/quran';
             if (!is_dir($cacheDir)) @mkdir($cacheDir, 0775, true);
@@ -1658,6 +1690,11 @@ class Home extends Controller {
                 if ($cached) {
                     $decoded = json_decode($cached, true);
                     if (is_array($decoded)) {
+                        // Ensure custom DB is populated if empty for this surah
+                        $customRows = \App\Helpers\ScriptureOverrideHelper::getSurahFromCustomDb($surahNum);
+                        if (empty($customRows) && !empty($decoded['ayahs'])) {
+                            \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $decoded['ayahs']);
+                        }
                         echo json_encode($applyOverrides($decoded), JSON_UNESCAPED_UNICODE);
                         exit;
                     }
@@ -1719,6 +1756,7 @@ class Home extends Controller {
                         'ayahs'         => $ayahs,
                     ];
                     @file_put_contents($cacheFile, json_encode($payload, JSON_UNESCAPED_UNICODE));
+                    \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $ayahs);
                     echo json_encode($applyOverrides($payload), JSON_UNESCAPED_UNICODE);
                     exit;
                 }
@@ -1843,6 +1881,7 @@ class Home extends Controller {
                 'text'          => $tafsirText
             ];
             \App\Helpers\Cache::set($cacheKey, $tafsirResult, 604800);
+            \App\Helpers\ScriptureOverrideHelper::saveTafsirToCustomDb($surahNum, $ayahNum, $tafsirText);
 
             echo json_encode([
                 'success' => true,
@@ -1954,6 +1993,12 @@ class Home extends Controller {
                 $arJson = $arResp ? json_decode($arResp, true) : null;
                 $textAr = $arJson['hadiths'][0]['text'] ?? null;
 
+                \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, [[
+                    'num' => $hadithNum,
+                    'text_bn' => $textBn,
+                    'text_ar' => $textAr,
+                ]]);
+
                 echo json_encode([
                     'success' => true,
                     'source'  => 'live_cdn',
@@ -1984,6 +2029,50 @@ class Home extends Controller {
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $map = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
         echo json_encode(['success' => true, 'overrides' => $map], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_hadith_batch() {
+        header('Content-Type: application/json; charset=utf-8');
+        $bookKey = trim($_GET['book'] ?? 'ben-bukhari');
+        $start = max(1, (int)($_GET['start'] ?? 1));
+        $end   = max($start, min($start + 99, (int)($_GET['end'] ?? ($start + 19))));
+        $nums  = range($start, $end);
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $map = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
+        $items = [];
+        foreach ($nums as $n) {
+            if (isset($map[$n]) && (!empty($map[$n]['text_bn']) || !empty($map[$n]['text_ar']) || !empty($map[$n]['text_en']))) {
+                $items[$n] = [
+                    'num' => $n,
+                    'ara' => $map[$n]['text_ar'] ?? null,
+                    'ben' => $map[$n]['text_bn'] ?? null,
+                    'eng' => $map[$n]['text_en'] ?? null,
+                    'grade_note' => $map[$n]['grade_note'] ?? '',
+                ];
+            }
+        }
+        echo json_encode(['success' => true, 'source' => 'custom_db', 'items' => $items], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_hadith_sync() {
+        header('Content-Type: application/json; charset=utf-8');
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw ?: '', true);
+        if (!is_array($payload)) {
+            echo json_encode(['success' => false, 'saved' => 0]);
+            exit;
+        }
+        $bookKey = trim((string)($payload['book'] ?? ''));
+        $items = $payload['items'] ?? [];
+        if ($bookKey === '' || !is_array($items) || empty($items)) {
+            echo json_encode(['success' => false, 'saved' => 0]);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $saved = \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, $items);
+        echo json_encode(['success' => true, 'saved' => $saved]);
         exit;
     }
 

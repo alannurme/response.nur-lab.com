@@ -1,11 +1,15 @@
 <?php require_once APPROOT . '/Views/admin/header.php'; ?>
 <?php
 $books = $data['books'] ?? [];
-$bookKey = $data['book_key'] ?? 'ben-bukhari';
-$hadithNum = (int)($data['hadith_num'] ?? 1);
-$cur = $data['current_hadith'] ?? [];
+$bookKey = $data['book_key'] ?? '';
+$page = (int)($data['page'] ?? 1);
+$perPage = (int)($data['per_page'] ?? 15);
+$jumpNum = (int)($data['jump_num'] ?? 0);
+$hadithItems = $data['hadith_items'] ?? [];
 $editedList = $data['edited_list'] ?? [];
 $dbCfg = $data['db_config'] ?? [];
+$totalInBook = $bookKey !== '' ? (int)($books[$bookKey]['total'] ?? 100) : 0;
+$totalPages = $totalInBook > 0 ? (int)ceil($totalInBook / $perPage) : 1;
 ?>
 
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
@@ -13,11 +17,16 @@ $dbCfg = $data['db_config'] ?? [];
         <h2 style="margin:0; font-size:1.55rem; font-weight:800; color:#0f172a;">
             <i class="fas fa-book-open" style="color:#059669;"></i> আল-হাদিস কন্ট্রোল ও নিজস্ব MySQL ডাটাবেজ
         </h2>
-        <p style="margin:4px 0 0 0; color:#64748b; font-size:13.5px;">হাদিসের জন্য আলাদা MySQL ডাটাবেজ সংযুক্ত করুন এবং যেকোনো কিতাব ও হাদিস নম্বরের বাংলা অনুবাদ, আরবি ও নোট এডিট করুন।</p>
+        <p style="margin:4px 0 0 0; color:#64748b; font-size:13.5px;">সকল হাদিস গ্রন্থ আলাদাভাবে ব্রাউজ করুন, অটোমেটিক MySQL ডাটাবেজে সিঙ্ক করুন এবং বাংলা অনুবাদ, ব্যাখ্যা ও অডিও এডিট করুন।</p>
     </div>
-    <a href="<?= URLROOT ?>/hadith" target="_blank" style="padding:9px 16px; border-radius:10px; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:700; text-decoration:none; font-size:13px;">
-        <i class="fas fa-external-link-alt"></i> ফ্রন্টএন্ড হাদিস দেখুন
-    </a>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" onclick="var el=document.getElementById('hadithDbCard'); el.style.display=(el.style.display==='none'?'block':'none');" style="padding:9px 14px; border-radius:10px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; font-weight:700; cursor:pointer; font-size:13px;">
+            <i class="fas fa-database"></i> MySQL ডাটাবেজ সেটিংস (<?= !empty($dbCfg['enabled']) ? 'চালু' : 'বন্ধ' ?>)
+        </button>
+        <a href="<?= URLROOT ?>/hadith" target="_blank" style="padding:9px 16px; border-radius:10px; background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; font-weight:700; text-decoration:none; font-size:13px;">
+            <i class="fas fa-external-link-alt"></i> ফ্রন্টএন্ড হাদিস দেখুন
+        </a>
+    </div>
 </div>
 
 <?php if (isset($_GET['msg'])): ?>
@@ -25,14 +34,14 @@ $dbCfg = $data['db_config'] ?? [];
         <i class="fas fa-check-circle"></i>
         <?php
             if ($_GET['msg'] === 'db_saved') echo 'হাদিসের আলাদা MySQL ডাটাবেজ কনফিগারেশন সেভ করা হয়েছে!';
-            elseif ($_GET['msg'] === 'saved') echo 'হাদিসটির অনুবাদ ও তথ্য সফলভাবে সংরক্ষণ করা হয়েছে!';
+            elseif ($_GET['msg'] === 'saved') echo 'হাদিসটির অনুবাদ, নোট ও অডিও সফলভাবে সংরক্ষণ করা হয়েছে!';
             elseif ($_GET['msg'] === 'reset') echo 'হাদিসটি মূল API অবস্থায় রিসেট করা হয়েছে!';
         ?>
     </div>
 <?php endif; ?>
 
 <!-- Separate MySQL Database Connection Card -->
-<div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+<div id="hadithDbCard" style="display:<?= ($bookKey === '') ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
         <h3 style="margin:0; font-size:16px; font-weight:800; color:#0f172a;">
             <i class="fas fa-database" style="color:#2563eb;"></i> হাদিসের জন্য আলাদা MySQL ডাটাবেজ কানেকশন
@@ -72,7 +81,7 @@ $dbCfg = $data['db_config'] ?? [];
         <div style="grid-column:1/-1; display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-top:4px;">
             <label style="display:inline-flex; align-items:center; gap:7px; font-size:13.5px; font-weight:700; cursor:pointer; color:#0f172a;">
                 <input type="checkbox" name="enabled" value="1" <?= !empty($dbCfg['enabled']) ? 'checked' : '' ?>>
-                আলাদা MySQL ডাটাবেজ চালু করুন (ফ্রন্টএন্ড এই ডাটাবেজ থেকে আগে লোড করবে)
+                আলাদা MySQL ডাটাবেজ চালু করুন (অটোমেটিক হাদিস সেভ হবে)
             </label>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button type="button" onclick="testScriptureDb('hadithDbForm', 'hadithDbStatus')" style="padding:8px 14px; border-radius:8px; border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; font-weight:700; cursor:pointer;">
@@ -90,86 +99,43 @@ $dbCfg = $data['db_config'] ?? [];
     <div id="hadithDbStatus" style="margin-top:10px; font-size:13px; font-weight:600;"></div>
 </div>
 
-<!-- Lookup & Edit Hadith -->
-<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(340px, 1fr)); gap:20px;">
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <form method="GET" action="<?= URLROOT ?>/admin/hadith_manage" style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
-            <div style="flex:1; min-width:160px;">
-                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:4px;">হাদিস গ্রন্থ</label>
-                <select name="book" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1;">
-                    <?php foreach ($books as $bk => $bn): ?>
-                        <option value="<?= htmlspecialchars($bk) ?>" <?= $bookKey === $bk ? 'selected' : '' ?>><?= htmlspecialchars($bn) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div style="width:110px;">
-                <label style="display:block; font-size:12px; font-weight:700; color:#475569; margin-bottom:4px;">হাদিস নম্বর</label>
-                <input type="number" name="num" min="1" value="<?= $hadithNum ?>" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box;">
-            </div>
-            <button type="submit" style="padding:9px 16px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:700; cursor:pointer;">খুঁজুন ও এডিট</button>
-        </form>
-
-        <form method="POST" action="<?= URLROOT ?>/admin/hadith_save_override" style="display:flex; flex-direction:column; gap:12px;">
-            <?= csrf_field() ?>
-            <input type="hidden" name="book_key" value="<?= htmlspecialchars($bookKey) ?>">
-            <input type="hidden" name="hadith_num" value="<?= $hadithNum ?>">
-
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:15px; color:#0f172a;"><?= htmlspecialchars($books[$bookKey] ?? $bookKey) ?> — হাদিস #<?= $hadithNum ?></strong>
-                <?php if (!empty($cur['is_edited'])): ?>
-                    <span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">সংশোধিত</span>
-                <?php endif; ?>
-            </div>
-
-            <div>
-                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">আরবি পাঠ (Arabic)</label>
-                <textarea name="text_ar" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; direction:rtl; font-size:1.05rem; box-sizing:border-box;"><?= htmlspecialchars($cur['text_ar'] ?? '') ?></textarea>
-            </div>
-            <div>
-                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">বাংলা অনুবাদ (Bangla Translation)</label>
-                <textarea name="text_bn" rows="5" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:14px; box-sizing:border-box;"><?= htmlspecialchars($cur['text_bn'] ?? '') ?></textarea>
-            </div>
-            <div>
-                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">ইংরেজি অনুবাদ (English - ঐচ্ছিক)</label>
-                <textarea name="text_en" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"><?= htmlspecialchars($cur['text_en'] ?? '') ?></textarea>
-            </div>
-            <div>
-                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">হাদিসের মান / নোট (যেমন: সহীহ / হাসান)</label>
-                <input type="text" name="grade_note" value="<?= htmlspecialchars($cur['grade_note'] ?? '') ?>" placeholder="যেমন: সহীহ (আলবানী)" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box;">
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
-                <button type="submit" style="background:#059669; color:#fff; border:none; border-radius:10px; padding:10px 20px; font-weight:700; cursor:pointer;">
-                    <i class="fas fa-save"></i> সংরক্ষণ করুন
-                </button>
-            </div>
-        </form>
-        <?php if (!empty($cur['is_edited'])): ?>
-            <form method="POST" action="<?= URLROOT ?>/admin/hadith_delete_override" style="margin-top:10px;" onsubmit="return confirm('সংশোধন মুছে মূল API টেক্সটে ফিরতে চান?');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="book_key" value="<?= htmlspecialchars($bookKey) ?>">
-                <input type="hidden" name="hadith_num" value="<?= $hadithNum ?>">
-                <button type="submit" style="background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer;">মূল অবস্থায় রিসেট করুন</button>
-            </form>
-        <?php endif; ?>
+<?php if ($bookKey === ''): ?>
+    <!-- All Hadith Books Grid -->
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+        <h3 style="margin:0 0 16px 0; font-size:17px; font-weight:800; color:#0f172a;">
+            <i class="fas fa-books" style="color:#059669;"></i> সকল হাদিস গ্রন্থসমূহ (বইয়ের উপর ক্লিক করুন)
+        </h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:14px;">
+            <?php foreach ($books as $bk => $bInfo): ?>
+                <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bk) ?>&page=1" style="text-decoration:none; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:8px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-size:15px;"><i class="fas fa-book-open"></i></span>
+                        <span style="background:#eff6ff; color:#1d4ed8; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700;"><?= number_format($bInfo['total']) ?> হাদিস</span>
+                    </div>
+                    <div style="font-weight:800; font-size:15.5px; color:#0f172a;"><?= htmlspecialchars($bInfo['name']) ?></div>
+                    <div style="font-size:12.5px; color:#64748b;"><?= htmlspecialchars($bInfo['en']) ?></div>
+                </a>
+            <?php endforeach; ?>
+        </div>
     </div>
 
-    <!-- Edited Hadiths List -->
+    <!-- Edited Hadiths Summary -->
     <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
         <h3 style="margin:0 0 14px 0; font-size:16px; font-weight:800; color:#0f172a;">
             <i class="fas fa-list-check" style="color:#2563eb;"></i> সংশোধিত হাদিস তালিকা (<?= count($editedList) ?> টি)
         </h3>
         <?php if (empty($editedList)): ?>
-            <p style="color:#64748b; font-size:13.5px;">এখনো কোনো হাদিস এডিট করা হয়নি। বাম পাশ থেকে যেকোনো গ্রন্থ ও নম্বর দিয়ে এডিট করুন।</p>
+            <p style="color:#64748b; font-size:13.5px; margin:0;">এখনো কোনো হাদিস ম্যানুয়ালি এডিট করা হয়নি। উপরের যেকোনো বইয়ে ক্লিক করে হাদিস দেখুন ও এডিট করুন।</p>
         <?php else: ?>
-            <div style="display:flex; flex-direction:column; gap:10px; max-height:520px; overflow-y:auto;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:10px;">
                 <?php foreach ($editedList as $item): ?>
                     <div style="border:1px solid #e2e8f0; border-radius:10px; padding:10px 12px; background:#f8fafc; display:flex; justify-content:space-between; align-items:center; gap:10px;">
                         <div style="min-width:0;">
                             <div style="font-weight:700; font-size:13.5px; color:#0f172a;">
-                                <?= htmlspecialchars($books[$item['book_key']] ?? $item['book_key']) ?> #<?= (int)$item['hadith_num'] ?>
+                                <?= htmlspecialchars($books[$item['book_key']]['name'] ?? $item['book_key']) ?> #<?= (int)$item['hadith_num'] ?>
                             </div>
                             <div style="font-size:12px; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-                                <?= htmlspecialchars(mb_substr($item['text_bn'] ?: ($item['text_en'] ?: ''), 0, 90, 'UTF-8')) ?>
+                                <?= htmlspecialchars(mb_substr($item['text_bn'] ?: ($item['text_en'] ?: ''), 0, 75, 'UTF-8')) ?>
                             </div>
                         </div>
                         <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($item['book_key']) ?>&num=<?= (int)$item['hadith_num'] ?>" style="padding:5px 10px; border-radius:6px; background:#eff6ff; color:#2563eb; text-decoration:none; font-size:12px; font-weight:700; flex-shrink:0;">এডিট</a>
@@ -178,9 +144,140 @@ $dbCfg = $data['db_config'] ?? [];
             </div>
         <?php endif; ?>
     </div>
+<?php else: ?>
+    <!-- Selected Book Hadiths List -->
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
+            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+                <a href="<?= URLROOT ?>/admin/hadith_manage" style="padding:8px 14px; border-radius:10px; background:#f1f5f9; color:#0f172a; text-decoration:none; font-weight:700; font-size:13px;">
+                    <i class="fas fa-arrow-left"></i> সকল কিতাব
+                </a>
+                <h3 style="margin:0; font-size:1.2rem; font-weight:800; color:#0f172a;">
+                    <?= htmlspecialchars($books[$bookKey]['name'] ?? $bookKey) ?> (মোট <?= number_format($totalInBook) ?> হাদিস)
+                </h3>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                <form method="GET" action="<?= URLROOT ?>/admin/hadith_manage" style="display:flex; gap:6px; align-items:center;">
+                    <input type="hidden" name="book" value="<?= htmlspecialchars($bookKey) ?>">
+                    <input type="number" name="num" min="1" max="<?= $totalInBook ?>" value="<?= $jumpNum ?: '' ?>" placeholder="হাদিস নং..." style="width:110px; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
+                    <button type="submit" style="padding:7px 12px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:700; cursor:pointer;">খুঁজুন</button>
+                </form>
+                <button type="button" onclick="syncCurrentHadithBook('bookSyncStatus', <?= json_encode($bookKey) ?>)" style="padding:7px 14px; border-radius:8px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-weight:700; cursor:pointer;">
+                    <i class="fas fa-sync"></i> সম্পূর্ণ কিতাব সিঙ্ক করুন
+                </button>
+            </div>
+        </div>
+        <div id="bookSyncStatus" style="margin-bottom:12px; font-size:13px; font-weight:600;"></div>
+
+        <div style="display:flex; flex-direction:column; gap:12px;">
+            <?php foreach ($hadithItems as $h): ?>
+                <div id="hadith-<?= (int)$h['num'] ?>" style="border:1px solid <?= !empty($h['is_edited']) ? '#10b981' : '#e2e8f0' ?>; background:<?= !empty($h['is_edited']) ? '#f0fdf4' : '#f8fafc' ?>; border-radius:12px; padding:14px 16px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <span style="background:#059669; color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">হাদিস #<?= (int)$h['num'] ?></span>
+                            <span style="background:#eff6ff; color:#1d4ed8; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid #bfdbfe;">আন্তর্জাতিক নং: #<?= (int)$h['num'] ?></span>
+                            <?php if (!empty($h['grade_note'])): ?>
+                                <span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;"><?= htmlspecialchars($h['grade_note']) ?></span>
+                            <?php endif; ?>
+                            <?php if (!empty($h['is_edited'])): ?>
+                                <span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700;">সংশোধিত</span>
+                            <?php endif; ?>
+                        </div>
+                        <div style="display:flex; gap:6px;">
+                            <button type="button" onclick='openHadithEditModal(<?= json_encode($h, JSON_UNESCAPED_UNICODE) ?>)' style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer;">
+                                <i class="fas fa-pen"></i> এডিট (অনুবাদ / নোট / অডিও)
+                            </button>
+                            <?php if (!empty($h['is_edited'])): ?>
+                                <form method="POST" action="<?= URLROOT ?>/admin/hadith_delete_override" style="display:inline;" onsubmit="return confirm('সংশোধন মুছে মূল অবস্থায় ফিরতে চান?');">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="book_key" value="<?= htmlspecialchars($bookKey) ?>">
+                                    <input type="hidden" name="hadith_num" value="<?= (int)$h['num'] ?>">
+                                    <button type="submit" style="background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; cursor:pointer;">রিসেট</button>
+                                </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+                    <?php if (!empty($h['text_ar'])): ?>
+                        <div style="direction:rtl; text-align:right; font-size:1.15rem; color:#0f172a; margin-bottom:6px; font-family:'Amiri', serif;"><?= htmlspecialchars($h['text_ar']) ?></div>
+                    <?php endif; ?>
+                    <div style="font-size:14px; color:#1e293b; line-height:1.6;"><?= htmlspecialchars($h['text_bn'] ?: 'বাংলা অনুবাদ পাওয়া যায়নি।') ?></div>
+                    <?php if (!empty($h['audio_url'])): ?>
+                        <div style="margin-top:6px;">
+                            <audio controls preload="none" src="<?= htmlspecialchars($h['audio_url']) ?>" style="height:32px; max-width:100%;"></audio>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <?php if ($jumpNum === 0 && $totalPages > 1): ?>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; flex-wrap:wrap; gap:10px;">
+                <span style="font-size:13px; color:#64748b;">পৃষ্ঠা <?= $page ?> / <?= $totalPages ?></span>
+                <div style="display:flex; gap:8px;">
+                    <?php if ($page > 1): ?>
+                        <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bookKey) ?>&page=<?= $page - 1 ?>" style="padding:7px 14px; border-radius:8px; background:#f1f5f9; color:#0f172a; text-decoration:none; font-weight:700;">&laquo; পূর্ববর্তী</a>
+                    <?php endif; ?>
+                    <?php if ($page < $totalPages): ?>
+                        <a href="<?= URLROOT ?>/admin/hadith_manage?book=<?= urlencode($bookKey) ?>&page=<?= $page + 1 ?>" style="padding:7px 14px; border-radius:8px; background:#059669; color:#fff; text-decoration:none; font-weight:700;">পরবর্তী &raquo;</a>
+                    <?php endif; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<!-- Hadith Edit Modal -->
+<div id="hadithEditModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.75); z-index:99999; align-items:center; justify-content:center; padding:20px;" onclick="if(event.target===this)this.style.display='none';">
+    <div style="background:#fff; border-radius:16px; max-width:740px; width:100%; max-height:90vh; overflow-y:auto;">
+        <div style="padding:16px 22px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center;">
+            <strong id="hadithEditTitle" style="font-size:1.05rem; color:#0f172a;">হাদিস এডিট করুন</strong>
+            <button type="button" onclick="document.getElementById('hadithEditModal').style.display='none'" style="border:none; background:#f1f5f9; width:30px; height:30px; border-radius:50%; cursor:pointer; font-size:16px;">&times;</button>
+        </div>
+        <form method="POST" action="<?= URLROOT ?>/admin/hadith_save_override" style="padding:20px; display:flex; flex-direction:column; gap:12px;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="book_key" value="<?= htmlspecialchars($bookKey) ?>">
+            <input type="hidden" name="return_page" value="<?= $page ?>">
+            <input type="hidden" name="hadith_num" id="editHadithNum" value="">
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">আরবি পাঠ (Arabic)</label>
+                <textarea name="text_ar" id="editHadithAr" rows="3" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; direction:rtl; font-size:1.05rem; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">বাংলা অনুবাদ (Bangla Translation)</label>
+                <textarea name="text_bn" id="editHadithBn" rows="5" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:14px; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">ইংরেজি অনুবাদ (English - ঐচ্ছিক)</label>
+                <textarea name="text_en" id="editHadithEn" rows="2" style="width:100%; padding:10px; border-radius:8px; border:1px solid #cbd5e1; font-size:13.5px; box-sizing:border-box;"></textarea>
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">তাফসীর / মান / ব্যাখ্যা নোট</label>
+                <input type="text" name="grade_note" id="editHadithNote" placeholder="যেমন: সহীহ (আলবানী) বা সংক্ষিপ্ত ব্যাখ্যা" style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box;">
+            </div>
+            <div>
+                <label style="display:block; font-weight:700; font-size:13px; margin-bottom:4px;">হাদিস অডিও লিংক (MP3 URL - ঐচ্ছিক)</label>
+                <input type="url" name="audio_url" id="editHadithAudio" placeholder="https://..." style="width:100%; padding:8px 10px; border-radius:8px; border:1px solid #cbd5e1; box-sizing:border-box;">
+            </div>
+            <div style="text-align:right;">
+                <button type="submit" style="background:#059669; color:#fff; border:none; border-radius:10px; padding:10px 22px; font-weight:700; cursor:pointer;">
+                    <i class="fas fa-save"></i> সংরক্ষণ করুন
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
 
 <script>
+function openHadithEditModal(h) {
+    document.getElementById('hadithEditTitle').textContent = 'হাদিস #' + h.num + ' (আন্তর্জাতিক নং: #' + h.num + ') এডিট করুন';
+    document.getElementById('editHadithNum').value = h.num;
+    document.getElementById('editHadithAr').value = h.text_ar || '';
+    document.getElementById('editHadithBn').value = h.text_bn || '';
+    document.getElementById('editHadithEn').value = h.text_en || '';
+    document.getElementById('editHadithNote').value = h.grade_note || '';
+    document.getElementById('editHadithAudio').value = h.audio_url || '';
+    document.getElementById('hadithEditModal').style.display = 'flex';
+}
 async function testScriptureDb(formId, statusId) {
     const st = document.getElementById(statusId);
     st.innerHTML = '<span style="color:#2563eb;">কানেকশন পরীক্ষা করা হচ্ছে...</span>';
@@ -204,6 +301,23 @@ async function createScriptureTable(dbType, statusId) {
         st.innerHTML = '<span style="color:#047857;"><i class="fas fa-check-circle"></i> টেবিল "' + d.table + '" সফলভাবে তৈরি হয়েছে!</span>';
     } else {
         st.innerHTML = '<span style="color:#dc2626;"><i class="fas fa-times-circle"></i> ব্যর্থ: ' + (d.error || 'Unknown error') + '</span>';
+    }
+}
+async function syncCurrentHadithBook(statusId, book) {
+    const st = document.getElementById(statusId);
+    st.innerHTML = `<span style="color:#2563eb;"><i class="fas fa-spinner fa-spin"></i> "${book}" কিতাবের সব হাদিস ডাটাবেজে সিঙ্ক হচ্ছে (কিছুক্ষণ অপেক্ষা করুন)...</span>`;
+    const fd = new FormData();
+    fd.append('book', book);
+    try {
+        const res = await fetch('<?= URLROOT ?>/admin/hadith_sync_book', { method: 'POST', body: fd });
+        const d = await res.json();
+        if (d.success) {
+            st.innerHTML = `<span style="color:#047857;"><i class="fas fa-check-circle"></i> সফল! মোট ${d.saved}টি হাদিস আপনার নিজস্ব MySQL ডাটাবেজে সেভ হয়েছে।</span>`;
+        } else {
+            st.innerHTML = `<span style="color:#dc2626;"><i class="fas fa-times-circle"></i> সিঙ্ক ব্যর্থ হয়েছে। আগে ডাটাবেজ চালু ও সেভ করা আছে কি না দেখুন।</span>`;
+        }
+    } catch (e) {
+        st.innerHTML = `<span style="color:#dc2626;">সিঙ্ক এরর হয়েছে।</span>`;
     }
 }
 </script>

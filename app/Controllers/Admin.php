@@ -7906,88 +7906,124 @@ class Admin extends Controller {
 
     public function quran_manage() {
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
-        $surahNum = max(1, min(114, (int)($_GET['surah'] ?? 1)));
-        $overrides = \App\Helpers\ScriptureOverrideHelper::getSurahOverrides($surahNum);
         $dbConfig = \App\Helpers\ScriptureOverrideHelper::getDbConfig();
+        $surahList = [
+            [1,'আল-ফাতিহা','Al-Fatihah','الفاتحة',7],[2,'আল-বাকারা','Al-Baqarah','البقرة',286],[3,'আলে-ইমরান','Ali \'Imran','آل عمران',200],[4,'আন-নিসা','An-Nisa','النساء',176],
+            [5,'আল-মায়িদাহ','Al-Ma\'idah','المائدة',120],[6,'আল-আনআম','Al-An\'am','الأنعام',165],[7,'আল-আরাফ','Al-A\'raf','الأعراف',206],[8,'আল-আনফাল','Al-Anfal','الأنفال',75],
+            [9,'আত-তাওবাহ','At-Tawbah','التوبة',129],[10,'ইউনুস','Yunus','يونس',109],[11,'হুদ','Hud','هود',123],[12,'ইউসুফ','Yusuf','يوسف',111],
+            [13,'আর-রাদ','Ar-Ra\'d','الرعد',43],[14,'ইবরাহীম','Ibrahim','إبراهيم',52],[15,'আল-হিজর','Al-Hijr','الحجر',99],[16,'আন-নাহল','An-Nahl','النحل',128],
+            [17,'বনী-ইসরাঈল','Al-Isra','الإسراء',111],[18,'আল-কাহফ','Al-Kahf','الكهف',110],[19,'মারইয়াম','Maryam','مريم',98],[20,'ত্বা-হা','Taha','طه',135],
+            [21,'আল-আম্বিয়া','Al-Anbya','الأنبياء',112],[22,'আল-হজ্জ','Al-Hajj','الحج',78],[23,'আল-মুমিনুন','Al-Mu\'minun','المؤمنون',118],[24,'আন-নূর','An-Nur','النور',64],
+            [25,'আল-ফুরকান','Al-Furqan','الفرقان',77],[26,'আশ-শুআরা','Ash-Shu\'ara','الشعراء',227],[27,'আন-নামল','An-Naml','النمل',93],[28,'আল-কাসাস','Al-Qasas','القصص',88],
+            [29,'আল-আনকাবূত','Al-\'Ankabut','العنكبوت',69],[30,'আর-রূম','Ar-Rum','الروم',60],[31,'লুকমান','Luqman','لقمان',34],[32,'আস-সাজদাহ','As-Sajdah','السجدة',30],
+            [33,'আল-আহযাব','Al-Ahzab','الأحزاب',73],[34,'সাবা','Saba','سبإ',54],[35,'ফাতির','Fatir','فاطر',45],[36,'ইয়াসীন','Ya-Sin','يس',83],
+            [37,'আস-সাফফাত','As-Saffat','الصافات',182],[38,'সোয়াদ','Sad','ص',88],[39,'আয-যুমার','Az-Zumar','الزمر',75],[40,'আল-মুমিন','Ghafir','غافر',85],
+            [41,'হা-মীম সাজদাহ','Fussilat','فصلت',54],[42,'আশ-শূরা','Ash-Shuraa','الشورى',53],[43,'আয-যুখরুফ','Az-Zukhruf','الزخرف',89],[44,'আদ-দুখান','Ad-Dukhan','الدخان',59],
+            [45,'আল-জাসিয়াহ','Al-Jathiyah','الجاثية',37],[46,'আল-আহকাফ','Al-Ahqaf','الأحقاف',35],[47,'মুহাম্মাদ','Muhammad','محمد',38],[48,'আল-ফাতহ','Al-Fath','الفتح',29],
+            [49,'আল-হুজুরাত','Al-Hujurat','الحجرات',18],[50,'ক্বাফ','Qaf','ق',45],[51,'আয-যারিয়াত','Adh-Dhariyat','الذاريات',60],[52,'আত-তূর','At-Tur','الطور',49],
+            [53,'আন-নাজম','An-Najm','النجم',62],[54,'আল-কামার','Al-Qamar','القمر',55],[55,'আর-রহমান','Ar-Rahman','الرحمن',78],[56,'আল-ওয়াকিয়াহ','Al-Waqi\'ah','الواقعة',96],
+            [57,'আল-হাদীদ','Al-Hadid','الحديد',29],[58,'আল-মুজাদিলাহ','Al-Mujadila','المجادلة',22],[59,'আল-হাশর','Al-Hashr','الحشر',24],[60,'আল-মুমতাহিনাহ','Al-Mumtahanah','الممتحنة',13],
+            [61,'আস-সাফ','As-Saf','الصف',14],[62,'আল-জুমুআহ','Al-Jumu\'ah','الجمعة',11],[63,'আল-মুনাফিকুন','Al-Munafiqun','المنافقون',11],[64,'আত-তাগাবুন','At-Taghabun','التغابن',18],
+            [65,'আত-তালাক','At-Talaq','الطلاق',12],[66,'আত-তাহরীম','At-Tahrim','التحريم',12],[67,'আল-মুলক','Al-Mulk','الملك',30],[68,'আল-কলম','Al-Qalam','القلم',52],
+            [69,'আল-হাক্কাহ','Al-Haqqah','الحاقة',52],[70,'আল-মাআরিজ','Al-Ma\'arij','المعارج',44],[71,'নূহ','Nuh','نوح',28],[72,'আল-জিন','Al-Jinn','الجن',28],
+            [73,'আল-মুযযাম্মিল','Al-Muzzammil','المزمل',20],[74,'আল-মুদ্দাসসির','Al-Muddaththir','المدثر',56],[75,'আল-কিয়ামাহ','Al-Qiyamah','القيامة',40],[76,'আদ-দাহর','Al-Insan','الإنسان',31],
+            [77,'আল-মুরসালাত','Al-Mursalat','المرسلات',50],[78,'আন-নাবা','An-Naba','النبإ',40],[79,'আন-নাযিয়াত','An-Nazi\'at','النازعات',46],[80,'আবাসা','\'Abasa','عبس',42],
+            [81,'আত-তাকবীর','At-Takwir','التكوير',29],[82,'আল-ইনফিতার','Al-Infitar','الإنفطار',19],[83,'আল-মুতাফফিফীন','Al-Mutaffifin','المطففين',36],[84,'আল-ইনশিকাক','Al-Inshiqaq','الإنشقاق',25],
+            [85,'আল-বুরূজ','Al-Buruj','البروج',22],[86,'আত-তারিক','At-Tariq','الطارق',17],[87,'আল-আলা','Al-A\'la','الأعلى',19],[88,'আল-গাশিয়াহ','Al-Ghashiyah','الغاشية',26],
+            [89,'আল-ফজর','Al-Fajr','الفجر',30],[90,'আল-বালাদ','Al-Balad','البلد',20],[91,'আশ-শামস','Ash-Shams','الشمس',15],[92,'আল-লাইল','Al-Layl','الليل',21],
+            [93,'আদ-দুহা','Ad-Duhaa','الضحى',11],[94,'আল-ইনশিরাহ','Ash-Sharh','الشرح',8],[95,'আত-তীন','At-Tin','التين',8],[96,'আল-আলাক','Al-\'Alaq','العلق',19],
+            [97,'আল-কদর','Al-Qadr','القدر',5],[98,'আল-বাইয়্যিনাহ','Al-Bayyinah','البينة',8],[99,'আয-যিলযাল','Az-Zalzalah','الزلزلة',8],[100,'আল-আদিয়াত','Al-\'Adiyat','العاديات',11],
+            [101,'আল-কারিয়াহ','Al-Qari\'ah','القارعة',11],[102,'আত-তাকাসুর','At-Takathur','التكاثر',8],[103,'আল-আসর','Al-\'Asr','العصر',3],[104,'আল-হুমাযাহ','Al-Humazah','الهمزة',9],
+            [105,'আল-ফীল','Al-Fil','الفيل',5],[106,'কুরাইশ','Quraysh','قريش',4],[107,'আল-মাউন','Al-Ma\'un','الماعون',7],[108,'আল-কাউসার','Al-Kawthar','الكوثر',3],
+            [109,'আল-কাফিরুন','Al-Kafirun','الكافرون',6],[110,'আন-নাসর','An-Nasr','النصر',3],[111,'আল-লাহাব','Al-Masad','المسد',5],[112,'আল-ইখলাস','Al-Ikhlas','الإخلاص',4],
+            [113,'আল-ফালাক','Al-Falaq','الفلق',5],[114,'আন-নাস','An-Nas','الناس',6]
+        ];
 
-        // Fetch ayahs from cache or live API so admin sees current text
+        $surahNum = isset($_GET['surah']) ? max(1, min(114, (int)$_GET['surah'])) : 0;
         $ayahs = [];
-        $surahName = "Surah {$surahNum}";
-        $cacheFile = APPPATH . "cache/quran/surah_{$surahNum}.json";
-        $rawJson = is_file($cacheFile) ? @file_get_contents($cacheFile) : null;
-        if (!$rawJson && function_exists('curl_init')) {
-            $ch = curl_init("https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration");
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 12,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
-            ]);
-            $resp = curl_exec($ch);
-            curl_close($ch);
-            if ($resp) {
-                $cJson = json_decode($resp, true);
-                if (isset($cJson['data'][0]['ayahs']) && isset($cJson['data'][1]['ayahs'])) {
-                    $uth = $cJson['data'][0];
-                    $bn  = $cJson['data'][1];
-                    $tr  = $cJson['data'][2] ?? null;
-                    $built = [];
-                    foreach ($uth['ayahs'] as $idx => $a) {
-                        $built[] = [
-                            'num' => (int)$a['numberInSurah'],
-                            'arabic' => $a['text'] ?? '',
-                            'bangla' => $bn['ayahs'][$idx]['text'] ?? '',
-                            'transliteration' => $tr['ayahs'][$idx]['text'] ?? '',
-                            'tafsir' => null,
+        $surahName = '';
+
+        if ($surahNum > 0) {
+            $overrides = \App\Helpers\ScriptureOverrideHelper::getSurahOverrides($surahNum);
+            $cacheFile = APPPATH . "cache/quran/surah_{$surahNum}.json";
+            $rawJson = is_file($cacheFile) ? @file_get_contents($cacheFile) : null;
+            if (!$rawJson && function_exists('curl_init')) {
+                $ch = curl_init("https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration");
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 12,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_SSL_VERIFYPEER => false,
+                    CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                ]);
+                $resp = curl_exec($ch);
+                curl_close($ch);
+                if ($resp) {
+                    $cJson = json_decode($resp, true);
+                    if (isset($cJson['data'][0]['ayahs']) && isset($cJson['data'][1]['ayahs'])) {
+                        $uth = $cJson['data'][0];
+                        $bn  = $cJson['data'][1];
+                        $tr  = $cJson['data'][2] ?? null;
+                        $built = [];
+                        $sPad = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
+                        foreach ($uth['ayahs'] as $idx => $a) {
+                            $aNum = (int)$a['numberInSurah'];
+                            $aPad = str_pad($aNum, 3, '0', STR_PAD_LEFT);
+                            $built[] = [
+                                'num' => $aNum,
+                                'arabic' => $a['text'] ?? '',
+                                'bangla' => $bn['ayahs'][$idx]['text'] ?? '',
+                                'transliteration' => $tr['ayahs'][$idx]['text'] ?? '',
+                                'tafsir' => null,
+                                'audio_url' => "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3",
+                            ];
+                        }
+                        $rawJson = json_encode([
+                            'success' => true,
+                            'surah' => $surahNum,
+                            'surah_name_bn' => $uth['englishName'] ?? "Surah {$surahNum}",
+                            'surah_name_ar' => $uth['name'] ?? '',
+                            'total_ayahs' => (int)($uth['numberOfAyahs'] ?? count($built)),
+                            'ayahs' => $built,
+                        ], JSON_UNESCAPED_UNICODE);
+                        if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0775, true);
+                        @file_put_contents($cacheFile, $rawJson);
+                        \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $built);
+                    }
+                }
+            }
+            if ($rawJson) {
+                $parsed = json_decode($rawJson, true);
+                if (!empty($parsed['ayahs'])) {
+                    $existingCustom = \App\Helpers\ScriptureOverrideHelper::getSurahFromCustomDb($surahNum);
+                    if (empty($existingCustom)) {
+                        \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $parsed['ayahs']);
+                    }
+                    $sInfo = $surahList[$surahNum - 1] ?? null;
+                    $surahName = $sInfo ? ($sInfo[1] . ' (' . $sInfo[2] . ') — ' . $sInfo[3]) : ($parsed['surah_name_bn'] ?? "Surah {$surahNum}");
+                    $sPad = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
+                    foreach ($parsed['ayahs'] as $a) {
+                        $num = (int)$a['num'];
+                        $aPad = str_pad($num, 3, '0', STR_PAD_LEFT);
+                        $ov = $overrides[$num] ?? null;
+                        $ayahs[] = [
+                            'num' => $num,
+                            'arabic' => !empty($ov['arabic']) ? $ov['arabic'] : ($a['arabic'] ?? ''),
+                            'bangla' => !empty($ov['bangla']) ? $ov['bangla'] : ($a['bangla'] ?? ''),
+                            'transliteration' => !empty($ov['transliteration']) ? $ov['transliteration'] : ($a['transliteration'] ?? ''),
+                            'tafsir' => $ov['tafsir'] ?? '',
+                            'audio_url' => !empty($ov['audio_url']) ? $ov['audio_url'] : ($a['audio_url'] ?? $a['audio'] ?? "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3"),
+                            'is_edited' => !empty($ov['_edited']),
                         ];
                     }
-                    $rawJson = json_encode([
-                        'success' => true,
-                        'surah' => $surahNum,
-                        'surah_name_bn' => $uth['englishName'] ?? $surahName,
-                        'surah_name_ar' => $uth['name'] ?? '',
-                        'total_ayahs' => (int)($uth['numberOfAyahs'] ?? count($built)),
-                        'ayahs' => $built,
-                    ], JSON_UNESCAPED_UNICODE);
-                    if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0775, true);
-                    @file_put_contents($cacheFile, $rawJson);
                 }
-            }
-        }
-        if ($rawJson) {
-            $parsed = json_decode($rawJson, true);
-            if (!empty($parsed['ayahs'])) {
-                $surahName = ($parsed['surah_name_bn'] ?? $surahName) . (!empty($parsed['surah_name_ar']) ? ' - ' . $parsed['surah_name_ar'] : '');
-                foreach ($parsed['ayahs'] as $a) {
-                    $num = (int)$a['num'];
-                    $ov = $overrides[$num] ?? null;
-                    $ayahs[] = [
-                        'num' => $num,
-                        'arabic' => !empty($ov['arabic']) ? $ov['arabic'] : ($a['arabic'] ?? ''),
-                        'bangla' => !empty($ov['bangla']) ? $ov['bangla'] : ($a['bangla'] ?? ''),
-                        'transliteration' => !empty($ov['transliteration']) ? $ov['transliteration'] : ($a['transliteration'] ?? ''),
-                        'tafsir' => $ov['tafsir'] ?? '',
-                        'is_edited' => !empty($ov['_edited']),
-                    ];
-                }
-            }
-        } elseif (!empty($overrides)) {
-            foreach ($overrides as $num => $ov) {
-                $ayahs[] = [
-                    'num' => (int)$num,
-                    'arabic' => $ov['arabic'] ?? '',
-                    'bangla' => $ov['bangla'] ?? '',
-                    'transliteration' => $ov['transliteration'] ?? '',
-                    'tafsir' => $ov['tafsir'] ?? '',
-                    'is_edited' => !empty($ov['_edited']),
-                ];
             }
         }
 
         $this->view('admin/quran_manage', [
             'current_page' => 'quran_manage',
             'title' => 'আল-কুরআন কন্ট্রোল ও অনুবাদ এডিট',
+            'surah_list' => $surahList,
             'surah_num' => $surahNum,
             'surah_name' => $surahName,
             'ayahs' => $ayahs,
@@ -8007,7 +8043,8 @@ class Admin extends Controller {
                 trim($_POST['arabic'] ?? ''),
                 trim($_POST['bangla'] ?? ''),
                 trim($_POST['transliteration'] ?? ''),
-                trim($_POST['tafsir'] ?? '')
+                trim($_POST['tafsir'] ?? ''),
+                trim($_POST['audio_url'] ?? '')
             );
             header('Location: ' . URLROOT . '/admin/quran_manage?surah=' . $surahNum . '&msg=saved#ayah-' . $ayahNum);
             exit;
@@ -8032,32 +8069,41 @@ class Admin extends Controller {
     public function hadith_manage() {
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $books = [
-            'ben-bukhari' => 'সহীহ বুখারী',
-            'ben-muslim' => 'সহীহ মুসলিম',
-            'ben-nasai' => 'নাসাঈ',
-            'ben-abudawud' => 'আবু দাউদ',
-            'ben-tirmidhi' => 'তিরমিযী',
-            'ben-ibnmajah' => 'ইবনু মাজাহ',
-            'ben-malik' => 'মুয়াত্তা মালিক',
-            'ben-nawawi' => '৪০ হাদিস (ইমাম নববী)',
+            'ben-bukhari' => ['name' => 'সহীহ বুখারী', 'en' => 'Sahih al-Bukhari', 'total' => 7529],
+            'ben-muslim'  => ['name' => 'সহীহ মুসলিম', 'en' => 'Sahih Muslim', 'total' => 7360],
+            'ben-nasai'   => ['name' => 'নাসাঈ', 'en' => 'Sunan an-Nasa\'i', 'total' => 5656],
+            'ben-abudawud'=> ['name' => 'আবু দাউদ', 'en' => 'Sunan Abu Dawud', 'total' => 5270],
+            'ben-tirmidhi'=> ['name' => 'তিরমিযী', 'en' => 'Jami at-Tirmidhi', 'total' => 3895],
+            'ben-ibnmajah'=> ['name' => 'ইবনু মাজাহ', 'en' => 'Sunan Ibn Majah', 'total' => 4336],
+            'ben-malik'   => ['name' => 'মুয়াত্তা মালিক', 'en' => 'Muwatta Malik', 'total' => 1749],
+            'ben-nawawi'  => ['name' => '৪০ হাদিস (ইমাম নববী)', 'en' => 'Forty Hadith Nawawi', 'total' => 42],
         ];
-        $bookKey = trim($_GET['book'] ?? 'ben-bukhari');
-        if (!isset($books[$bookKey])) $bookKey = 'ben-bukhari';
-        $hadithNum = max(1, (int)($_GET['num'] ?? 1));
+        $bookKey = trim($_GET['book'] ?? '');
+        if ($bookKey !== '' && !isset($books[$bookKey])) $bookKey = 'ben-bukhari';
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $jumpNum = isset($_GET['num']) ? max(1, (int)$_GET['num']) : 0;
 
-        $ov = \App\Helpers\ScriptureOverrideHelper::getHadithOverride($bookKey, $hadithNum);
-        $textAr = $ov['text_ar'] ?? '';
-        $textBn = $ov['text_bn'] ?? '';
-        $textEn = $ov['text_en'] ?? '';
-        $gradeNote = $ov['grade_note'] ?? '';
+        $hadithItems = [];
+        $totalInBook = $bookKey !== '' ? ($books[$bookKey]['total'] ?? 100) : 0;
+        $perPage = 15;
 
-        if (($textBn === '' || $textAr === '') && function_exists('curl_init')) {
+        if ($bookKey !== '') {
+            if ($jumpNum > 0) {
+                $nums = [$jumpNum];
+            } else {
+                $start = ($page - 1) * $perPage + 1;
+                $end = min($totalInBook, $start + $perPage - 1);
+                $nums = $start <= $end ? range($start, $end) : [];
+            }
+
+            $ovMap = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
             $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
             $fetchCdn = function($url) {
+                if (!function_exists('curl_init')) return '';
                 $ch = curl_init($url);
                 curl_setopt_array($ch, [
                     CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_TIMEOUT => 5,
+                    CURLOPT_TIMEOUT => 4,
                     CURLOPT_FOLLOWLOCATION => true,
                     CURLOPT_SSL_VERIFYPEER => false,
                     CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
@@ -8067,9 +8113,33 @@ class Admin extends Controller {
                 $j = $r ? json_decode($r, true) : null;
                 return $j['hadiths'][0]['text'] ?? '';
             };
-            if ($textBn === '') $textBn = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{$bookKey}/{$hadithNum}.json");
-            if ($textAr === '') $textAr = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}/{$hadithNum}.json");
-            if ($textEn === '') $textEn = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-{$rawKey}/{$hadithNum}.json");
+
+            $toSync = [];
+            foreach ($nums as $n) {
+                $ov = $ovMap[$n] ?? null;
+                $ar = $ov['text_ar'] ?? '';
+                $bn = $ov['text_bn'] ?? '';
+                $en = $ov['text_en'] ?? '';
+                if ($bn === '' && $ar === '') {
+                    $bn = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{$bookKey}/{$n}.json");
+                    $ar = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}/{$n}.json");
+                    if ($bn !== '' || $ar !== '') {
+                        $toSync[] = ['num' => $n, 'text_bn' => $bn, 'text_ar' => $ar];
+                    }
+                }
+                $hadithItems[] = [
+                    'num' => $n,
+                    'text_ar' => $ar,
+                    'text_bn' => $bn,
+                    'text_en' => $en,
+                    'grade_note' => $ov['grade_note'] ?? '',
+                    'audio_url' => $ov['audio_url'] ?? '',
+                    'is_edited' => !empty($ov['_edited']),
+                ];
+            }
+            if (!empty($toSync)) {
+                \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, $toSync);
+            }
         }
 
         $editedList = \App\Helpers\ScriptureOverrideHelper::listHadithOverrides();
@@ -8080,14 +8150,10 @@ class Admin extends Controller {
             'title' => 'আল-হাদিস কন্ট্রোল ও অনুবাদ এডিট',
             'books' => $books,
             'book_key' => $bookKey,
-            'hadith_num' => $hadithNum,
-            'current_hadith' => [
-                'text_ar' => $textAr,
-                'text_bn' => $textBn,
-                'text_en' => $textEn,
-                'grade_note' => $gradeNote,
-                'is_edited' => !empty($ov['_edited']),
-            ],
+            'page' => $page,
+            'per_page' => $perPage,
+            'jump_num' => $jumpNum,
+            'hadith_items' => $hadithItems,
             'edited_list' => $editedList,
             'db_config' => $dbConfig['hadith'],
             'settings' => $this->siteSettings,
@@ -8099,15 +8165,17 @@ class Admin extends Controller {
             require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
             $bookKey = trim($_POST['book_key'] ?? 'ben-bukhari');
             $hadithNum = max(1, (int)($_POST['hadith_num'] ?? 1));
+            $page = max(1, (int)($_POST['return_page'] ?? 1));
             \App\Helpers\ScriptureOverrideHelper::saveHadithOverride(
                 $bookKey,
                 $hadithNum,
                 trim($_POST['text_ar'] ?? ''),
                 trim($_POST['text_bn'] ?? ''),
                 trim($_POST['text_en'] ?? ''),
-                trim($_POST['grade_note'] ?? '')
+                trim($_POST['grade_note'] ?? ''),
+                trim($_POST['audio_url'] ?? '')
             );
-            header('Location: ' . URLROOT . '/admin/hadith_manage?book=' . urlencode($bookKey) . '&num=' . $hadithNum . '&msg=saved');
+            header('Location: ' . URLROOT . '/admin/hadith_manage?book=' . urlencode($bookKey) . '&page=' . $page . '&msg=saved#hadith-' . $hadithNum);
             exit;
         }
         header('Location: ' . URLROOT . '/admin/hadith_manage');
@@ -8154,6 +8222,125 @@ class Admin extends Controller {
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $type = ($_POST['db_type'] ?? 'quran') === 'hadith' ? 'hadith' : 'quran';
         echo json_encode(\App\Helpers\ScriptureOverrideHelper::createStandardTable($type), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function quran_sync_surah() {
+        header('Content-Type: application/json; charset=utf-8');
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $surahNum = max(1, min(114, (int)($_POST['surah'] ?? 1)));
+        $cacheFile = APPPATH . "cache/quran/surah_{$surahNum}.json";
+        $ayahs = [];
+        if (is_file($cacheFile)) {
+            $p = json_decode(@file_get_contents($cacheFile), true);
+            if (!empty($p['ayahs'])) $ayahs = $p['ayahs'];
+        }
+        if (empty($ayahs) && function_exists('curl_init')) {
+            $ch = curl_init("https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 15,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            curl_close($ch);
+            if ($resp) {
+                $cJson = json_decode($resp, true);
+                if (isset($cJson['data'][0]['ayahs']) && isset($cJson['data'][1]['ayahs'])) {
+                    $uth = $cJson['data'][0];
+                    $bn  = $cJson['data'][1];
+                    $tr  = $cJson['data'][2] ?? null;
+                    foreach ($uth['ayahs'] as $idx => $a) {
+                        $ayahs[] = [
+                            'num' => (int)$a['numberInSurah'],
+                            'arabic' => $a['text'] ?? '',
+                            'bangla' => $bn['ayahs'][$idx]['text'] ?? '',
+                            'transliteration' => $tr['ayahs'][$idx]['text'] ?? '',
+                            'tafsir' => null,
+                        ];
+                    }
+                    if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0775, true);
+                    @file_put_contents($cacheFile, json_encode(['success' => true, 'surah' => $surahNum, 'ayahs' => $ayahs], JSON_UNESCAPED_UNICODE));
+                }
+            }
+        }
+        // Also fetch Bangla Tafsir for the whole surah from Quran.com API
+        if (!empty($ayahs) && function_exists('curl_init')) {
+            $chT = curl_init("https://api.quran.com/api/v4/quran/tafsirs/165?chapter_number={$surahNum}");
+            curl_setopt_array($chT, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 12,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $tResp = curl_exec($chT);
+            curl_close($chT);
+            $tJson = $tResp ? json_decode($tResp, true) : null;
+            if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
+                $tMap = [];
+                foreach ($tJson['tafsirs'] as $tf) {
+                    if (!empty($tf['verse_key']) && !empty($tf['text'])) {
+                        $parts = explode(':', $tf['verse_key']);
+                        if (isset($parts[1])) $tMap[(int)$parts[1]] = $tf['text'];
+                    }
+                }
+                foreach ($ayahs as &$ay) {
+                    $n = (int)($ay['num'] ?? 0);
+                    if (empty($ay['tafsir']) && isset($tMap[$n])) {
+                        $ay['tafsir'] = $tMap[$n];
+                    }
+                }
+                unset($ay);
+            }
+        }
+        $saved = \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $ayahs);
+        echo json_encode(['success' => $saved > 0, 'surah' => $surahNum, 'saved' => $saved], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function hadith_sync_book() {
+        header('Content-Type: application/json; charset=utf-8');
+        @set_time_limit(180);
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $bookKey = trim($_POST['book'] ?? 'ben-bukhari');
+        $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
+        $fetchUrl = function($url) {
+            if (!function_exists('curl_init')) return null;
+            $ch = curl_init($url);
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 45,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $r = curl_exec($ch);
+            curl_close($ch);
+            return $r ? json_decode($r, true) : null;
+        };
+
+        $bnData = $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ben-{$rawKey}.min.json")
+               ?: $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ben-{$rawKey}.json");
+        $arData = $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}.min.json")
+               ?: $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}.json");
+
+        $byNum = [];
+        foreach ($bnData['hadiths'] ?? [] as $h) {
+            $n = (int)($h['hadithnumber'] ?? 0);
+            if ($n > 0) $byNum[$n] = ['num' => $n, 'text_bn' => $h['text'] ?? '', 'text_ar' => ''];
+        }
+        foreach ($arData['hadiths'] ?? [] as $h) {
+            $n = (int)($h['hadithnumber'] ?? 0);
+            if ($n > 0) {
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => ''];
+                $byNum[$n]['text_ar'] = $h['text'] ?? '';
+            }
+        }
+        $saved = \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, array_values($byNum));
+        echo json_encode(['success' => $saved > 0, 'book' => $bookKey, 'saved' => $saved], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }

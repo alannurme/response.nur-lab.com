@@ -3384,9 +3384,10 @@
             return `
                 <div id="hadith-card-${item.num}" style="background: rgba(2, 44, 34, 0.75); border: 1px solid rgba(16,185,129,0.25); padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16,185,129,0.2); padding-bottom: 12px; margin-bottom: 18px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
                             <span style="font-size: 1.05rem; font-weight: 800; color: #ffffff;">${bookObj.name} - হাদিস নম্বর ${toBnNum(item.num)}</span>
+                            <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
@@ -3629,17 +3630,39 @@
                 </div>
             `;
         }
-        const promises = [];
-        const numsList = [];
-        for (let i = batchStart; i <= batchEnd; i++) {
-            numsList.push(i);
-            promises.push(fetchSingleHadithFast(book, i));
-        }
         try {
-            const [results, ovMap] = await Promise.all([
-                Promise.all(promises),
+            const dbBatch = await fetch(`<?= URLROOT ?>/api/hadith/batch?book=${encodeURIComponent(book)}&start=${batchStart}&end=${batchEnd}`)
+                .then(r => r.json()).then(d => d.items || {}).catch(() => ({}));
+
+            const missingPromises = [];
+            const numsList = [];
+            const fromDb = [];
+            for (let i = batchStart; i <= batchEnd; i++) {
+                numsList.push(i);
+                if (dbBatch[i]) {
+                    fromDb.push(dbBatch[i]);
+                } else {
+                    missingPromises.push(fetchSingleHadithFast(book, i));
+                }
+            }
+
+            const [fetchedMissing, ovMap] = await Promise.all([
+                Promise.all(missingPromises),
                 fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
             ]);
+
+            if (fetchedMissing.length > 0) {
+                const toSync = fetchedMissing.filter(x => x && (x.ben || x.ara || x.eng));
+                if (toSync.length > 0) {
+                    fetch(`<?= URLROOT ?>/api/hadith/sync`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ book: book, items: toSync })
+                    }).catch(() => {});
+                }
+            }
+
+            const results = [...fromDb, ...fetchedMissing].sort((a, b) => a.num - b.num);
             const merged = results.map(r => {
                 const ov = ovMap[r.num];
                 if (ov) {
@@ -3687,17 +3710,39 @@
     }
 
     async function fetchPageHadithBatchFromCDN(book, pageNum, highlightNum, bookObj, startHadith, endHadith) {
-        const promises = [];
-        const numsList = [];
-        for (let i = startHadith; i <= endHadith; i++) {
-            numsList.push(i);
-            promises.push(fetchSingleHadithFast(book, i));
-        }
         try {
-            const [results, ovMap] = await Promise.all([
-                Promise.all(promises),
+            const dbBatch = await fetch(`<?= URLROOT ?>/api/hadith/batch?book=${encodeURIComponent(book)}&start=${startHadith}&end=${endHadith}`)
+                .then(r => r.json()).then(d => d.items || {}).catch(() => ({}));
+
+            const missingPromises = [];
+            const numsList = [];
+            const fromDb = [];
+            for (let i = startHadith; i <= endHadith; i++) {
+                numsList.push(i);
+                if (dbBatch[i]) {
+                    fromDb.push(dbBatch[i]);
+                } else {
+                    missingPromises.push(fetchSingleHadithFast(book, i));
+                }
+            }
+
+            const [fetchedMissing, ovMap] = await Promise.all([
+                Promise.all(missingPromises),
                 fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
             ]);
+
+            if (fetchedMissing.length > 0) {
+                const toSync = fetchedMissing.filter(x => x && (x.ben || x.ara || x.eng));
+                if (toSync.length > 0) {
+                    fetch(`<?= URLROOT ?>/api/hadith/sync`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ book: book, items: toSync })
+                    }).catch(() => {});
+                }
+            }
+
+            const results = [...fromDb, ...fetchedMissing].sort((a, b) => a.num - b.num);
             const merged = results.map(r => {
                 const ov = ovMap[r.num];
                 if (ov) {
@@ -3745,9 +3790,10 @@
             return `
                 <div id="hadith-card-${item.num}" style="background: ${isHighlighted ? 'rgba(16, 185, 129, 0.28)' : 'rgba(2, 44, 34, 0.75)'}; border: ${isHighlighted ? '2px solid #10b981' : '1px solid rgba(16,185,129,0.25)'}; padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16,185,129,0.2); padding-bottom: 12px; margin-bottom: 18px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
                             <span style="font-size: 1.05rem; font-weight: 800; color: #ffffff;">${bookObj.name} - হাদিস নম্বর ${toBnNum(item.num)}</span>
+                            <span style="background: rgba(59,130,246,0.2); border: 1px solid rgba(96,165,250,0.4); color: #93c5fd; padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 700; font-family: 'Outfit', sans-serif;">Intl #${item.num}</span>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px;">
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">

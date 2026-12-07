@@ -134,6 +134,7 @@ class ScriptureOverrideHelper {
                         `bangla` LONGTEXT NULL,
                         `transliteration` LONGTEXT NULL,
                         `tafsir` LONGTEXT NULL,
+                        `audio_url` VARCHAR(500) NULL DEFAULT '',
                         `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                         UNIQUE KEY `uniq_surah_ayah` (`surah_num`, `ayah_num`)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -148,6 +149,7 @@ class ScriptureOverrideHelper {
                         `text_bn` LONGTEXT NULL,
                         `text_en` LONGTEXT NULL,
                         `grade_note` VARCHAR(255) NULL DEFAULT '',
+                        `audio_url` VARCHAR(500) NULL DEFAULT '',
                         `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                         UNIQUE KEY `uniq_book_hadith` (`book_key`, `hadith_num`)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -172,6 +174,7 @@ class ScriptureOverrideHelper {
                     `bangla` LONGTEXT NULL,
                     `transliteration` LONGTEXT NULL,
                     `tafsir` LONGTEXT NULL,
+                    `audio_url` VARCHAR(500) NULL DEFAULT '',
                     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     UNIQUE KEY `uniq_surah_ayah` (`surah_num`, `ayah_num`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
@@ -185,10 +188,17 @@ class ScriptureOverrideHelper {
                     `text_bn` LONGTEXT NULL,
                     `text_en` LONGTEXT NULL,
                     `grade_note` VARCHAR(255) NULL DEFAULT '',
+                    `audio_url` VARCHAR(500) NULL DEFAULT '',
                     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
                     UNIQUE KEY `uniq_book_hadith` (`book_key`, `hadith_num`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             ");
+            try { $db->query("SELECT audio_url FROM quran_overrides LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE quran_overrides ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
+            }
+            try { $db->query("SELECT audio_url FROM hadith_overrides LIMIT 1"); } catch (\Throwable $e) {
+                try { $db->exec("ALTER TABLE hadith_overrides ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER grade_note"); } catch (\Throwable $ignore) {}
+            }
             self::$ensured = true;
         } catch (\Throwable $e) {}
     }
@@ -218,7 +228,7 @@ class ScriptureOverrideHelper {
             foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
                 $aNum = (int)$r['ayah_num'];
                 if (isset($map[$aNum])) {
-                    foreach (['arabic', 'bangla', 'transliteration', 'tafsir'] as $col) {
+                    foreach (['arabic', 'bangla', 'transliteration', 'tafsir', 'audio_url'] as $col) {
                         if (!empty($r[$col])) $map[$aNum][$col] = $r[$col];
                     }
                     $map[$aNum]['_edited'] = true;
@@ -236,17 +246,18 @@ class ScriptureOverrideHelper {
         return $all[(int)$ayahNum] ?? null;
     }
 
-    public static function saveAyahOverride($surahNum, $ayahNum, $arabic, $bangla, $translit, $tafsir) {
+    public static function saveAyahOverride($surahNum, $ayahNum, $arabic, $bangla, $translit, $tafsir, $audioUrl = '') {
         self::ensureTables();
         $db = \Config\Database::pdoConnect();
         $st = $db->prepare("
-            INSERT INTO `quran_overrides` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO `quran_overrides` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 `arabic` = VALUES(`arabic`),
                 `bangla` = VALUES(`bangla`),
                 `transliteration` = VALUES(`transliteration`),
-                `tafsir` = VALUES(`tafsir`)
+                `tafsir` = VALUES(`tafsir`),
+                `audio_url` = VALUES(`audio_url`)
         ");
         $st->execute([
             (int)$surahNum,
@@ -255,6 +266,7 @@ class ScriptureOverrideHelper {
             $bangla !== '' ? $bangla : null,
             $translit !== '' ? $translit : null,
             $tafsir !== '' ? $tafsir : null,
+            trim((string)$audioUrl),
         ]);
 
         // Also mirror into custom Quran DB if connected
@@ -262,14 +274,18 @@ class ScriptureOverrideHelper {
             $custom = self::connectCustomDb('quran');
             if ($custom) {
                 $table = self::getDbConfig()['quran']['table'] ?: 'quran_ayahs';
+                try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                    try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
+                }
                 $cst = $custom->prepare("
-                    INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
                         `arabic` = VALUES(`arabic`),
                         `bangla` = VALUES(`bangla`),
                         `transliteration` = VALUES(`transliteration`),
-                        `tafsir` = VALUES(`tafsir`)
+                        `tafsir` = VALUES(`tafsir`),
+                        `audio_url` = VALUES(`audio_url`)
                 ");
                 $cst->execute([
                     (int)$surahNum,
@@ -278,6 +294,7 @@ class ScriptureOverrideHelper {
                     $bangla !== '' ? $bangla : null,
                     $translit !== '' ? $translit : null,
                     $tafsir !== '' ? $tafsir : null,
+                    trim((string)$audioUrl),
                 ]);
             }
         } catch (\Throwable $e) {}
@@ -333,7 +350,7 @@ class ScriptureOverrideHelper {
             foreach ($st->fetchAll(\PDO::FETCH_ASSOC) as $r) {
                 $hNum = (int)$r['hadith_num'];
                 if (isset($map[$hNum])) {
-                    foreach (['text_ar', 'text_bn', 'text_en', 'grade_note'] as $col) {
+                    foreach (['text_ar', 'text_bn', 'text_en', 'grade_note', 'audio_url'] as $col) {
                         if (!empty($r[$col])) $map[$hNum][$col] = $r[$col];
                     }
                     $map[$hNum]['_edited'] = true;
@@ -363,18 +380,19 @@ class ScriptureOverrideHelper {
         }
     }
 
-    public static function saveHadithOverride($bookKey, $hadithNum, $textAr, $textBn, $textEn, $gradeNote = '') {
+    public static function saveHadithOverride($bookKey, $hadithNum, $textAr, $textBn, $textEn, $gradeNote = '', $audioUrl = '') {
         self::ensureTables();
         $normKey = self::normalizeBookKey($bookKey);
         $db = \Config\Database::pdoConnect();
         $st = $db->prepare("
-            INSERT INTO `hadith_overrides` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO `hadith_overrides` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`, `audio_url`)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             ON DUPLICATE KEY UPDATE
                 `text_ar` = VALUES(`text_ar`),
                 `text_bn` = VALUES(`text_bn`),
                 `text_en` = VALUES(`text_en`),
-                `grade_note` = VALUES(`grade_note`)
+                `grade_note` = VALUES(`grade_note`),
+                `audio_url` = VALUES(`audio_url`)
         ");
         $st->execute([
             $normKey,
@@ -383,6 +401,7 @@ class ScriptureOverrideHelper {
             $textBn !== '' ? $textBn : null,
             $textEn !== '' ? $textEn : null,
             mb_substr(trim((string)$gradeNote), 0, 250, 'UTF-8'),
+            trim((string)$audioUrl),
         ]);
 
         // Also mirror into custom Hadith DB if connected
@@ -390,14 +409,18 @@ class ScriptureOverrideHelper {
             $custom = self::connectCustomDb('hadith');
             if ($custom) {
                 $table = self::getDbConfig()['hadith']['table'] ?: 'hadiths';
+                try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                    try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER grade_note"); } catch (\Throwable $ignore) {}
+                }
                 $cst = $custom->prepare("
-                    INSERT INTO `{$table}` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`)
-                    VALUES (?, ?, ?, ?, ?, ?)
+                    INSERT INTO `{$table}` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`, `audio_url`)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
                     ON DUPLICATE KEY UPDATE
                         `text_ar` = VALUES(`text_ar`),
                         `text_bn` = VALUES(`text_bn`),
                         `text_en` = VALUES(`text_en`),
-                        `grade_note` = VALUES(`grade_note`)
+                        `grade_note` = VALUES(`grade_note`),
+                        `audio_url` = VALUES(`audio_url`)
                 ");
                 $cst->execute([
                     $normKey,
@@ -406,6 +429,7 @@ class ScriptureOverrideHelper {
                     $textBn !== '' ? $textBn : null,
                     $textEn !== '' ? $textEn : null,
                     mb_substr(trim((string)$gradeNote), 0, 250, 'UTF-8'),
+                    trim((string)$audioUrl),
                 ]);
             }
         } catch (\Throwable $e) {}
@@ -416,5 +440,112 @@ class ScriptureOverrideHelper {
         $db = \Config\Database::pdoConnect();
         $st = $db->prepare("DELETE FROM `hadith_overrides` WHERE `book_key` = ? AND `hadith_num` = ?");
         $st->execute([self::normalizeBookKey($bookKey), (int)$hadithNum]);
+    }
+
+    public static function getSurahFromCustomDb($surahNum) {
+        try {
+            $custom = self::connectCustomDb('quran');
+            if (!$custom) return [];
+            $table = self::getDbConfig()['quran']['table'] ?: 'quran_ayahs';
+            $st = $custom->prepare("SELECT * FROM `{$table}` WHERE `surah_num` = ? ORDER BY `ayah_num` ASC");
+            $st->execute([(int)$surahNum]);
+            return $st->fetchAll() ?: [];
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public static function saveSurahToCustomDb($surahNum, array $ayahs) {
+        if (empty($ayahs)) return 0;
+        try {
+            $custom = self::connectCustomDb('quran');
+            if (!$custom) return 0;
+            $table = self::getDbConfig()['quran']['table'] ?: 'quran_ayahs';
+            try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER tafsir"); } catch (\Throwable $ignore) {}
+            }
+            $custom->beginTransaction();
+            $st = $custom->prepare("
+                INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `arabic`, `bangla`, `transliteration`, `tafsir`, `audio_url`)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    `arabic` = COALESCE(NULLIF(`arabic`, ''), VALUES(`arabic`)),
+                    `bangla` = COALESCE(NULLIF(`bangla`, ''), VALUES(`bangla`)),
+                    `transliteration` = COALESCE(NULLIF(`transliteration`, ''), VALUES(`transliteration`)),
+                    `tafsir` = COALESCE(NULLIF(`tafsir`, ''), VALUES(`tafsir`)),
+                    `audio_url` = COALESCE(NULLIF(`audio_url`, ''), VALUES(`audio_url`))
+            ");
+            $count = 0;
+            $sPad = str_pad((int)$surahNum, 3, '0', STR_PAD_LEFT);
+            foreach ($ayahs as $a) {
+                $num = (int)($a['num'] ?? $a['ayah_num'] ?? 0);
+                if ($num <= 0) continue;
+                $aPad = str_pad($num, 3, '0', STR_PAD_LEFT);
+                $audioUrl = !empty($a['audio']) ? $a['audio'] : (!empty($a['audio_url']) ? $a['audio_url'] : "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3");
+                $st->execute([
+                    (int)$surahNum,
+                    $num,
+                    $a['arabic'] ?? null,
+                    $a['bangla'] ?? null,
+                    $a['transliteration'] ?? null,
+                    $a['tafsir'] ?? null,
+                    $audioUrl,
+                ]);
+                $count++;
+            }
+            $custom->commit();
+            return $count;
+        } catch (\Throwable $e) {
+            return 0;
+        }
+    }
+
+    public static function saveTafsirToCustomDb($surahNum, $ayahNum, $tafsir) {
+        if (trim((string)$tafsir) === '') return;
+        try {
+            $custom = self::connectCustomDb('quran');
+            if (!$custom) return;
+            $table = self::getDbConfig()['quran']['table'] ?: 'quran_ayahs';
+            $st = $custom->prepare("
+                INSERT INTO `{$table}` (`surah_num`, `ayah_num`, `tafsir`)
+                VALUES (?, ?, ?)
+                ON DUPLICATE KEY UPDATE `tafsir` = COALESCE(NULLIF(`tafsir`, ''), VALUES(`tafsir`))
+            ");
+            $st->execute([(int)$surahNum, (int)$ayahNum, $tafsir]);
+        } catch (\Throwable $e) {}
+    }
+
+    public static function saveHadithBatchToCustomDb($bookKey, array $items) {
+        if (empty($items)) return 0;
+        try {
+            $custom = self::connectCustomDb('hadith');
+            if (!$custom) return 0;
+            $table = self::getDbConfig()['hadith']['table'] ?: 'hadiths';
+            $normKey = self::normalizeBookKey($bookKey);
+            $custom->beginTransaction();
+            $st = $custom->prepare("
+                INSERT INTO `{$table}` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON DUPLICATE KEY UPDATE
+                    `text_ar` = COALESCE(NULLIF(`text_ar`, ''), VALUES(`text_ar`)),
+                    `text_bn` = COALESCE(NULLIF(`text_bn`, ''), VALUES(`text_bn`)),
+                    `text_en` = COALESCE(NULLIF(`text_en`, ''), VALUES(`text_en`))
+            ");
+            $count = 0;
+            foreach ($items as $it) {
+                $num = (int)($it['num'] ?? $it['hadith_num'] ?? 0);
+                if ($num <= 0) continue;
+                $ar = $it['ara'] ?? $it['text_ar'] ?? null;
+                $bn = $it['ben'] ?? $it['text_bn'] ?? null;
+                $en = $it['eng'] ?? $it['text_en'] ?? null;
+                if (!$ar && !$bn && !$en) continue;
+                $st->execute([$normKey, $num, $ar, $bn, $en, $it['grade_note'] ?? '']);
+                $count++;
+            }
+            $custom->commit();
+            return $count;
+        } catch (\Throwable $e) {
+            return 0;
+        }
     }
 }
