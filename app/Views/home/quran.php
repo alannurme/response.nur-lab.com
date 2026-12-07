@@ -328,11 +328,25 @@
         return String(numStr).replace(/[০-৯]/g, function(w){ return bnToEn[w] || w; });
     }
 
+    let targetScrollAyah = null;
     document.addEventListener("DOMContentLoaded", function() {
-        fetchPageSurahList();
+        const sp = new URLSearchParams(window.location.search);
+        let initSurah = parseInt(sp.get('surah') || '0', 10);
+        let initAyah = parseInt(sp.get('ayah') || '0', 10);
+        const pathMatch = window.location.pathname.match(/\/quran\/(\d+)(?:\/(\d+))?/);
+        if (!initSurah && pathMatch) {
+            initSurah = parseInt(pathMatch[1], 10);
+            if (pathMatch[2]) initAyah = parseInt(pathMatch[2], 10);
+        }
+        if (initSurah >= 1 && initSurah <= 114) {
+            if (initAyah > 0) targetScrollAyah = initAyah;
+            fetchPageSurahList(initSurah);
+        } else {
+            fetchPageSurahList(1);
+        }
     });
 
-    function fetchPageSurahList() {
+    function fetchPageSurahList(initialSurah = 1) {
         const surahs = [];
         for (let i = 1; i <= 114; i++) {
             surahs.push({
@@ -345,7 +359,7 @@
         }
         pageCachedSurahs = surahs;
         renderPageSurahSidebar(pageCachedSurahs);
-        loadPageSurahDetail(1);
+        loadPageSurahDetail(initialSurah);
     }
 
     const bnSurahNames = {
@@ -911,22 +925,39 @@ ${enText}`;
         }, 2000);
     }
 
+    function getAyahDirectUrl(surahNum, ayahNum) {
+        return `<?= URLROOT ?>/quran?surah=${surahNum}&ayah=${ayahNum}`;
+    }
+
+    function copyAyahLink(surahNum, ayahNum, btn) {
+        const link = getAyahDirectUrl(surahNum, ayahNum);
+        navigator.clipboard.writeText(link).then(() => {
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = `<i class="fas fa-check"></i> কপি হয়েছে!`;
+                setTimeout(() => { btn.innerHTML = orig; }, 1800);
+            }
+        });
+    }
+
     function sharePageAyahText(surahNum, ayahNum, btn) {
         const textToShare = getAyahFormattedText(surahNum, ayahNum);
         const bnName = pageLoadedAyahsData ? pageLoadedAyahsData.bnName : `সূরা ${surahNum}`;
         const shareTitle = `${bnName} - আয়াত ${toBnNum(ayahNum)}`;
+        const directUrl = getAyahDirectUrl(surahNum, ayahNum);
 
         if (navigator.share) {
             navigator.share({
                 title: shareTitle,
                 text: textToShare,
-                url: window.location.href
+                url: directUrl
             }).catch(err => {
                 console.log("Share dismissed/cancelled", err);
             });
         } else {
-            copyPageAyahText(surahNum, ayahNum, btn);
-            alert("আয়াতের বিবরণ কপি করা হয়েছে। আপনি বার্তা বা সোশ্যাল মিডিয়ায় পেস্ট করে শেয়ার করতে পারেন।");
+            navigator.clipboard.writeText(`${textToShare}\n${directUrl}`).then(() => {
+                alert("আয়াত ও শেয়ার লিংক কপি করা হয়েছে!");
+            });
         }
     }
 
@@ -1280,7 +1311,7 @@ ${enText}`;
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <span style="font-size: 0.85rem; font-weight: 800; color: #10b981; font-family: 'Outfit', sans-serif; background: rgba(16, 185, 129, 0.15); padding: 3px 10px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
-                                ${toBnNum(surahNum)}:${toBnNum(a.numberInSurah)} <span style="font-size:0.75rem; color:#a7f3d0; font-weight:700;">(Intl ${surahNum}:${a.numberInSurah})</span>
+                                ${toBnNum(surahNum)}:${toBnNum(a.numberInSurah)}
                             </span>
                             <div id="ayah-playing-badge-slot-${a.numberInSurah}" class="ayah-playing-badge-container">
                                 ${isPlayingThis ? `
@@ -1304,6 +1335,9 @@ ${enText}`;
                                 <i class="fas fa-copy"></i> কপি
                             </button>
 
+                            <button onclick="copyAyahLink(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(16, 185, 129, 0.16); border: 1px solid #34d399; color: #a7f3d0; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" title="আয়াতের লিংক কপি করুন">
+                                <i class="fas fa-link"></i> লিংক কপি
+                            </button>
                             <button onclick="sharePageAyahText(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(168, 85, 247, 0.2); border: 1px solid #c084fc; color: #e9d5ff; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(168, 85, 247, 0.35)'" onmouseout="this.style.background='rgba(168, 85, 247, 0.2)'" title="আয়াত শেয়ার করুন">
                                 <i class="fas fa-share-alt"></i> শেয়ার
                             </button>
@@ -1458,121 +1492,16 @@ ${enText}`;
                 }
             }
         } catch (dbErr) {
-            console.log("Local DB API pass-through for Surah", surahNum);
-        }
-
-        // 3. Fallback to Ultra-Fast AlQuran Cloud Public API
-        if (!uthmani) {
-            try {
-                const apiRes = await fetch(`https://api.alquran.cloud/v1/surah/${surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration`);
-                if (apiRes.ok) {
-                    const apiJson = await apiRes.json();
-                    if (apiJson && apiJson.code === 200 && apiJson.data && apiJson.data.length >= 2) {
-                        const uthEdition = apiJson.data[0];
-                        const bnEdition = apiJson.data[1];
-                        const trEdition = apiJson.data[2] || null;
-
-                        const ayahsList = uthEdition.ayahs.map(a => ({
-                            numberInSurah: a.numberInSurah,
-                            text: a.text || ""
-                        }));
-                        const bnAyahsList = bnEdition.ayahs.map((a, idx) => ({
-                            numberInSurah: a.numberInSurah,
-                            text: a.text || "",
-                            transliteration: (trEdition && trEdition.ayahs && trEdition.ayahs[idx]) ? trEdition.ayahs[idx].text : ""
-                        }));
-
-                        const reciterSelect = document.getElementById("pageQuranReciterSelect");
-                        const selectedReciter = reciterSelect ? reciterSelect.value : "ar.alafasy";
-
-                        const audioAyahsList = uthEdition.ayahs.map(a => {
-                            const ayahNum = a.numberInSurah;
-                            const sPad = String(surahNum).padStart(3, '0');
-                            const aPad = String(ayahNum).padStart(3, '0');
-                            return {
-                                numberInSurah: ayahNum,
-                                audio: `https://everyayah.com/data/Alafasy_128kbps/${sPad}${aPad}.mp3`,
-                                secondaryAudio: `https://cdn.islamic.network/quran/audio/128/${selectedReciter}/${a.number}.mp3`
-                            };
-                        });
-
-                        uthmani = {
-                            number: surahNum,
-                            name: uthEdition.name || `سورة ${surahNum}`,
-                            englishName: bnSurahNames[surahNum] || uthEdition.englishName || `Surah ${surahNum}`,
-                            englishNameTranslation: uthEdition.englishNameTranslation || "",
-                            revelationType: uthEdition.revelationType || "Meccan",
-                            numberOfAyahs: uthEdition.numberOfAyahs || ayahsList.length,
-                            ayahs: ayahsList
-                        };
-                        bengali = { ayahs: bnAyahsList };
-                        english = { ayahs: [] };
-                        audioRec = { ayahs: audioAyahsList };
-                    }
-                }
-            } catch (cloudErr) {
-                console.warn("AlQuran Cloud API error:", cloudErr);
-            }
-        }
-
-        // 4. Fallback to Fawaz Ahmed Quran API on jsDelivr CDN
-        if (!uthmani) {
-            try {
-                const [arRes, bnRes] = await Promise.all([
-                    fetch(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranindopak/${surahNum}.json`),
-                    fetch(`https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ben-muhiuddinkhan/${surahNum}.json`)
-                ]);
-                if (arRes.ok && bnRes.ok) {
-                    const arJson = await arRes.json();
-                    const bnJson = await bnRes.json();
-                    const arAyahs = arJson.chapter || [];
-                    const bnAyahs = bnJson.chapter || [];
-
-                    const ayahsList = arAyahs.map(a => ({
-                        numberInSurah: a.verse,
-                        text: a.text
-                    }));
-                    const bnAyahsList = bnAyahs.map(a => ({
-                        numberInSurah: a.verse,
-                        text: a.text,
-                        transliteration: ""
-                    }));
-
-                    const audioAyahsList = arAyahs.map(a => {
-                        const sPad = String(surahNum).padStart(3, '0');
-                        const aPad = String(a.verse).padStart(3, '0');
-                        return {
-                            numberInSurah: a.verse,
-                            audio: `https://everyayah.com/data/Alafasy_128kbps/${sPad}${aPad}.mp3`,
-                            secondaryAudio: ""
-                        };
-                    });
-
-                    uthmani = {
-                        number: surahNum,
-                        name: `سورة ${surahNum}`,
-                        englishName: bnSurahNames[surahNum] || `Surah ${surahNum}`,
-                        englishNameTranslation: "",
-                        revelationType: "Meccan",
-                        numberOfAyahs: ayahsList.length,
-                        ayahs: ayahsList
-                    };
-                    bengali = { ayahs: bnAyahsList };
-                    english = { ayahs: [] };
-                    audioRec = { ayahs: audioAyahsList };
-                }
-            } catch(cdnErr) {
-                console.error("Quran CDN fallback error:", cdnErr);
-            }
+            console.log("Local DB API error for Surah", surahNum, dbErr);
         }
 
         if (!uthmani) {
             if (body) {
                 body.innerHTML = `
                     <div style="text-align: center; padding: 60px 20px; background: rgba(0,0,0,0.2); border-radius: 16px; border: 1px dashed rgba(239,68,68,0.4); color: #f87171;">
-                        <i class="fas fa-wifi" style="font-size: 2.5rem; margin-bottom: 14px; display: block; color: #f59e0b;"></i>
-                        <div style="font-size: 1.2rem; font-weight: 800; color: #ffffff; margin-bottom: 6px;">সূরা ${toBnNum(surahNum)} লোড হতে সমস্যা হয়েছে</div>
-                        <div style="font-size: 0.88rem; color: #a7f3d0; margin-bottom: 20px;">আপনার ইন্টারনেট সংযোগ পরীক্ষা করে পুনরায় চেষ্টা করুন।</div>
+                        <i class="fas fa-database" style="font-size: 2.5rem; margin-bottom: 14px; display: block; color: #f59e0b;"></i>
+                        <div style="font-size: 1.2rem; font-weight: 800; color: #ffffff; margin-bottom: 6px;">সূরা ${toBnNum(surahNum)} এখনো লোকাল ডাটাবেজে সংরক্ষিত নেই</div>
+                        <div style="font-size: 0.88rem; color: #a7f3d0; margin-bottom: 20px;">অনুগ্রহ করে অ্যাডমিন প্যানেলের কুরআন ম্যানেজ থেকে ডাটাবেজে সিঙ্ক করুন।</div>
                         <button onclick="loadPageSurahDetail(${surahNum})" style="background: #10b981; border: none; color: #ffffff; padding: 10px 24px; border-radius: 20px; font-weight: 800; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;">
                             <i class="fas fa-rotate-right"></i> পুনরায় চেষ্টা করুন
                         </button>
@@ -1641,6 +1570,19 @@ ${enText}`;
         }
 
         renderAyahCardsList(uthmani.ayahs, uthmani, bengali, english, audioRec, surahNum, bnName);
+
+        if (targetScrollAyah) {
+            const targetAyahNum = targetScrollAyah;
+            targetScrollAyah = null;
+            setTimeout(() => {
+                const el = document.getElementById(`page-ayah-card-${targetAyahNum}`);
+                if (el) {
+                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    el.style.border = '2px solid #f59e0b';
+                    el.style.boxShadow = '0 0 24px rgba(245, 158, 11, 0.35)';
+                }
+            }, 200);
+        }
     }
 </script>
 

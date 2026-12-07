@@ -521,31 +521,118 @@ class ScriptureOverrideHelper {
             $custom = self::connectCustomDb('hadith');
             if (!$custom) return 0;
             $table = self::getDbConfig()['hadith']['table'] ?: 'hadiths';
-            $normKey = self::normalizeBookKey($bookKey);
-            $custom->beginTransaction();
-            $st = $custom->prepare("
-                INSERT INTO `{$table}` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`)
-                VALUES (?, ?, ?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    `text_ar` = COALESCE(NULLIF(`text_ar`, ''), VALUES(`text_ar`)),
-                    `text_bn` = COALESCE(NULLIF(`text_bn`, ''), VALUES(`text_bn`)),
-                    `text_en` = COALESCE(NULLIF(`text_en`, ''), VALUES(`text_en`))
-            ");
-            $count = 0;
-            foreach ($items as $it) {
-                $num = (int)($it['num'] ?? $it['hadith_num'] ?? 0);
-                if ($num <= 0) continue;
-                $ar = $it['ara'] ?? $it['text_ar'] ?? null;
-                $bn = $it['ben'] ?? $it['text_bn'] ?? null;
-                $en = $it['eng'] ?? $it['text_en'] ?? null;
-                if (!$ar && !$bn && !$en) continue;
-                $st->execute([$normKey, $num, $ar, $bn, $en, $it['grade_note'] ?? '']);
-                $count++;
+            try { $custom->query("SELECT audio_url FROM `{$table}` LIMIT 1"); } catch (\Throwable $e) {
+                try { $custom->exec("ALTER TABLE `{$table}` ADD COLUMN audio_url VARCHAR(500) NULL DEFAULT '' AFTER grade_note"); } catch (\Throwable $ignore) {}
             }
-            $custom->commit();
+            $normKey = self::normalizeBookKey($bookKey);
+            $count = 0;
+            foreach (array_chunk($items, 500) as $chunk) {
+                $custom->beginTransaction();
+                $st = $custom->prepare("
+                    INSERT INTO `{$table}` (`book_key`, `hadith_num`, `text_ar`, `text_bn`, `text_en`, `grade_note`)
+                    VALUES (?, ?, ?, ?, ?, ?)
+                    ON DUPLICATE KEY UPDATE
+                        `text_ar` = COALESCE(NULLIF(`text_ar`, ''), VALUES(`text_ar`)),
+                        `text_bn` = COALESCE(NULLIF(`text_bn`, ''), VALUES(`text_bn`)),
+                        `text_en` = COALESCE(NULLIF(`text_en`, ''), VALUES(`text_en`))
+                ");
+                foreach ($chunk as $it) {
+                    $num = (int)($it['num'] ?? $it['hadith_num'] ?? 0);
+                    if ($num <= 0) continue;
+                    $ar = $it['ara'] ?? $it['text_ar'] ?? null;
+                    $bn = $it['ben'] ?? $it['text_bn'] ?? null;
+                    $en = $it['eng'] ?? $it['text_en'] ?? null;
+                    if (($ar === null || $ar === '') && ($bn === null || $bn === '') && ($en === null || $en === '')) continue;
+                    $st->execute([$normKey, $num, $ar, $bn, $en, mb_substr((string)($it['grade_note'] ?? ''), 0, 250, 'UTF-8')]);
+                    $count++;
+                }
+                $custom->commit();
+            }
             return $count;
         } catch (\Throwable $e) {
             return 0;
         }
+    }
+
+    public static function getQuranDbStats() {
+        $stats = [
+            'connected' => false,
+            'total_surahs' => 0,
+            'total_ayahs' => 0,
+            'total_tafsirs' => 0,
+            'total_audios' => 0,
+            'per_surah' => [],
+        ];
+        try {
+            $custom = self::connectCustomDb('quran');
+            if (!$custom) return $stats;
+            $stats['connected'] = true;
+            $table = self::getDbConfig()['quran']['table'] ?: 'quran_ayahs';
+            $rows = $custom->query("
+                SELECT surah_num,
+                       COUNT(*) as ayahs,
+                       SUM(CASE WHEN tafsir IS NOT NULL AND tafsir != '' THEN 1 ELSE 0 END) as tafsirs,
+                       SUM(CASE WHEN audio_url IS NOT NULL AND audio_url != '' THEN 1 ELSE 0 END) as audios
+                FROM `{$table}`
+                GROUP BY surah_num
+            ")->fetchAll();
+            foreach ($rows as $r) {
+                $s = (int)$r['surah_num'];
+                $ay = (int)$r['ayahs'];
+                $tf = (int)$r['tafsirs'];
+                $au = (int)$r['audios'];
+                $stats['per_surah'][$s] = ['ayahs' => $ay, 'tafsirs' => $tf, 'audios' => $au];
+                if ($ay > 0) $stats['total_surahs']++;
+                $stats['total_ayahs'] += $ay;
+                $stats['total_tafsirs'] += $tf;
+                $stats['total_audios'] += $au;
+            }
+        } catch (\Throwable $e) {}
+        return $stats;
+    }
+
+    public static function getHadithDbStats() {
+        $stats = [
+            'connected' => false,
+            'total_books' => 0,
+            'total_hadiths' => 0,
+            'total_bangla' => 0,
+            'total_arabic' => 0,
+            'total_notes' => 0,
+            'total_audios' => 0,
+            'per_book' => [],
+        ];
+        try {
+            $custom = self::connectCustomDb('hadith');
+            if (!$custom) return $stats;
+            $stats['connected'] = true;
+            $table = self::getDbConfig()['hadith']['table'] ?: 'hadiths';
+            $rows = $custom->query("
+                SELECT book_key,
+                       COUNT(*) as cnt,
+                       SUM(CASE WHEN text_bn IS NOT NULL AND text_bn != '' THEN 1 ELSE 0 END) as bn_cnt,
+                       SUM(CASE WHEN text_ar IS NOT NULL AND text_ar != '' THEN 1 ELSE 0 END) as ar_cnt,
+                       SUM(CASE WHEN grade_note IS NOT NULL AND grade_note != '' THEN 1 ELSE 0 END) as note_cnt,
+                       SUM(CASE WHEN audio_url IS NOT NULL AND audio_url != '' THEN 1 ELSE 0 END) as audio_cnt
+                FROM `{$table}`
+                GROUP BY book_key
+            ")->fetchAll();
+            foreach ($rows as $r) {
+                $bk = $r['book_key'];
+                $cnt = (int)$r['cnt'];
+                $bn = (int)$r['bn_cnt'];
+                $ar = (int)$r['ar_cnt'];
+                $nt = (int)$r['note_cnt'];
+                $au = (int)$r['audio_cnt'];
+                $stats['per_book'][$bk] = ['count' => $cnt, 'bn' => $bn, 'ar' => $ar, 'notes' => $nt, 'audios' => $au];
+                if ($cnt > 0) $stats['total_books']++;
+                $stats['total_hadiths'] += $cnt;
+                $stats['total_bangla'] += $bn;
+                $stats['total_arabic'] += $ar;
+                $stats['total_notes'] += $nt;
+                $stats['total_audios'] += $au;
+            }
+        } catch (\Throwable $e) {}
+        return $stats;
     }
 }

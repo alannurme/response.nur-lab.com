@@ -5,6 +5,8 @@ $surahNum = (int)($data['surah_num'] ?? 0);
 $surahName = $data['surah_name'] ?? '';
 $ayahs = $data['ayahs'] ?? [];
 $dbCfg = $data['db_config'] ?? [];
+$dbStats = $data['db_stats'] ?? [];
+$perSurahStats = $dbStats['per_surah'] ?? [];
 ?>
 
 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
@@ -34,6 +36,26 @@ $dbCfg = $data['db_config'] ?? [];
         ?>
     </div>
 <?php endif; ?>
+
+<!-- Saved Database Stats Overview -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:14px; margin-bottom:20px;">
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+        <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:5px;"><i class="fas fa-book-quran" style="color:#059669;"></i> ডাটাবেজে সেভকৃত সূরা</div>
+        <div style="font-size:24px; font-weight:800; color:#0f172a;"><?= number_format((int)($dbStats['total_surahs'] ?? 0)) ?> <span style="font-size:13px; color:#64748b; font-weight:600;">/ ১১৪ টি</span></div>
+    </div>
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+        <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:5px;"><i class="fas fa-list-ol" style="color:#2563eb;"></i> ডাটাবেজে সেভকৃত আয়াত</div>
+        <div style="font-size:24px; font-weight:800; color:#0f172a;"><?= number_format((int)($dbStats['total_ayahs'] ?? 0)) ?> <span style="font-size:13px; color:#64748b; font-weight:600;">/ ৬,২৩৬ টি</span></div>
+    </div>
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+        <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:5px;"><i class="fas fa-book-open" style="color:#d97706;"></i> সেভকৃত বাংলা তাফসীর</div>
+        <div style="font-size:24px; font-weight:800; color:#0f172a;"><?= number_format((int)($dbStats['total_tafsirs'] ?? 0)) ?> <span style="font-size:13px; color:#64748b; font-weight:600;">টি আয়াত</span></div>
+    </div>
+    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
+        <div style="font-size:12px; font-weight:700; color:#64748b; margin-bottom:5px;"><i class="fas fa-volume-up" style="color:#7c3aed;"></i> সেভকৃত অডিও লিংক</div>
+        <div style="font-size:24px; font-weight:800; color:#0f172a;"><?= number_format((int)($dbStats['total_audios'] ?? 0)) ?> <span style="font-size:13px; color:#64748b; font-weight:600;">টি আয়াত</span></div>
+    </div>
+</div>
 
 <!-- Separate MySQL Database Connection Card -->
 <div id="quranDbCard" style="display:<?= ($surahNum === 0) ? 'block' : 'none' ?>; background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; margin-bottom:22px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
@@ -107,84 +129,120 @@ $dbCfg = $data['db_config'] ?? [];
             <input type="text" id="surahGridSearch" oninput="filterSurahCards(this.value)" placeholder="সূরার নাম বা নম্বর লিখে খুঁজুন..." style="padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; min-width:240px; font-size:13.5px;">
         </div>
         <div id="surahCardsGrid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:12px;">
-            <?php foreach ($surahList as $s): ?>
-                <a href="<?= URLROOT ?>/admin/quran_manage?surah=<?= (int)$s[0] ?>" class="surah-card-item" data-search="<?= strtolower($s[0] . ' ' . $s[1] . ' ' . $s[2] . ' ' . $s[3]) ?>" style="text-decoration:none; background:#f8fafc; border:1.5px solid #e2e8f0; border-radius:14px; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#f0fdf4';" onmouseout="this.style.borderColor='#e2e8f0'; this.style.background='#f8fafc';">
-                    <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-                        <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0;"><?= (int)$s[0] ?></span>
-                        <div style="min-width:0;">
-                            <div style="font-weight:800; color:#0f172a; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?= htmlspecialchars($s[1]) ?></div>
-                            <div style="font-size:12px; color:#64748b;"><?= htmlspecialchars($s[2]) ?> · <?= (int)$s[4] ?> আয়াত</div>
+            <?php foreach ($surahList as $s):
+                $sId = (int)$s[0];
+                $stRow = $perSurahStats[$sId] ?? null;
+                $savedAy = (int)($stRow['ayahs'] ?? 0);
+                $savedTf = (int)($stRow['tafsirs'] ?? 0);
+                $savedAu = (int)($stRow['audios'] ?? 0);
+            ?>
+                <a href="<?= URLROOT ?>/admin/quran_manage?surah=<?= $sId ?>" class="surah-card-item" data-search="<?= strtolower($s[0] . ' ' . $s[1] . ' ' . $s[2] . ' ' . $s[3]) ?>" style="text-decoration:none; background:<?= $savedAy > 0 ? '#f0fdf4' : '#f8fafc' ?>; border:1.5px solid <?= $savedAy > 0 ? '#86efac' : '#e2e8f0' ?>; border-radius:14px; padding:14px 16px; display:flex; flex-direction:column; gap:8px; transition:all 0.2s;" onmouseover="this.style.borderColor='#059669'; this.style.background='#ecfdf5';" onmouseout="this.style.borderColor='<?= $savedAy > 0 ? '#86efac' : '#e2e8f0' ?>'; this.style.background='<?= $savedAy > 0 ? '#f0fdf4' : '#f8fafc' ?>';">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+                        <div style="display:flex; align-items:center; gap:12px; min-width:0;">
+                            <span style="width:36px; height:36px; border-radius:10px; background:#059669; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px; flex-shrink:0;"><?= $sId ?></span>
+                            <div style="min-width:0;">
+                                <div style="font-weight:800; color:#0f172a; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"><?= htmlspecialchars($s[1]) ?></div>
+                                <div style="font-size:12px; color:#64748b;"><?= htmlspecialchars($s[2]) ?> · <?= (int)$s[4] ?> আয়াত</div>
+                            </div>
                         </div>
+                        <div style="font-family:'Amiri', serif; font-size:1.15rem; color:#047857; font-weight:700; flex-shrink:0;"><?= htmlspecialchars($s[3]) ?></div>
                     </div>
-                    <div style="font-family:'Amiri', serif; font-size:1.15rem; color:#047857; font-weight:700; flex-shrink:0;"><?= htmlspecialchars($s[3]) ?></div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; font-size:11px; font-weight:700; padding-top:6px; border-top:1px solid rgba(0,0,0,0.06);">
+                        <?php if ($savedAy > 0): ?>
+                            <span style="background:#dcfce7; color:#166534; padding:2px 7px; border-radius:999px;">সেভ: <?= $savedAy ?>/<?= (int)$s[4] ?> আয়াত</span>
+                            <span style="background:#fef3c7; color:#92400e; padding:2px 7px; border-radius:999px;">তাফসীর: <?= $savedTf ?></span>
+                            <span style="background:#ede9fe; color:#5b21b6; padding:2px 7px; border-radius:999px;">অডিও: <?= $savedAu ?></span>
+                        <?php else: ?>
+                            <span style="color:#94a3b8;">ডাটাবেজে এখনো সেভ হয়নি</span>
+                        <?php endif; ?>
+                    </div>
                 </a>
             <?php endforeach; ?>
         </div>
     </div>
 <?php else: ?>
-    <!-- Selected Surah Ayahs -->
-    <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; padding:20px; box-shadow:0 2px 6px rgba(0,0,0,0.03);">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; padding-bottom:14px; border-bottom:1px solid #f1f5f9;">
-            <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-                <a href="<?= URLROOT ?>/admin/quran_manage" style="padding:8px 14px; border-radius:10px; background:#f1f5f9; color:#0f172a; text-decoration:none; font-weight:700; font-size:13px;">
-                    <i class="fas fa-arrow-left"></i> সকল সূরা (১১৪টি)
-                </a>
-                <h3 style="margin:0; font-size:1.2rem; font-weight:800; color:#0f172a;">
-                    সূরা <?= $surahNum ?>: <?= htmlspecialchars($surahName) ?> (<?= count($ayahs) ?> আয়াত)
-                </h3>
-            </div>
-            <div style="display:flex; gap:8px; align-items:center;">
-                <input type="number" id="ayahJumpInput" min="1" max="<?= count($ayahs) ?>" placeholder="আয়াত নং..." style="width:110px; padding:7px 10px; border-radius:8px; border:1px solid #cbd5e1;">
-                <button type="button" onclick="jumpToAyah()" style="padding:7px 12px; border-radius:8px; border:none; background:#059669; color:#fff; font-weight:700; cursor:pointer;">যান</button>
-                <button type="button" onclick="syncSingleSurah(<?= $surahNum ?>, 'singleSurahSyncStatus')" style="padding:7px 12px; border-radius:8px; border:1px solid #a7f3d0; background:#ecfdf5; color:#047857; font-weight:700; cursor:pointer;">
-                    <i class="fas fa-sync"></i> তাফসীর ও অডিও সিঙ্ক
-                </button>
+    <!-- Selected Surah Ayahs (Polished Emerald Header & Clean Cards) -->
+    <div style="background:linear-gradient(135deg, #064e3b 0%, #059669 100%); border-radius:18px; padding:22px 26px; margin-bottom:20px; color:#fff; box-shadow:0 10px 25px rgba(5,150,105,0.18); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px;">
+        <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap;">
+            <a href="<?= URLROOT ?>/admin/quran_manage" style="padding:9px 15px; border-radius:10px; background:rgba(255,255,255,0.16); color:#fff; text-decoration:none; font-weight:700; font-size:13px; border:1px solid rgba(255,255,255,0.25); display:inline-flex; align-items:center; gap:6px;">
+                <i class="fas fa-arrow-left"></i> সকল সূরা
+            </a>
+            <div>
+                <div style="font-size:12px; text-transform:uppercase; letter-spacing:0.6px; color:#a7f3d0; font-weight:700;">সূরা নং <?= $surahNum ?> · মোট <?= count($ayahs) ?> টি আয়াত</div>
+                <h3 style="margin:2px 0 0 0; font-size:1.35rem; font-weight:800; color:#ffffff;"><?= htmlspecialchars($surahName) ?></h3>
             </div>
         </div>
-        <div id="singleSurahSyncStatus" style="margin-bottom:12px; font-size:13px; font-weight:600;"></div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div style="display:flex; background:rgba(255,255,255,0.14); border:1px solid rgba(255,255,255,0.25); border-radius:10px; overflow:hidden;">
+                <input type="number" id="ayahJumpInput" min="1" max="<?= count($ayahs) ?>" placeholder="আয়াত নং..." style="width:105px; padding:8px 12px; border:none; background:transparent; color:#fff; font-weight:700; outline:none;">
+                <button type="button" onclick="jumpToAyah()" style="padding:8px 14px; border:none; background:#10b981; color:#fff; font-weight:700; cursor:pointer;">যান</button>
+            </div>
+            <button type="button" onclick="syncSingleSurah(<?= $surahNum ?>, 'singleSurahSyncStatus')" style="padding:9px 15px; border-radius:10px; border:1px solid rgba(255,255,255,0.3); background:#ffffff; color:#065f46; font-weight:800; cursor:pointer; font-size:13px;">
+                <i class="fas fa-sync"></i> তাফসীর ও অডিও সিঙ্ক
+            </button>
+        </div>
+    </div>
+    <div id="singleSurahSyncStatus" style="margin-bottom:14px; font-size:13px; font-weight:600;"></div>
 
-        <div style="display:flex; flex-direction:column; gap:12px;">
-            <?php if (empty($ayahs)): ?>
-                <div style="text-align:center; padding:30px; color:#64748b;">এই সূরার আয়াত লোড করা যায়নি।</div>
-            <?php else: foreach ($ayahs as $a): ?>
-                <div id="ayah-<?= (int)$a['num'] ?>" style="border:1px solid <?= !empty($a['is_edited']) ? '#10b981' : '#e2e8f0' ?>; background:<?= !empty($a['is_edited']) ? '#f0fdf4' : '#f8fafc' ?>; border-radius:12px; padding:14px 16px;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
-                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-                            <span style="background:#059669; color:#fff; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">আয়াত <?= (int)$a['num'] ?></span>
-                            <span style="background:#eff6ff; color:#1d4ed8; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid #bfdbfe;">আন্তর্জাতিক: <?= $surahNum ?>:<?= (int)$a['num'] ?></span>
-                            <?php if (!empty($a['is_edited'])): ?>
-                                <span style="background:#dcfce7; color:#166534; padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; border:1px solid #86efac;">সংশোধিত</span>
-                            <?php endif; ?>
-                        </div>
-                        <div style="display:flex; gap:6px; align-items:center;">
-                            <button type="button" onclick='openAyahEditModal(<?= json_encode($a, JSON_UNESCAPED_UNICODE) ?>)' style="background:#2563eb; color:#fff; border:none; border-radius:8px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer;">
-                                <i class="fas fa-pen"></i> এডিট (অনুবাদ / তাফসীর / অডিও)
-                            </button>
-                            <?php if (!empty($a['is_edited'])): ?>
-                                <form method="POST" action="<?= URLROOT ?>/admin/quran_delete_override" style="display:inline;" onsubmit="return confirm('এই আয়াতের সংশোধন মুছে মূল অবস্থায় ফিরতে চান?');">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="surah_num" value="<?= $surahNum ?>">
-                                    <input type="hidden" name="ayah_num" value="<?= (int)$a['num'] ?>">
-                                    <button type="submit" style="background:#fee2e2; color:#dc2626; border:none; border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; cursor:pointer;">রিসেট</button>
-                                </form>
-                            <?php endif; ?>
-                        </div>
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        <?php if (empty($ayahs)): ?>
+            <div style="background:#fff; border:1px solid #e2e8f0; border-radius:16px; text-align:center; padding:40px; color:#64748b;">এই সূরার আয়াত লোড করা যায়নি।</div>
+        <?php else: foreach ($ayahs as $a): ?>
+            <div id="ayah-<?= (int)$a['num'] ?>" style="background:#ffffff; border:1.5px solid <?= !empty($a['is_edited']) ? '#10b981' : '#e2e8f0' ?>; border-radius:16px; padding:20px 24px; box-shadow:0 3px 12px rgba(15,23,42,0.04);">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid #f1f5f9; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span style="background:#059669; color:#fff; padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:800;">আয়াত <?= (int)$a['num'] ?></span>
+                        <?php if (!empty($a['is_edited'])): ?>
+                            <span style="background:#dcfce7; color:#166534; padding:3px 10px; border-radius:999px; font-size:11.5px; font-weight:700; border:1px solid #86efac;"><i class="fas fa-check"></i> সংশোধিত</span>
+                        <?php endif; ?>
                     </div>
-                    <div style="direction:rtl; text-align:right; font-size:1.25rem; color:#0f172a; margin-bottom:6px; font-family:'Amiri', serif;"><?= htmlspecialchars($a['arabic']) ?></div>
-                    <div style="font-size:14px; color:#1e293b; line-height:1.6; margin-bottom:8px;"><?= htmlspecialchars($a['bangla']) ?></div>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <button type="button" onclick='openAyahEditModal(<?= json_encode($a, JSON_UNESCAPED_UNICODE) ?>)' style="background:#2563eb; color:#fff; border:none; border-radius:9px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-pen"></i> এডিট করুন
+                        </button>
+                        <?php if (!empty($a['is_edited'])): ?>
+                            <form method="POST" action="<?= URLROOT ?>/admin/quran_delete_override" style="display:inline;" onsubmit="return confirm('এই আয়াতের সংশোধন মুছে মূল অবস্থায় ফিরতে চান?');">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="surah_num" value="<?= $surahNum ?>">
+                                <input type="hidden" name="ayah_num" value="<?= (int)$a['num'] ?>">
+                                <button type="submit" style="background:#fee2e2; color:#dc2626; border:1px solid #fecaca; border-radius:9px; padding:7px 12px; font-size:12.5px; font-weight:700; cursor:pointer;">রিসেট</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
+                </div>
+
+                <div style="direction:rtl; text-align:right; font-size:1.55rem; line-height:2.25; color:#064e3b; background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px 20px; margin-bottom:14px; font-family:'Amiri', 'Traditional Arabic', serif;">
+                    <?= htmlspecialchars($a['arabic']) ?>
+                </div>
+
+                <div style="font-size:15px; color:#1e293b; line-height:1.8; margin-bottom:10px; font-weight:500;">
+                    <span style="font-size:11.5px; font-weight:800; color:#059669; text-transform:uppercase; display:block; margin-bottom:3px;">বাংলা অনুবাদ</span>
+                    <?= htmlspecialchars($a['bangla']) ?>
+                </div>
+
+                <?php if (!empty($a['transliteration'])): ?>
+                    <div style="font-size:13px; color:#64748b; font-style:italic; margin-bottom:10px;">
+                        <?= htmlspecialchars($a['transliteration']) ?>
+                    </div>
+                <?php endif; ?>
+
+                <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; margin-top:12px; padding-top:12px; border-top:1px dashed #e2e8f0;">
                     <?php if (!empty($a['audio_url'])): ?>
-                        <div style="margin-top:6px;">
-                            <audio controls preload="none" src="<?= htmlspecialchars($a['audio_url']) ?>" style="height:32px; max-width:100%;"></audio>
-                        </div>
+                        <audio controls preload="none" src="<?= htmlspecialchars($a['audio_url']) ?>" style="height:34px; max-width:320px;"></audio>
                     <?php endif; ?>
                     <?php if (!empty($a['tafsir'])): ?>
-                        <div style="margin-top:8px; padding:8px 12px; background:#fff; border:1px solid #e2e8f0; border-radius:8px; font-size:12.5px; color:#475569;">
-                            <strong style="color:#059669;">তাফসীর:</strong> <?= strip_tags(mb_substr($a['tafsir'], 0, 260, 'UTF-8')) ?>...
-                        </div>
+                        <details style="flex:1; min-width:240px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; padding:8px 14px;">
+                            <summary style="cursor:pointer; font-weight:700; font-size:13px; color:#047857;"><i class="fas fa-book-open"></i> বাংলা তাফসীর পড়ুন</summary>
+                            <div style="margin-top:8px; font-size:13.5px; color:#334155; line-height:1.75; max-height:260px; overflow-y:auto;">
+                                <?= $a['tafsir'] ?>
+                            </div>
+                        </details>
+                    <?php else: ?>
+                        <span style="font-size:12px; color:#94a3b8;">তাফসীর এখনো সিঙ্ক হয়নি — উপরের "তাফসীর ও অডিও সিঙ্ক" বাটনে ক্লিক করুন।</span>
                     <?php endif; ?>
                 </div>
-            <?php endforeach; endif; ?>
-        </div>
+            </div>
+        <?php endforeach; endif; ?>
     </div>
 <?php endif; ?>
 
@@ -242,7 +300,7 @@ function jumpToAyah() {
     if (target) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function openAyahEditModal(a) {
-    document.getElementById('ayahEditTitle').textContent = 'সূরা <?= $surahNum ?> — আয়াত ' + a.num + ' (Intl <?= $surahNum ?>:' + a.num + ') এডিট করুন';
+    document.getElementById('ayahEditTitle').textContent = 'সূরা <?= $surahNum ?> — আয়াত ' + a.num + ' এডিট করুন';
     document.getElementById('editAyahNum').value = a.num;
     document.getElementById('editAyahArabic').value = a.arabic || '';
     document.getElementById('editAyahBangla').value = a.bangla || '';

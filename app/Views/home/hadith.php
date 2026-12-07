@@ -3393,7 +3393,10 @@
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
                                 <i class="fas fa-copy"></i> কপি
                             </button>
-                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
+                            <button onclick="copyHadithLink('${bookObj.id}', ${item.num}, this)" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিসের লিংক কপি করুন">
+                                <i class="fas fa-link"></i> লিংক কপি
+                            </button>
+                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num}, '${bookObj.id}')" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
                                 <i class="fas fa-share-nodes"></i> শেয়ার
                             </button>
                         </div>
@@ -3470,14 +3473,28 @@
     function initHadithPage() {
         if (isPageInited) return;
         isPageInited = true;
-        
-        pageCurrentHadithBook = "bukhari";
-        pageCurrentHadithNum = 1;
-        pageCurrentHadithPage = 1;
+
+        const sp = new URLSearchParams(window.location.search);
+        let initBook = sp.get('book') || '';
+        let initNum = parseInt(sp.get('num') || '0', 10);
+        const pathMatch = window.location.pathname.match(/\/hadith\/([a-z0-9_-]+)\/(\d+)/i);
+        if (!initBook && pathMatch) {
+            initBook = pathMatch[1];
+            initNum = parseInt(pathMatch[2], 10);
+        }
+
+        const validBook = pageHadithBookList.find(b => b.id === initBook);
+        pageCurrentHadithBook = validBook ? validBook.id : "bukhari";
+        pageCurrentHadithNum = initNum > 0 ? initNum : 1;
+        pageCurrentHadithPage = initNum > 0 ? (Math.floor((initNum - 1) / itemsPerPage) + 1) : 1;
 
         currentSidebarTab = "book";
         renderPageHadithSidebar();
-        renderMainHadithChapters("bukhari");
+        if (initNum > 0) {
+            fetchPageHadithBatchData(pageCurrentHadithBook, pageCurrentHadithPage, initNum);
+        } else {
+            renderMainHadithChapters(pageCurrentHadithBook);
+        }
     }
 
     // Trigger initialization immediately
@@ -3537,75 +3554,22 @@
         return null;
     }
 
-    async function fetchHadithFromCDNs(edition, num) {
-        const endpoints = [
-            `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${edition}/${num}.json`,
-            `https://fastly.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${edition}/${num}.json`,
-            `https://gcore.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/${edition}/${num}.json`,
-            `https://raw.githubusercontent.com/fawazahmed0/hadith-api/1/editions/${edition}/${num}.json`
-        ];
-
-        for (const url of endpoints) {
-            try {
-                const res = await fetch(url, { cache: 'force-cache' });
-                if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.hadiths && data.hadiths[0]) {
-                        return data.hadiths[0].text || null;
-                    }
-                }
-            } catch (e) {
-                // Ignore and try next mirror
-            }
-        }
-        return null;
-    }
-
     async function fetchSingleHadithFast(book, num) {
         const cacheKey = `${book}_${num}`;
         if (hadithCache[cacheKey]) {
             return hadithCache[cacheKey];
         }
 
-        // Check sessionStorage
-        try {
-            const sCached = sessionStorage.getItem('hadith_' + cacheKey);
-            if (sCached) {
-                const p = JSON.parse(sCached);
-                hadithCache[cacheKey] = p;
-                return p;
-            }
-        } catch(e) {}
-
-        // Fetch directly from ultra-fast CDN APIs (100% database-free) with backend fallback
-        let [benText, araText] = await Promise.all([
-            fetchHadithFromCDNs(`ben-${book}`, num),
-            fetchHadithFromCDNs(`ara-${book}`, num)
-        ]);
-
-        if (!benText && !araText) {
-            const dbData = await fetchHadithFromLocalDB(book, num);
-            if (dbData) {
-                benText = dbData.text_bn || null;
-                araText = dbData.text_ar || null;
-            }
-        }
-
-        let engText = null;
-        if (!benText) {
-            engText = await fetchHadithFromCDNs(`eng-${book}`, num);
-        }
-
+        const dbData = await fetchHadithFromLocalDB(book, num);
         const res = {
             num: num,
-            ben: benText,
-            eng: engText,
-            ara: araText
+            ben: dbData ? (dbData.text_bn || null) : null,
+            eng: dbData ? (dbData.text_en || null) : null,
+            ara: dbData ? (dbData.text_ar || null) : null
         };
 
-        if (benText || engText || araText) {
+        if (res.ben || res.eng || res.ara) {
             hadithCache[cacheKey] = res;
-            try { sessionStorage.setItem('hadith_' + cacheKey, JSON.stringify(res)); } catch(e) {}
         }
         return res;
     }
@@ -3634,45 +3598,11 @@
             const dbBatch = await fetch(`<?= URLROOT ?>/api/hadith/batch?book=${encodeURIComponent(book)}&start=${batchStart}&end=${batchEnd}`)
                 .then(r => r.json()).then(d => d.items || {}).catch(() => ({}));
 
-            const missingPromises = [];
-            const numsList = [];
             const fromDb = [];
             for (let i = batchStart; i <= batchEnd; i++) {
-                numsList.push(i);
-                if (dbBatch[i]) {
-                    fromDb.push(dbBatch[i]);
-                } else {
-                    missingPromises.push(fetchSingleHadithFast(book, i));
-                }
+                if (dbBatch[i]) fromDb.push(dbBatch[i]);
             }
-
-            const [fetchedMissing, ovMap] = await Promise.all([
-                Promise.all(missingPromises),
-                fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
-            ]);
-
-            if (fetchedMissing.length > 0) {
-                const toSync = fetchedMissing.filter(x => x && (x.ben || x.ara || x.eng));
-                if (toSync.length > 0) {
-                    fetch(`<?= URLROOT ?>/api/hadith/sync`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ book: book, items: toSync })
-                    }).catch(() => {});
-                }
-            }
-
-            const results = [...fromDb, ...fetchedMissing].sort((a, b) => a.num - b.num);
-            const merged = results.map(r => {
-                const ov = ovMap[r.num];
-                if (ov) {
-                    if (ov.text_bn) r.ben = ov.text_bn;
-                    if (ov.text_ar) r.ara = ov.text_ar;
-                    if (ov.text_en) r.eng = ov.text_en;
-                }
-                return r;
-            });
-            const validResults = merged.filter(r => r !== null && (r.ben || r.eng || r.ara));
+            const validResults = fromDb.filter(r => r !== null && (r.ben || r.eng || r.ara));
             if (validResults.length > 0) {
                 renderPageHadithChapterList(validResults, bookObj, 0, chapterName || (`হাদিস ${toBnNum(startNum)} - ${toBnNum(endNum)}`), {
                     startNum, endNum, batchStart, batchEnd, chapterPage, totalPages
@@ -3714,45 +3644,11 @@
             const dbBatch = await fetch(`<?= URLROOT ?>/api/hadith/batch?book=${encodeURIComponent(book)}&start=${startHadith}&end=${endHadith}`)
                 .then(r => r.json()).then(d => d.items || {}).catch(() => ({}));
 
-            const missingPromises = [];
-            const numsList = [];
             const fromDb = [];
             for (let i = startHadith; i <= endHadith; i++) {
-                numsList.push(i);
-                if (dbBatch[i]) {
-                    fromDb.push(dbBatch[i]);
-                } else {
-                    missingPromises.push(fetchSingleHadithFast(book, i));
-                }
+                if (dbBatch[i]) fromDb.push(dbBatch[i]);
             }
-
-            const [fetchedMissing, ovMap] = await Promise.all([
-                Promise.all(missingPromises),
-                fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
-            ]);
-
-            if (fetchedMissing.length > 0) {
-                const toSync = fetchedMissing.filter(x => x && (x.ben || x.ara || x.eng));
-                if (toSync.length > 0) {
-                    fetch(`<?= URLROOT ?>/api/hadith/sync`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ book: book, items: toSync })
-                    }).catch(() => {});
-                }
-            }
-
-            const results = [...fromDb, ...fetchedMissing].sort((a, b) => a.num - b.num);
-            const merged = results.map(r => {
-                const ov = ovMap[r.num];
-                if (ov) {
-                    if (ov.text_bn) r.ben = ov.text_bn;
-                    if (ov.text_ar) r.ara = ov.text_ar;
-                    if (ov.text_en) r.eng = ov.text_en;
-                }
-                return r;
-            });
-            const validResults = merged.filter(r => r !== null && (r.ben || r.eng || r.ara));
+            const validResults = fromDb.filter(r => r !== null && (r.ben || r.eng || r.ara));
             if (validResults.length > 0) {
                 renderPageHadithBatchList(validResults, bookObj, pageNum, highlightNum);
             } else {
@@ -3799,7 +3695,10 @@
                             <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
                                 <i class="fas fa-copy"></i> কপি
                             </button>
-                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
+                            <button onclick="copyHadithLink('${bookObj.id}', ${item.num}, this)" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিসের লিংক কপি করুন">
+                                <i class="fas fa-link"></i> লিংক কপি
+                            </button>
+                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num}, '${bookObj.id}')" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
                                 <i class="fas fa-share-nodes"></i> শেয়ার
                             </button>
                         </div>
@@ -3897,7 +3796,22 @@
         });
     }
 
-    function shareSingleHadith(bookName, hadithNum) {
+    function getHadithDirectUrl(bookId, hadithNum) {
+        return `<?= URLROOT ?>/hadith?book=${encodeURIComponent(bookId || pageCurrentHadithBook)}&num=${hadithNum}`;
+    }
+
+    function copyHadithLink(bookId, hadithNum, btn) {
+        const url = getHadithDirectUrl(bookId, hadithNum);
+        navigator.clipboard.writeText(url).then(() => {
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = `<i class="fas fa-check"></i> কপি হয়েছে!`;
+                setTimeout(() => { btn.innerHTML = orig; }, 1800);
+            }
+        });
+    }
+
+    function shareSingleHadith(bookName, hadithNum, bookId) {
         const card = document.getElementById(`hadith-card-${hadithNum}`);
         if (!card) return;
 
@@ -3908,7 +3822,7 @@
             if (bnText) shareText += `${bnText.substring(0, 150)}...\n`;
         }
 
-        const shareUrl = window.location.href;
+        const shareUrl = getHadithDirectUrl(bookId || pageCurrentHadithBook, hadithNum);
 
         if (navigator.share) {
             navigator.share({

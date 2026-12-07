@@ -39,6 +39,8 @@ $routes->get('open-database', 'Home::open_database');
 // Islamic Data DB API Routes
 $routes->get('api/quran/surah', 'Home::api_quran_surah');
 $routes->get('api/quran/tafsir', 'Home::api_quran_tafsir');
+$routes->get('quran/(:num)/(:num)', 'Home::quran');
+$routes->get('hadith/(:segment)/(:num)', 'Home::hadith');
 $routes->get('api/hadith/books', 'Home::api_hadith_books');
 $routes->get('api/hadith/chapters', 'Home::api_hadith_chapters');
 $routes->get('api/hadith/list', 'Home::api_hadith_list');

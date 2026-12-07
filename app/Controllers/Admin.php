@@ -8055,6 +8055,8 @@ class Admin extends Controller {
             }
         }
 
+        $dbStats = \App\Helpers\ScriptureOverrideHelper::getQuranDbStats();
+
         $this->view('admin/quran_manage', [
             'current_page' => 'quran_manage',
             'title' => 'আল-কুরআন কন্ট্রোল ও অনুবাদ এডিট',
@@ -8063,6 +8065,7 @@ class Admin extends Controller {
             'surah_name' => $surahName,
             'ayahs' => $ayahs,
             'db_config' => $dbConfig['quran'],
+            'db_stats' => $dbStats,
             'settings' => $this->siteSettings,
         ]);
     }
@@ -8179,6 +8182,7 @@ class Admin extends Controller {
 
         $editedList = \App\Helpers\ScriptureOverrideHelper::listHadithOverrides();
         $dbConfig = \App\Helpers\ScriptureOverrideHelper::getDbConfig();
+        $dbStats = \App\Helpers\ScriptureOverrideHelper::getHadithDbStats();
 
         $this->view('admin/hadith_manage', [
             'current_page' => 'hadith_manage',
@@ -8191,6 +8195,7 @@ class Admin extends Controller {
             'hadith_items' => $hadithItems,
             'edited_list' => $editedList,
             'db_config' => $dbConfig['hadith'],
+            'db_stats' => $dbStats,
             'settings' => $this->siteSettings,
         ]);
     }
@@ -8338,7 +8343,8 @@ class Admin extends Controller {
 
     public function hadith_sync_book() {
         header('Content-Type: application/json; charset=utf-8');
-        @set_time_limit(180);
+        @set_time_limit(240);
+        @ini_set('memory_limit', '512M');
         require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
         $bookKey = trim($_POST['book'] ?? 'ben-bukhari');
         $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
@@ -8347,10 +8353,12 @@ class Admin extends Controller {
             $ch = curl_init($url);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT => 45,
+                CURLOPT_ENCODING       => '',
+                CURLOPT_TIMEOUT        => 90,
+                CURLOPT_CONNECTTIMEOUT => 10,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
             ]);
             $r = curl_exec($ch);
             curl_close($ch);
@@ -8361,21 +8369,42 @@ class Admin extends Controller {
                ?: $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ben-{$rawKey}.json");
         $arData = $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}.min.json")
                ?: $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}.json");
+        $enData = $fetchUrl("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-{$rawKey}.min.json");
 
         $byNum = [];
         foreach ($bnData['hadiths'] ?? [] as $h) {
             $n = (int)($h['hadithnumber'] ?? 0);
-            if ($n > 0) $byNum[$n] = ['num' => $n, 'text_bn' => $h['text'] ?? '', 'text_ar' => ''];
+            if ($n > 0) {
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                $txt = trim((string)($h['text'] ?? ''));
+                if ($txt !== '') $byNum[$n]['text_bn'] = $byNum[$n]['text_bn'] !== '' ? ($byNum[$n]['text_bn'] . "\n" . $txt) : $txt;
+            }
         }
         foreach ($arData['hadiths'] ?? [] as $h) {
             $n = (int)($h['hadithnumber'] ?? 0);
             if ($n > 0) {
-                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => ''];
-                $byNum[$n]['text_ar'] = $h['text'] ?? '';
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                $txt = trim((string)($h['text'] ?? ''));
+                if ($txt !== '') $byNum[$n]['text_ar'] = $byNum[$n]['text_ar'] !== '' ? ($byNum[$n]['text_ar'] . "\n" . $txt) : $txt;
+            }
+        }
+        foreach ($enData['hadiths'] ?? [] as $h) {
+            $n = (int)($h['hadithnumber'] ?? 0);
+            if ($n > 0) {
+                if (!isset($byNum[$n])) $byNum[$n] = ['num' => $n, 'text_bn' => '', 'text_ar' => '', 'text_en' => ''];
+                $txt = trim((string)($h['text'] ?? ''));
+                if ($txt !== '') $byNum[$n]['text_en'] = $byNum[$n]['text_en'] !== '' ? ($byNum[$n]['text_en'] . "\n" . $txt) : $txt;
             }
         }
         $saved = \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, array_values($byNum));
-        echo json_encode(['success' => $saved > 0, 'book' => $bookKey, 'saved' => $saved], JSON_UNESCAPED_UNICODE);
+        echo json_encode([
+            'success' => $saved > 0,
+            'book' => $bookKey,
+            'saved' => $saved,
+            'ben_count' => count($bnData['hadiths'] ?? []),
+            'ar_count' => count($arData['hadiths'] ?? []),
+            'en_count' => count($enData['hadiths'] ?? []),
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }

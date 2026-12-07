@@ -1682,115 +1682,7 @@ class Home extends Controller {
                 exit;
             }
 
-            $cacheDir = APPPATH . 'cache/quran';
-            if (!is_dir($cacheDir)) @mkdir($cacheDir, 0775, true);
-            $cacheFile = $cacheDir . "/surah_{$surahNum}.json";
-            if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 604800) {
-                $cached = @file_get_contents($cacheFile);
-                if ($cached) {
-                    $decoded = json_decode($cached, true);
-                    if (is_array($decoded)) {
-                        // Ensure custom DB is populated if empty for this surah
-                        $customRows = \App\Helpers\ScriptureOverrideHelper::getSurahFromCustomDb($surahNum);
-                        if (empty($customRows) && !empty($decoded['ayahs'])) {
-                            \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $decoded['ayahs']);
-                        }
-                        echo json_encode($applyOverrides($decoded), JSON_UNESCAPED_UNICODE);
-                        exit;
-                    }
-                }
-            }
-
-            // Live fetch from Al-Quran Cloud (100% database-free)
-            $apiUrl = "https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration";
-            $ch = curl_init($apiUrl);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 15,
-                CURLOPT_CONNECTTIMEOUT => 5,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
-            ]);
-            $resp = curl_exec($ch);
-            curl_close($ch);
-
-            if ($resp) {
-                $cJson = json_decode($resp, true);
-                if (isset($cJson['data'][0]['ayahs']) && isset($cJson['data'][1]['ayahs'])) {
-                    $uth = $cJson['data'][0];
-                    $bn  = $cJson['data'][1];
-                    $tr  = $cJson['data'][2] ?? null;
-
-                    $surahNameBn = $uth['englishName'] ?? "Surah $surahNum";
-                    $surahNameAr = $uth['name'] ?? "سورة $surahNum";
-                    $totalAyahs  = (int)($uth['numberOfAyahs'] ?? count($uth['ayahs']));
-
-                    $ayahs = [];
-                    foreach ($uth['ayahs'] as $idx => $a) {
-                        $aNum   = (int)$a['numberInSurah'];
-                        $arText = $a['text'] ?? '';
-                        $bnText = $bn['ayahs'][$idx]['text'] ?? '';
-                        $trText = $tr['ayahs'][$idx]['text'] ?? '';
-                        $sPad   = str_pad($surahNum, 3, '0', STR_PAD_LEFT);
-                        $aPad   = str_pad($aNum, 3, '0', STR_PAD_LEFT);
-                        $aud    = "https://everyayah.com/data/Alafasy_128kbps/{$sPad}{$aPad}.mp3";
-
-                        $ayahs[] = [
-                            'num'             => $aNum,
-                            'arabic'          => $arText,
-                            'bangla'          => $bnText,
-                            'transliteration' => $trText,
-                            'tafsir'          => null,
-                            'audio'           => $aud
-                        ];
-                    }
-
-                    if (function_exists('curl_init')) {
-                        $chT = curl_init("https://api.quran.com/api/v4/tafsirs/165/by_chapter/{$surahNum}?per_page=300");
-                        curl_setopt_array($chT, [
-                            CURLOPT_RETURNTRANSFER => true,
-                            CURLOPT_TIMEOUT => 10,
-                            CURLOPT_FOLLOWLOCATION => true,
-                            CURLOPT_SSL_VERIFYPEER => false,
-                            CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
-                        ]);
-                        $tResp = curl_exec($chT);
-                        curl_close($chT);
-                        $tJson = $tResp ? json_decode($tResp, true) : null;
-                        if (!empty($tJson['tafsirs']) && is_array($tJson['tafsirs'])) {
-                            $tMap = [];
-                            foreach ($tJson['tafsirs'] as $tf) {
-                                if (!empty($tf['verse_key']) && !empty($tf['text'])) {
-                                    $parts = explode(':', $tf['verse_key']);
-                                    if (isset($parts[1])) $tMap[(int)$parts[1]] = $tf['text'];
-                                }
-                            }
-                            foreach ($ayahs as &$ay) {
-                                $n = (int)($ay['num'] ?? 0);
-                                if (empty($ay['tafsir']) && isset($tMap[$n])) $ay['tafsir'] = $tMap[$n];
-                            }
-                            unset($ay);
-                        }
-                    }
-
-                    $payload = [
-                        'success'       => true,
-                        'source'        => 'live_api',
-                        'surah'         => $surahNum,
-                        'surah_name_bn' => $surahNameBn,
-                        'surah_name_ar' => $surahNameAr,
-                        'total_ayahs'   => $totalAyahs,
-                        'ayahs'         => $ayahs,
-                    ];
-                    @file_put_contents($cacheFile, json_encode($payload, JSON_UNESCAPED_UNICODE));
-                    \App\Helpers\ScriptureOverrideHelper::saveSurahToCustomDb($surahNum, $ayahs);
-                    echo json_encode($applyOverrides($payload), JSON_UNESCAPED_UNICODE);
-                    exit;
-                }
-            }
-
-            echo json_encode(['success' => false, 'error' => 'not_found', 'surah' => $surahNum]);
+            echo json_encode(['success' => false, 'error' => 'not_in_local_db', 'surah' => $surahNum]);
         } catch (\Exception $e) {
             echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         }
@@ -1825,14 +1717,16 @@ class Home extends Controller {
         if (!empty($ovTafsir['tafsir'])) {
             echo json_encode([
                 'success' => true,
-                'source'  => 'admin_override',
-                'tafsir'  => $ovTafsir['tafsir'],
-                'title'   => $tafsirTitle . ' (কাস্টম/সংশোধিত)',
+                'source'  => 'custom_db',
+                'tafsir'  => [
+                    'resource_name' => $tafsirTitle,
+                    'text'          => $ovTafsir['tafsir'],
+                ],
             ], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
-        // Check Cache first (Quran tafsirs do not change, cache for 7 days)
+        // Check local cache if available (no external API calls on frontend)
         $cacheKey = "quran_tafsir_{$tafsirId}_{$surahNum}_{$ayahNum}";
         $cachedData = \App\Helpers\Cache::get($cacheKey);
         if ($cachedData && !empty($cachedData['text'])) {
@@ -1844,82 +1738,7 @@ class Home extends Controller {
             exit;
         }
 
-        $fetchJson = function($url) {
-            $ch = curl_init($url);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 8,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT      => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) IslamicApp/1.0',
-            ]);
-            $resp = curl_exec($ch);
-            curl_close($ch);
-            return $resp ? json_decode($resp, true) : null;
-        };
-
-        // 1. Primary: Official Quran.com endpoint for specific single tafsir by ayah
-        $primaryUrl = "https://api.quran.com/api/v4/tafsirs/{$tafsirId}/by_ayah/{$surahNum}:{$ayahNum}";
-        $json = $fetchJson($primaryUrl);
-
-        $tafsirText = '';
-        if (!empty($json['tafsir']['text'])) {
-            $tafsirText = $json['tafsir']['text'];
-        } elseif (isset($json['tafsirs']) && is_array($json['tafsirs'])) {
-            foreach ($json['tafsirs'] as $item) {
-                if (isset($item['resource_id']) && (string)$item['resource_id'] === (string)$tafsirId && !empty($item['text'])) {
-                    $tafsirText = $item['text'];
-                    break;
-                }
-            }
-        }
-
-        // 2. If not found in primary endpoint, query bulk endpoint with verse_key and find matching resource_id
-        if (empty($tafsirText)) {
-            $bulkUrl = "https://api.quran.com/api/v4/quran/tafsirs?verse_key={$surahNum}:{$ayahNum}";
-            $bulkJson = $fetchJson($bulkUrl);
-            if (!empty($bulkJson['tafsirs']) && is_array($bulkJson['tafsirs'])) {
-                foreach ($bulkJson['tafsirs'] as $item) {
-                    if (isset($item['resource_id']) && (string)$item['resource_id'] === (string)$tafsirId && !empty($item['text'])) {
-                        $tafsirText = $item['text'];
-                        break;
-                    }
-                }
-            }
-        }
-
-        // 3. Fallback: If requested Bengali tafsir is empty for this specific verse, try other Bengali tafsirs
-        if (empty($tafsirText) && in_array($tafsirId, ['164', '165', '166', '381'])) {
-            $fallbackIds = ['165', '166', '164', '381'];
-            foreach ($fallbackIds as $fbId) {
-                if ($fbId === $tafsirId) continue;
-                $fbUrl = "https://api.quran.com/api/v4/tafsirs/{$fbId}/by_ayah/{$surahNum}:{$ayahNum}";
-                $fbJson = $fetchJson($fbUrl);
-                if (!empty($fbJson['tafsir']['text'])) {
-                    $tafsirText = $fbJson['tafsir']['text'];
-                    $tafsirTitle = ($tafsirNames[$fbId] ?? 'তাফসীর') . ' (বিকল্প)';
-                    break;
-                }
-            }
-        }
-
-        if (!empty($tafsirText)) {
-            $tafsirResult = [
-                'resource_name' => $tafsirTitle,
-                'text'          => $tafsirText
-            ];
-            \App\Helpers\Cache::set($cacheKey, $tafsirResult, 604800);
-            \App\Helpers\ScriptureOverrideHelper::saveTafsirToCustomDb($surahNum, $ayahNum, $tafsirText);
-
-            echo json_encode([
-                'success' => true,
-                'source'  => 'live_api',
-                'tafsir'  => $tafsirResult
-            ], JSON_UNESCAPED_UNICODE);
-            exit;
-        }
-
-        echo json_encode(['success' => false, 'error' => 'not_found']);
+        echo json_encode(['success' => false, 'error' => 'not_in_local_db']);
         exit;
     }
 
@@ -1983,65 +1802,14 @@ class Home extends Controller {
                         'text_ar'      => $ov['text_ar'] ?? null,
                         'text_en'      => $ov['text_en'] ?? null,
                         'grade_note'   => $ov['grade_note'] ?? '',
+                        'audio_url'    => $ov['audio_url'] ?? '',
                         'chapter_num'  => 0,
                         'chapter_name' => '',
                     ],
                 ], JSON_UNESCAPED_UNICODE);
                 exit;
             }
-            $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
-            $cdnBnUrl = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{$bookKey}/{$hadithNum}.json";
-            $cdnArUrl = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}/{$hadithNum}.json";
-            
-            $ch = curl_init($cdnBnUrl);
-            curl_setopt_array($ch, [
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 4,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_SSL_VERIFYPEER => false,
-                CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
-            ]);
-            $bnResp = curl_exec($ch);
-            curl_close($ch);
-
-            $bnJson = $bnResp ? json_decode($bnResp, true) : null;
-            $textBn = $bnJson['hadiths'][0]['text'] ?? null;
-
-            if ($textBn) {
-                $ch2 = curl_init($cdnArUrl);
-                curl_setopt_array($ch2, [
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_TIMEOUT        => 4,
-                    CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_SSL_VERIFYPEER => false,
-                    CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
-                ]);
-                $arResp = curl_exec($ch2);
-                curl_close($ch2);
-                $arJson = $arResp ? json_decode($arResp, true) : null;
-                $textAr = $arJson['hadiths'][0]['text'] ?? null;
-
-                \App\Helpers\ScriptureOverrideHelper::saveHadithBatchToCustomDb($bookKey, [[
-                    'num' => $hadithNum,
-                    'text_bn' => $textBn,
-                    'text_ar' => $textAr,
-                ]]);
-
-                echo json_encode([
-                    'success' => true,
-                    'source'  => 'live_cdn',
-                    'hadith'  => [
-                        'num'          => $hadithNum,
-                        'text_bn'      => $textBn,
-                        'text_ar'      => $textAr,
-                        'chapter_num'  => 0,
-                        'chapter_name' => '',
-                    ],
-                ], JSON_UNESCAPED_UNICODE);
-                exit;
-            }
-
-            echo json_encode(['success' => false, 'error' => 'not_found']);
+            echo json_encode(['success' => false, 'error' => 'not_in_local_db']);
             exit;
         }
 
