@@ -1716,7 +1716,7 @@ class Home extends Controller {
         $ovTafsir = \App\Helpers\ScriptureOverrideHelper::getAyahOverride($surahNum, $ayahNum);
         $colMap = ['165' => 'tafsir', '166' => 'tafsir_166', '164' => 'tafsir_164', '381' => 'tafsir_381'];
         $targetCol = $colMap[$tafsirId] ?? 'tafsir';
-        $chosenText = !empty($ovTafsir[$targetCol]) ? $ovTafsir[$targetCol] : ($ovTafsir['tafsir'] ?? '');
+        $chosenText = trim((string)($ovTafsir[$targetCol] ?? ''));
         if ($chosenText !== '') {
             echo json_encode([
                 'success' => true,

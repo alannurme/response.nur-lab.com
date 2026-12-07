@@ -46,38 +46,6 @@
                     <i class="fas fa-code"></i> পাবলিক API
                 </a>
 
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="font-size: 0.88rem; color: #d1fae5; font-weight: 700;">ক্বারী:</span>
-                    <select id="pageQuranReciterSelect" onchange="onPageReciterChange()" style="background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; font-weight: 700; padding: 8px 14px; border-radius: 10px; outline: none; cursor: pointer;">
-                        <option value="ar.alafasy">মিশারী রশীদ আল-আফাসী</option>
-                        <option value="ar.abdulbasitmurattal">আব্দুল বাসিত আব্দুস সামাদ</option>
-                        <option value="ar.sudais">আব্দুর রহমান আস-সুদাইস</option>
-                        <option value="ar.shatri">আবু বকর আশ-শাত্রী</option>
-                    </select>
-                </div>
-
-                <!-- Recitation Speed -->
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-size: 0.85rem; color: #d1fae5; font-weight: 700;">গতি:</span>
-                    <select id="pageAudioSpeedSelect" onchange="updateAudioSpeed()" style="background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.85rem; font-weight: 700; padding: 7px 10px; border-radius: 10px; outline: none; cursor: pointer;">
-                        <option value="0.75">০.৭৫x</option>
-                        <option value="1.0" selected>১.০x</option>
-                        <option value="1.25">১.২৫x</option>
-                        <option value="1.5">১.৫x</option>
-                    </select>
-                </div>
-
-                <!-- Recitation Repeat -->
-                <div style="display: flex; align-items: center; gap: 6px;">
-                    <span style="font-size: 0.85rem; color: #d1fae5; font-weight: 700;">রিপিট:</span>
-                    <select id="pageAudioRepeatSelect" style="background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.85rem; font-weight: 700; padding: 7px 10px; border-radius: 10px; outline: none; cursor: pointer;">
-                        <option value="1" selected>১ বার</option>
-                        <option value="2">২ বার</option>
-                        <option value="3">৩ বার</option>
-                    </select>
-                </div>
-
-
             </div>
         </div>
     </div>
@@ -776,10 +744,8 @@
                     <select onchange="changeAyahTafsir(${surahNum}, ${ayahNum}, this.value)" style="background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.5); color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.82rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; outline: none; cursor: pointer;">
                         <option value="165" ${activeTafsir == '165' ? 'selected' : ''}>তাফসীর আহসানুল বায়ান (বাংলা)</option>
                         <option value="166" ${activeTafsir == '166' ? 'selected' : ''}>তাফসীর আবু বকর জাকারিয়া (বাংলা)</option>
-                        <option value="164" ${activeTafsir == '164' ? 'selected' : ''}>তাফসীর ইবনে কাছীর (বাংলা)</option>
+                        <option value="164" ${activeTafsir == '164' ? 'selected' : ''}>তাফসীর ইবনে কাসীর (বাংলা)</option>
                         <option value="381" ${activeTafsir == '381' ? 'selected' : ''}>তাফসীর ফাতহুল মাজীদ (বাংলা)</option>
-                        <option value="169" ${activeTafsir == '169' ? 'selected' : ''}>Tafsir Ibn Kathir (English)</option>
-                        <option value="168" ${activeTafsir == '168' ? 'selected' : ''}>Ma'arif al-Qur'an (English)</option>
                     </select>
                 </div>
             </div>
