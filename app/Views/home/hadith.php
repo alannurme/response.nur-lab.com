@@ -3365,7 +3365,7 @@
         }
     }
 
-    function renderPageHadithChapterList(hadithList, bookObj, chapterNum, chapterName) {
+    function renderPageHadithChapterList(hadithList, bookObj, chapterNum, chapterName, meta = null) {
         const body = document.getElementById("pageHadithContentCard");
         if (!body) return;
 
@@ -3378,7 +3378,8 @@
             ` : '';
 
             const rawBen = (item.ben && item.ben.trim() !== '') ? item.ben : null;
-            const bnText = rawBen || "এই হাদিসটির বাংলা অনুবাদ উন্মুক্ত এপিআই ডাটাবেসে প্রক্রিয়াধীন রয়েছে।";
+            const rawEng = (item.eng && item.eng.trim() !== '') ? item.eng : null;
+            const bnText = rawBen || (rawEng ? `<em style="color:#fcd34d;">(বাংলা অনুবাদ না থাকায় ইংরেজি অনুবাদ প্রদর্শিত হচ্ছে):</em><br>${rawEng}` : "এই হাদিসটির বাংলা অনুবাদ উন্মুক্ত এপিআই ডাটাবেসে প্রক্রিয়াধীন রয়েছে।");
 
             return `
                 <div id="hadith-card-${item.num}" style="background: rgba(2, 44, 34, 0.75); border: 1px solid rgba(16,185,129,0.25); padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
@@ -3409,6 +3410,20 @@
             `;
         }).join('');
 
+        let chapterPagerHtml = '';
+        if (meta && meta.totalPages > 1) {
+            const safeName = (chapterName || '').replace(/'/g, "\\'");
+            chapterPagerHtml = `
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:rgba(2,44,34,0.85); border:1px solid rgba(16,185,129,0.3); padding:12px 18px; border-radius:14px; margin:16px 0;">
+                    <span style="color:#a7f3d0; font-size:0.9rem; font-weight:700;">অধ্যায় পৃষ্ঠা ${toBnNum(meta.chapterPage)} / ${toBnNum(meta.totalPages)} (হাদিস ${toBnNum(meta.batchStart)} - ${toBnNum(meta.batchEnd)})</span>
+                    <div style="display:flex; gap:8px;">
+                        ${meta.chapterPage > 1 ? `<button onclick="fetchChapterHadithsFromCDN('${bookObj.id}', ${meta.startNum}, ${meta.endNum}, '${safeName}', null, ${meta.chapterPage - 1})" style="background:rgba(16,185,129,0.2); border:1px solid #10b981; color:#fff; padding:6px 14px; border-radius:8px; font-weight:700; cursor:pointer;">&laquo; পূর্ববর্তী</button>` : ''}
+                        ${meta.chapterPage < meta.totalPages ? `<button onclick="fetchChapterHadithsFromCDN('${bookObj.id}', ${meta.startNum}, ${meta.endNum}, '${safeName}', null, ${meta.chapterPage + 1})" style="background:#10b981; border:none; color:#fff; padding:6px 14px; border-radius:8px; font-weight:700; cursor:pointer;">পরবর্তী &raquo;</button>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
         body.innerHTML = `
             <div style="background: rgba(2, 44, 34, 0.85); border: 1px solid rgba(16,185,129,0.3); padding: 18px 24px; border-radius: 16px; margin-bottom: 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
                 <div>
@@ -3419,12 +3434,14 @@
                         </button>
                     </div>
                     <div style="font-size: 0.88rem; color: #a7f3d0; margin-top: 4px;">
-                        ${chapterName ? '<strong style="color: #34d399;">' + chapterName + '</strong> | ' : ''}মোট <strong style="color: #34d399;">${toBnNum(hadithList.length)}টি</strong> হাদিস
+                        ${chapterName ? '<strong style="color: #34d399;">' + chapterName + '</strong> | ' : ''}মোট <strong style="color: #34d399;">${toBnNum(hadithList.length)}টি</strong> হাদিস (এই পৃষ্ঠায়)
                     </div>
                 </div>
                 <span style="font-size: 0.8rem; background: rgba(16,185,129,0.2); color: #34d399; padding: 4px 12px; border-radius: 12px; font-weight: 700;"><i class="fas fa-bolt" style="margin-right: 4px;"></i> সরাসরি অনলাইন</span>
             </div>
+            ${chapterPagerHtml}
             ${hadithsCardsHtml}
+            ${chapterPagerHtml}
         `;
     }
 
@@ -3559,11 +3576,19 @@
             }
         } catch(e) {}
 
-        // Fetch directly from ultra-fast CDN APIs (100% database-free)
-        const [benText, araText] = await Promise.all([
+        // Fetch directly from ultra-fast CDN APIs (100% database-free) with backend fallback
+        let [benText, araText] = await Promise.all([
             fetchHadithFromCDNs(`ben-${book}`, num),
             fetchHadithFromCDNs(`ara-${book}`, num)
         ]);
+
+        if (!benText && !araText) {
+            const dbData = await fetchHadithFromLocalDB(book, num);
+            if (dbData) {
+                benText = dbData.text_bn || null;
+                araText = dbData.text_ar || null;
+            }
+        }
 
         let engText = null;
         if (!benText) {
@@ -3577,37 +3602,64 @@
             ara: araText
         };
 
-        hadithCache[cacheKey] = res;
-        try { sessionStorage.setItem('hadith_' + cacheKey, JSON.stringify(res)); } catch(e) {}
+        if (benText || engText || araText) {
+            hadithCache[cacheKey] = res;
+            try { sessionStorage.setItem('hadith_' + cacheKey, JSON.stringify(res)); } catch(e) {}
+        }
         return res;
     }
 
-    async function fetchChapterHadithsFromCDN(book, startNum, endNum, chapterName, bookObj) {
+    async function fetchChapterHadithsFromCDN(book, startNum, endNum, chapterName, bookObj, chapterPage = 1) {
+        if (!bookObj) {
+            bookObj = pageHadithBookList.find(b => b.id === book) || { id: book, name: book, total: endNum };
+        }
+        const chapterPerPage = 25;
+        const totalInChapter = Math.max(1, endNum - startNum + 1);
+        const totalPages = Math.ceil(totalInChapter / chapterPerPage);
+        chapterPage = Math.max(1, Math.min(chapterPage, totalPages));
+        const batchStart = startNum + (chapterPage - 1) * chapterPerPage;
+        const batchEnd = Math.min(endNum, batchStart + chapterPerPage - 1);
+
         const body = document.getElementById("pageHadithContentCard");
         if (body) {
             body.innerHTML = `
                 <div style="text-align: center; padding: 60px 0; color: #a7f3d0;">
                     <i class="fas fa-spinner fa-spin" style="font-size: 2.2rem; margin-bottom: 14px; display: block; color: #10b981;"></i>
-                    <div style="font-size: 1.1rem; font-weight: 700;">${chapterName || 'অধ্যায়'} (হাদিস ${toBnNum(startNum)} - ${toBnNum(endNum)}) সিডিএন থেকে দ্রুত লোড হচ্ছে...</div>
+                    <div style="font-size: 1.1rem; font-weight: 700;">${chapterName || 'অধ্যায়'} (হাদিস ${toBnNum(batchStart)} - ${toBnNum(batchEnd)}) লোড হচ্ছে...</div>
                 </div>
             `;
         }
         const promises = [];
-        // Limit max in a single chapter display to 50 hadiths for blazing speed
-        const maxEnd = Math.min(endNum, startNum + 49);
-        for (let i = startNum; i <= maxEnd; i++) {
+        const numsList = [];
+        for (let i = batchStart; i <= batchEnd; i++) {
+            numsList.push(i);
             promises.push(fetchSingleHadithFast(book, i));
         }
         try {
-            const results = await Promise.all(promises);
-            const validResults = results.filter(r => r !== null && (r.ben || r.eng || r.ara));
+            const [results, ovMap] = await Promise.all([
+                Promise.all(promises),
+                fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
+            ]);
+            const merged = results.map(r => {
+                const ov = ovMap[r.num];
+                if (ov) {
+                    if (ov.text_bn) r.ben = ov.text_bn;
+                    if (ov.text_ar) r.ara = ov.text_ar;
+                    if (ov.text_en) r.eng = ov.text_en;
+                }
+                return r;
+            });
+            const validResults = merged.filter(r => r !== null && (r.ben || r.eng || r.ara));
             if (validResults.length > 0) {
-                renderPageHadithChapterList(validResults, bookObj, 0, chapterName || (`হাদিস ${toBnNum(startNum)} - ${toBnNum(endNum)}`));
+                renderPageHadithChapterList(validResults, bookObj, 0, chapterName || (`হাদিস ${toBnNum(startNum)} - ${toBnNum(endNum)}`), {
+                    startNum, endNum, batchStart, batchEnd, chapterPage, totalPages
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
             } else {
-                renderPageFallbackHadithCard(bookObj.name, startNum);
+                renderPageFallbackHadithCard(bookObj.name, batchStart);
             }
         } catch(e) {
-            renderPageFallbackHadithCard(bookObj.name, startNum);
+            renderPageFallbackHadithCard(bookObj.name, batchStart);
         }
     }
 
@@ -3636,12 +3688,26 @@
 
     async function fetchPageHadithBatchFromCDN(book, pageNum, highlightNum, bookObj, startHadith, endHadith) {
         const promises = [];
+        const numsList = [];
         for (let i = startHadith; i <= endHadith; i++) {
+            numsList.push(i);
             promises.push(fetchSingleHadithFast(book, i));
         }
         try {
-            const results = await Promise.all(promises);
-            const validResults = results.filter(r => r !== null && (r.ben || r.eng || r.ara));
+            const [results, ovMap] = await Promise.all([
+                Promise.all(promises),
+                fetch(`<?= URLROOT ?>/api/hadith/overrides?book=${encodeURIComponent(book)}&nums=${numsList.join(',')}`).then(r => r.json()).then(d => d.overrides || {}).catch(() => ({}))
+            ]);
+            const merged = results.map(r => {
+                const ov = ovMap[r.num];
+                if (ov) {
+                    if (ov.text_bn) r.ben = ov.text_bn;
+                    if (ov.text_ar) r.ara = ov.text_ar;
+                    if (ov.text_en) r.eng = ov.text_en;
+                }
+                return r;
+            });
+            const validResults = merged.filter(r => r !== null && (r.ben || r.eng || r.ara));
             if (validResults.length > 0) {
                 renderPageHadithBatchList(validResults, bookObj, pageNum, highlightNum);
             } else {

@@ -42,6 +42,16 @@ $routes->get('api/quran/tafsir', 'Home::api_quran_tafsir');
 $routes->get('api/hadith/books', 'Home::api_hadith_books');
 $routes->get('api/hadith/chapters', 'Home::api_hadith_chapters');
 $routes->get('api/hadith/list', 'Home::api_hadith_list');
+$routes->get('api/hadith/overrides', 'Home::api_hadith_overrides');
+$routes->get('admin/quran_manage', 'Admin::quran_manage');
+$routes->post('admin/quran_save_override', 'Admin::quran_save_override');
+$routes->post('admin/quran_delete_override', 'Admin::quran_delete_override');
+$routes->get('admin/hadith_manage', 'Admin::hadith_manage');
+$routes->post('admin/hadith_save_override', 'Admin::hadith_save_override');
+$routes->post('admin/hadith_delete_override', 'Admin::hadith_delete_override');
+$routes->post('admin/scripture_db_save', 'Admin::scripture_db_save');
+$routes->post('admin/scripture_db_test', 'Admin::scripture_db_test');
+$routes->post('admin/scripture_db_create_table', 'Admin::scripture_db_create_table');
 $routes->get('home/check_yt_live_ajax', 'Home::check_yt_live_ajax');
 $routes->get('api/check_yt_live', 'Home::check_yt_live_ajax');
 

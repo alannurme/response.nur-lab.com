@@ -7903,6 +7903,259 @@ class Admin extends Controller {
         }
         exit;
     }
+
+    public function quran_manage() {
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $surahNum = max(1, min(114, (int)($_GET['surah'] ?? 1)));
+        $overrides = \App\Helpers\ScriptureOverrideHelper::getSurahOverrides($surahNum);
+        $dbConfig = \App\Helpers\ScriptureOverrideHelper::getDbConfig();
+
+        // Fetch ayahs from cache or live API so admin sees current text
+        $ayahs = [];
+        $surahName = "Surah {$surahNum}";
+        $cacheFile = APPPATH . "cache/quran/surah_{$surahNum}.json";
+        $rawJson = is_file($cacheFile) ? @file_get_contents($cacheFile) : null;
+        if (!$rawJson && function_exists('curl_init')) {
+            $ch = curl_init("https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration");
+            curl_setopt_array($ch, [
+                CURLOPT_RETURNTRANSFER => true,
+                CURLOPT_TIMEOUT => 12,
+                CURLOPT_FOLLOWLOCATION => true,
+                CURLOPT_SSL_VERIFYPEER => false,
+                CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+            ]);
+            $resp = curl_exec($ch);
+            curl_close($ch);
+            if ($resp) {
+                $cJson = json_decode($resp, true);
+                if (isset($cJson['data'][0]['ayahs']) && isset($cJson['data'][1]['ayahs'])) {
+                    $uth = $cJson['data'][0];
+                    $bn  = $cJson['data'][1];
+                    $tr  = $cJson['data'][2] ?? null;
+                    $built = [];
+                    foreach ($uth['ayahs'] as $idx => $a) {
+                        $built[] = [
+                            'num' => (int)$a['numberInSurah'],
+                            'arabic' => $a['text'] ?? '',
+                            'bangla' => $bn['ayahs'][$idx]['text'] ?? '',
+                            'transliteration' => $tr['ayahs'][$idx]['text'] ?? '',
+                            'tafsir' => null,
+                        ];
+                    }
+                    $rawJson = json_encode([
+                        'success' => true,
+                        'surah' => $surahNum,
+                        'surah_name_bn' => $uth['englishName'] ?? $surahName,
+                        'surah_name_ar' => $uth['name'] ?? '',
+                        'total_ayahs' => (int)($uth['numberOfAyahs'] ?? count($built)),
+                        'ayahs' => $built,
+                    ], JSON_UNESCAPED_UNICODE);
+                    if (!is_dir(dirname($cacheFile))) @mkdir(dirname($cacheFile), 0775, true);
+                    @file_put_contents($cacheFile, $rawJson);
+                }
+            }
+        }
+        if ($rawJson) {
+            $parsed = json_decode($rawJson, true);
+            if (!empty($parsed['ayahs'])) {
+                $surahName = ($parsed['surah_name_bn'] ?? $surahName) . (!empty($parsed['surah_name_ar']) ? ' - ' . $parsed['surah_name_ar'] : '');
+                foreach ($parsed['ayahs'] as $a) {
+                    $num = (int)$a['num'];
+                    $ov = $overrides[$num] ?? null;
+                    $ayahs[] = [
+                        'num' => $num,
+                        'arabic' => !empty($ov['arabic']) ? $ov['arabic'] : ($a['arabic'] ?? ''),
+                        'bangla' => !empty($ov['bangla']) ? $ov['bangla'] : ($a['bangla'] ?? ''),
+                        'transliteration' => !empty($ov['transliteration']) ? $ov['transliteration'] : ($a['transliteration'] ?? ''),
+                        'tafsir' => $ov['tafsir'] ?? '',
+                        'is_edited' => !empty($ov['_edited']),
+                    ];
+                }
+            }
+        } elseif (!empty($overrides)) {
+            foreach ($overrides as $num => $ov) {
+                $ayahs[] = [
+                    'num' => (int)$num,
+                    'arabic' => $ov['arabic'] ?? '',
+                    'bangla' => $ov['bangla'] ?? '',
+                    'transliteration' => $ov['transliteration'] ?? '',
+                    'tafsir' => $ov['tafsir'] ?? '',
+                    'is_edited' => !empty($ov['_edited']),
+                ];
+            }
+        }
+
+        $this->view('admin/quran_manage', [
+            'current_page' => 'quran_manage',
+            'title' => 'আল-কুরআন কন্ট্রোল ও অনুবাদ এডিট',
+            'surah_num' => $surahNum,
+            'surah_name' => $surahName,
+            'ayahs' => $ayahs,
+            'db_config' => $dbConfig['quran'],
+            'settings' => $this->siteSettings,
+        ]);
+    }
+
+    public function quran_save_override() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $surahNum = max(1, min(114, (int)($_POST['surah_num'] ?? 1)));
+            $ayahNum  = max(1, (int)($_POST['ayah_num'] ?? 1));
+            \App\Helpers\ScriptureOverrideHelper::saveAyahOverride(
+                $surahNum,
+                $ayahNum,
+                trim($_POST['arabic'] ?? ''),
+                trim($_POST['bangla'] ?? ''),
+                trim($_POST['transliteration'] ?? ''),
+                trim($_POST['tafsir'] ?? '')
+            );
+            header('Location: ' . URLROOT . '/admin/quran_manage?surah=' . $surahNum . '&msg=saved#ayah-' . $ayahNum);
+            exit;
+        }
+        header('Location: ' . URLROOT . '/admin/quran_manage');
+        exit;
+    }
+
+    public function quran_delete_override() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $surahNum = max(1, min(114, (int)($_POST['surah_num'] ?? 1)));
+            $ayahNum  = max(1, (int)($_POST['ayah_num'] ?? 1));
+            \App\Helpers\ScriptureOverrideHelper::deleteAyahOverride($surahNum, $ayahNum);
+            header('Location: ' . URLROOT . '/admin/quran_manage?surah=' . $surahNum . '&msg=reset');
+            exit;
+        }
+        header('Location: ' . URLROOT . '/admin/quran_manage');
+        exit;
+    }
+
+    public function hadith_manage() {
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $books = [
+            'ben-bukhari' => 'সহীহ বুখারী',
+            'ben-muslim' => 'সহীহ মুসলিম',
+            'ben-nasai' => 'নাসাঈ',
+            'ben-abudawud' => 'আবু দাউদ',
+            'ben-tirmidhi' => 'তিরমিযী',
+            'ben-ibnmajah' => 'ইবনু মাজাহ',
+            'ben-malik' => 'মুয়াত্তা মালিক',
+            'ben-nawawi' => '৪০ হাদিস (ইমাম নববী)',
+        ];
+        $bookKey = trim($_GET['book'] ?? 'ben-bukhari');
+        if (!isset($books[$bookKey])) $bookKey = 'ben-bukhari';
+        $hadithNum = max(1, (int)($_GET['num'] ?? 1));
+
+        $ov = \App\Helpers\ScriptureOverrideHelper::getHadithOverride($bookKey, $hadithNum);
+        $textAr = $ov['text_ar'] ?? '';
+        $textBn = $ov['text_bn'] ?? '';
+        $textEn = $ov['text_en'] ?? '';
+        $gradeNote = $ov['grade_note'] ?? '';
+
+        if (($textBn === '' || $textAr === '') && function_exists('curl_init')) {
+            $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
+            $fetchCdn = function($url) {
+                $ch = curl_init($url);
+                curl_setopt_array($ch, [
+                    CURLOPT_RETURNTRANSFER => true,
+                    CURLOPT_TIMEOUT => 5,
+                    CURLOPT_FOLLOWLOCATION => true,
+                    CURLOPT_SSL_VERIFYPEER => false,
+                    CURLOPT_USERAGENT => 'Mozilla/5.0 NurLabApp/1.0',
+                ]);
+                $r = curl_exec($ch);
+                curl_close($ch);
+                $j = $r ? json_decode($r, true) : null;
+                return $j['hadiths'][0]['text'] ?? '';
+            };
+            if ($textBn === '') $textBn = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{$bookKey}/{$hadithNum}.json");
+            if ($textAr === '') $textAr = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}/{$hadithNum}.json");
+            if ($textEn === '') $textEn = $fetchCdn("https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/eng-{$rawKey}/{$hadithNum}.json");
+        }
+
+        $editedList = \App\Helpers\ScriptureOverrideHelper::listHadithOverrides();
+        $dbConfig = \App\Helpers\ScriptureOverrideHelper::getDbConfig();
+
+        $this->view('admin/hadith_manage', [
+            'current_page' => 'hadith_manage',
+            'title' => 'আল-হাদিস কন্ট্রোল ও অনুবাদ এডিট',
+            'books' => $books,
+            'book_key' => $bookKey,
+            'hadith_num' => $hadithNum,
+            'current_hadith' => [
+                'text_ar' => $textAr,
+                'text_bn' => $textBn,
+                'text_en' => $textEn,
+                'grade_note' => $gradeNote,
+                'is_edited' => !empty($ov['_edited']),
+            ],
+            'edited_list' => $editedList,
+            'db_config' => $dbConfig['hadith'],
+            'settings' => $this->siteSettings,
+        ]);
+    }
+
+    public function hadith_save_override() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $bookKey = trim($_POST['book_key'] ?? 'ben-bukhari');
+            $hadithNum = max(1, (int)($_POST['hadith_num'] ?? 1));
+            \App\Helpers\ScriptureOverrideHelper::saveHadithOverride(
+                $bookKey,
+                $hadithNum,
+                trim($_POST['text_ar'] ?? ''),
+                trim($_POST['text_bn'] ?? ''),
+                trim($_POST['text_en'] ?? ''),
+                trim($_POST['grade_note'] ?? '')
+            );
+            header('Location: ' . URLROOT . '/admin/hadith_manage?book=' . urlencode($bookKey) . '&num=' . $hadithNum . '&msg=saved');
+            exit;
+        }
+        header('Location: ' . URLROOT . '/admin/hadith_manage');
+        exit;
+    }
+
+    public function hadith_delete_override() {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $bookKey = trim($_POST['book_key'] ?? 'ben-bukhari');
+            $hadithNum = max(1, (int)($_POST['hadith_num'] ?? 1));
+            \App\Helpers\ScriptureOverrideHelper::deleteHadithOverride($bookKey, $hadithNum);
+            header('Location: ' . URLROOT . '/admin/hadith_manage?book=' . urlencode($bookKey) . '&num=' . $hadithNum . '&msg=reset');
+            exit;
+        }
+        header('Location: ' . URLROOT . '/admin/hadith_manage');
+        exit;
+    }
+
+    public function scripture_db_save() {
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $type = ($_POST['db_type'] ?? 'quran') === 'hadith' ? 'hadith' : 'quran';
+        \App\Helpers\ScriptureOverrideHelper::saveDbConfig($type, $_POST);
+        $redirect = ($type === 'hadith') ? '/admin/hadith_manage?msg=db_saved' : '/admin/quran_manage?msg=db_saved';
+        header('Location: ' . URLROOT . $redirect);
+        exit;
+    }
+
+    public function scripture_db_test() {
+        header('Content-Type: application/json; charset=utf-8');
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $type = ($_POST['db_type'] ?? 'quran') === 'hadith' ? 'hadith' : 'quran';
+        $cfg = $_POST;
+        if (empty($cfg['password'])) {
+            $saved = \App\Helpers\ScriptureOverrideHelper::getDbConfig();
+            $cfg['password'] = $saved[$type]['password'] ?? '';
+        }
+        echo json_encode(\App\Helpers\ScriptureOverrideHelper::testCustomDb($type, $cfg), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function scripture_db_create_table() {
+        header('Content-Type: application/json; charset=utf-8');
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $type = ($_POST['db_type'] ?? 'quran') === 'hadith' ? 'hadith' : 'quran';
+        echo json_encode(\App\Helpers\ScriptureOverrideHelper::createStandardTable($type), JSON_UNESCAPED_UNICODE);
+        exit;
+    }
 }
 
 

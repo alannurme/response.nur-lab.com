@@ -1631,12 +1631,46 @@ class Home extends Controller {
         }
 
         try {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $overrides = \App\Helpers\ScriptureOverrideHelper::getSurahOverrides($surahNum);
+
+            $applyOverrides = function(array $payload) use ($overrides) {
+                if (empty($overrides) || empty($payload['ayahs'])) return $payload;
+                foreach ($payload['ayahs'] as &$ay) {
+                    $num = (int)($ay['num'] ?? 0);
+                    if (isset($overrides[$num])) {
+                        $ov = $overrides[$num];
+                        if (!empty($ov['arabic'])) $ay['arabic'] = $ov['arabic'];
+                        if (!empty($ov['bangla'])) $ay['bangla'] = $ov['bangla'];
+                        if (!empty($ov['transliteration'])) $ay['transliteration'] = $ov['transliteration'];
+                        if (!empty($ov['tafsir'])) $ay['tafsir'] = $ov['tafsir'];
+                    }
+                }
+                unset($ay);
+                return $payload;
+            };
+
+            $cacheDir = APPPATH . 'cache/quran';
+            if (!is_dir($cacheDir)) @mkdir($cacheDir, 0775, true);
+            $cacheFile = $cacheDir . "/surah_{$surahNum}.json";
+            if (is_file($cacheFile) && (time() - filemtime($cacheFile)) < 604800) {
+                $cached = @file_get_contents($cacheFile);
+                if ($cached) {
+                    $decoded = json_decode($cached, true);
+                    if (is_array($decoded)) {
+                        echo json_encode($applyOverrides($decoded), JSON_UNESCAPED_UNICODE);
+                        exit;
+                    }
+                }
+            }
+
             // Live fetch from Al-Quran Cloud (100% database-free)
             $apiUrl = "https://api.alquran.cloud/v1/surah/{$surahNum}/editions/quran-uthmani,bn.bengali,en.transliteration";
             $ch = curl_init($apiUrl);
             curl_setopt_array($ch, [
                 CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_TIMEOUT        => 6,
+                CURLOPT_TIMEOUT        => 15,
+                CURLOPT_CONNECTTIMEOUT => 5,
                 CURLOPT_FOLLOWLOCATION => true,
                 CURLOPT_SSL_VERIFYPEER => false,
                 CURLOPT_USERAGENT      => 'Mozilla/5.0 NurLabApp/1.0',
@@ -1675,7 +1709,7 @@ class Home extends Controller {
                         ];
                     }
 
-                    echo json_encode([
+                    $payload = [
                         'success'       => true,
                         'source'        => 'live_api',
                         'surah'         => $surahNum,
@@ -1683,7 +1717,9 @@ class Home extends Controller {
                         'surah_name_ar' => $surahNameAr,
                         'total_ayahs'   => $totalAyahs,
                         'ayahs'         => $ayahs,
-                    ], JSON_UNESCAPED_UNICODE);
+                    ];
+                    @file_put_contents($cacheFile, json_encode($payload, JSON_UNESCAPED_UNICODE));
+                    echo json_encode($applyOverrides($payload), JSON_UNESCAPED_UNICODE);
                     exit;
                 }
             }
@@ -1717,6 +1753,18 @@ class Home extends Controller {
         ];
 
         $tafsirTitle = $tafsirNames[$tafsirId] ?? 'তাফসীর';
+
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $ovTafsir = \App\Helpers\ScriptureOverrideHelper::getAyahOverride($surahNum, $ayahNum);
+        if (!empty($ovTafsir['tafsir'])) {
+            echo json_encode([
+                'success' => true,
+                'source'  => 'admin_override',
+                'tafsir'  => $ovTafsir['tafsir'],
+                'title'   => $tafsirTitle . ' (কাস্টম/সংশোধিত)',
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
 
         // Check Cache first (Quran tafsirs do not change, cache for 7 days)
         $cacheKey = "quran_tafsir_{$tafsirId}_{$surahNum}_{$ayahNum}";
@@ -1856,6 +1904,24 @@ class Home extends Controller {
         $hadithNum = isset($_GET['num']) ? (int)$_GET['num'] : null;
 
         if ($hadithNum !== null) {
+            require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+            $ov = \App\Helpers\ScriptureOverrideHelper::getHadithOverride($bookKey, $hadithNum);
+            if ($ov && (!empty($ov['text_bn']) || !empty($ov['text_ar']) || !empty($ov['text_en']))) {
+                echo json_encode([
+                    'success' => true,
+                    'source'  => 'custom_db_or_override',
+                    'hadith'  => [
+                        'num'          => $hadithNum,
+                        'text_bn'      => $ov['text_bn'] ?? null,
+                        'text_ar'      => $ov['text_ar'] ?? null,
+                        'text_en'      => $ov['text_en'] ?? null,
+                        'grade_note'   => $ov['grade_note'] ?? '',
+                        'chapter_num'  => 0,
+                        'chapter_name' => '',
+                    ],
+                ], JSON_UNESCAPED_UNICODE);
+                exit;
+            }
             $rawKey = preg_replace('/^(ben|ara|eng)-/', '', $bookKey);
             $cdnBnUrl = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/{$bookKey}/{$hadithNum}.json";
             $cdnArUrl = "https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-{$rawKey}/{$hadithNum}.json";
@@ -1907,6 +1973,17 @@ class Home extends Controller {
         }
 
         echo json_encode(['success' => false, 'error' => 'use_cdn_direct'], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_hadith_overrides() {
+        header('Content-Type: application/json; charset=utf-8');
+        $bookKey = trim($_GET['book'] ?? 'ben-bukhari');
+        $numsRaw = trim($_GET['nums'] ?? '');
+        $nums = array_filter(array_map('intval', explode(',', $numsRaw)), fn($n) => $n > 0);
+        require_once APPPATH . 'Helpers/ScriptureOverrideHelper.php';
+        $map = \App\Helpers\ScriptureOverrideHelper::getHadithOverridesBatch($bookKey, $nums);
+        echo json_encode(['success' => true, 'overrides' => $map], JSON_UNESCAPED_UNICODE);
         exit;
     }
 

@@ -1398,7 +1398,7 @@ ${enText}`;
         // 2. Fetch from Local Database API (with fast 2.5s timeout)
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 2500);
+            const timeoutId = setTimeout(() => controller.abort(), 12000);
             const dbRes = await fetch(`<?= URLROOT ?>/api/quran/surah?num=${surahNum}`, { signal: controller.signal });
             clearTimeout(timeoutId);
             if (dbRes.ok) {

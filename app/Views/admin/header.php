@@ -936,6 +936,22 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
+                <?php $scripture_active = in_array($current_page, ['quran_manage', 'hadith_manage']); ?>
+                <div class="dropdown-wrapper">
+                    <div class="nav-item has-dropdown <?= $scripture_active ? 'active' : '' ?>">
+                        <i class="fas fa-book-quran" style="color: #059669;"></i><span>Quran &amp; Hadith</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-content" <?= $scripture_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/quran_manage" class="<?= $current_page == 'quran_manage' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-quran"></i> Al-Quran &amp; DB
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/hadith_manage" class="<?= $current_page == 'hadith_manage' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-book-open"></i> Al-Hadith &amp; DB
+                        </a>
+                    </div>
+                </div>
+
                 <?php $records_active = in_array($current_page, ['records', 'records_add', 'records_persons', 'records_person_view', 'records_categories', 'records_verification', 'open_database', 'open_database_add', 'open_database_records', 'open_database_categories', 'open_database_verification']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $records_active ? 'active' : '' ?>">
