@@ -2593,6 +2593,17 @@ if (!function_exists('getBengaliDate')) {
         }
     })();
     </script>
+    <?php
+    $adsenseEnabled = ($data['settings']['adsense_enabled'] ?? '0') === '1';
+    $adsenseClientId = trim((string)($data['settings']['adsense_client_id'] ?? ''));
+    $adsenseAutoAds = ($data['settings']['adsense_auto_ads'] ?? '1') === '1';
+    if ($adsenseEnabled && $adsenseClientId !== ''):
+    ?>
+    <meta name="google-adsense-account" content="<?= htmlspecialchars($adsenseClientId) ?>">
+    <?php if ($adsenseAutoAds): ?>
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?= htmlspecialchars($adsenseClientId) ?>" crossorigin="anonymous"></script>
+    <?php endif; ?>
+    <?php endif; ?>
 </head>
 <?php 
 $raw_req_uri = $_SERVER['REQUEST_URI'] ?? '';
