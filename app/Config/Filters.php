@@ -91,6 +91,7 @@ class Filters extends BaseFilters
                 'admin/delete_post*',
                 'admin/delete_category*',
                 'admin/bulk_post_status*',
+                'admin/gemini_tts',
                 'toggle_bookmark/*',
                 'api/*'
             ]],

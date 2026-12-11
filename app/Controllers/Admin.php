@@ -3468,9 +3468,12 @@ class Admin extends Controller {
                     $settings['man_enabled'] = '0';
                 }
 
-                // Preserve existing SMTP password if left empty
+                // Preserve existing SMTP password & Gemini API key if left empty
                 if (empty($settings['smtp_pass'])) {
                     unset($settings['smtp_pass']);
+                }
+                if (empty($settings['gemini_api_key'])) {
+                    unset($settings['gemini_api_key']);
                 }
 
                 $adminModel->updateSettings($settings);
@@ -3483,6 +3486,132 @@ class Admin extends Controller {
         $data['categories'] = $adminModel->getCategories();
         $data['current_page'] = 'settings';
         $this->view('admin/settings', $data);
+    }
+
+    public function gemini_tts() {
+        header('Content-Type: application/json; charset=utf-8');
+        if (empty($_SESSION['admin_id'])) {
+            http_response_code(401);
+            echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+            exit;
+        }
+
+        $raw = file_get_contents('php://input');
+        $payload = json_decode($raw, true);
+        if (!is_array($payload)) $payload = $_POST;
+
+        $text = trim((string)($payload['text'] ?? ''));
+        $voice = trim((string)($payload['voice'] ?? ($this->siteSettings['gemini_tts_voice'] ?? 'Kore')));
+        $allowedVoices = ['Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda', 'Orus', 'Zephyr'];
+        if (!in_array($voice, $allowedVoices, true)) $voice = 'Kore';
+
+        if ($text === '') {
+            echo json_encode(['success' => false, 'error' => 'পড়ার জন্য কোনো টেক্সট পাওয়া যায়নি।']);
+            exit;
+        }
+
+        // Keep request within safe single-turn TTS length
+        if (mb_strlen($text, 'UTF-8') > 4500) {
+            $text = mb_substr($text, 0, 4500, 'UTF-8');
+        }
+
+        $apiKey = trim((string)($this->siteSettings['gemini_api_key'] ?? ''));
+        if ($apiKey === '') {
+            echo json_encode(['success' => false, 'error' => 'Gemini API Key সেট করা নেই। Site Settings থেকে Gemini API Key সেভ করুন।']);
+            exit;
+        }
+
+        $url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=' . urlencode($apiKey);
+        $reqBody = json_encode([
+            'contents' => [
+                ['parts' => [['text' => "Read the following text clearly, naturally, and accurately:\n\n" . $text]]]
+            ],
+            'generationConfig' => [
+                'responseModalities' => ['AUDIO'],
+                'speechConfig' => [
+                    'voiceConfig' => [
+                        'prebuiltVoiceConfig' => ['voiceName' => $voice]
+                    ]
+                ]
+            ]
+        ], JSON_UNESCAPED_UNICODE);
+
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_POST           => true,
+            CURLOPT_POSTFIELDS     => $reqBody,
+            CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
+            CURLOPT_TIMEOUT        => 60,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_SSL_VERIFYPEER => false,
+        ]);
+        $resp = curl_exec($ch);
+        $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $curlErr = curl_error($ch);
+        curl_close($ch);
+
+        if (!$resp || $httpCode !== 200) {
+            $errJson = $resp ? json_decode($resp, true) : null;
+            $errMsg = $errJson['error']['message'] ?? ($curlErr ?: 'Gemini API থেকে অডিও পাওয়া যায়নি (HTTP ' . $httpCode . ')');
+            echo json_encode(['success' => false, 'error' => $errMsg], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+
+        $json = json_decode($resp, true);
+        $inline = null;
+        foreach ($json['candidates'][0]['content']['parts'] ?? [] as $part) {
+            if (!empty($part['inlineData']['data'])) {
+                $inline = $part['inlineData'];
+                break;
+            }
+        }
+
+        if (!$inline) {
+            echo json_encode(['success' => false, 'error' => 'Gemini থেকে অডিও ডেটা পাওয়া যায়নি।']);
+            exit;
+        }
+
+        $mime = (string)($inline['mimeType'] ?? 'audio/L16;codec=pcm;rate=24000');
+        $rawAudio = base64_decode($inline['data']);
+
+        // Wrap raw PCM (L16) into a playable WAV container
+        if (stripos($mime, 'L16') !== false || stripos($mime, 'pcm') !== false) {
+            $sampleRate = 24000;
+            if (preg_match('/rate=(\d+)/i', $mime, $m)) {
+                $sampleRate = (int)$m[1];
+            }
+            $channels = 1;
+            $bitsPerSample = 16;
+            $dataSize = strlen($rawAudio);
+            $byteRate = $sampleRate * $channels * ($bitsPerSample / 8);
+            $blockAlign = $channels * ($bitsPerSample / 8);
+            $wavHeader = pack(
+                'A4VA4A4VvvVVvvA4V',
+                'RIFF',
+                36 + $dataSize,
+                'WAVE',
+                'fmt ',
+                16,
+                1,
+                $channels,
+                $sampleRate,
+                $byteRate,
+                $blockAlign,
+                $bitsPerSample,
+                'data',
+                $dataSize
+            );
+            $rawAudio = $wavHeader . $rawAudio;
+            $mime = 'audio/wav';
+        }
+
+        echo json_encode([
+            'success' => true,
+            'mimeType' => $mime,
+            'audioBase64' => base64_encode($rawAudio),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
     }
 
     public function storage_settings() {

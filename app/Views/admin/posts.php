@@ -2715,24 +2715,32 @@ if (!empty($data['breadcrumbs'])) {
                             </div>
                         </div>
 
+                        <!-- 3.5 Gemini Text-to-Speech (TTS) Audio Reader -->
+                        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 12px; margin-bottom: 12px;">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                                <span style="font-size: 12px; font-weight: 700; color: #065f46;">
+                                    <i class="fas fa-volume-up" style="color: #059669; margin-right: 5px;"></i> Gemini অডিও রিডার (TTS)
+                                </span>
+                                <select id="qvTtsVoiceSelect" style="font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; border: 1px solid #6ee7b7; background: #fff; color: #065f46;">
+                                    <option value="Kore">Kore</option>
+                                    <option value="Aoede">Aoede</option>
+                                    <option value="Puck">Puck</option>
+                                    <option value="Charon">Charon</option>
+                                    <option value="Zephyr">Zephyr</option>
+                                </select>
+                            </div>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" onclick="qvTtsReadSelection()" style="flex: 1; height: 32px; background: #059669; color: #fff; border: none; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="মাউস দিয়ে মার্ক করা অংশ শুনুন">
+                                    <i class="fas fa-highlighter"></i> সিলেক্ট অংশ
+                                </button>
+                                <button type="button" onclick="qvTtsReadFullPost()" style="flex: 1; height: 32px; background: #fff; color: #065f46; border: 1px solid #6ee7b7; border-radius: 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;" title="পুরো পোস্টের শুরু থেকে শুনুন">
+                                    <i class="fas fa-play"></i> পুরো পোস্ট
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- 4. Quick Action Utilities List -->
                         <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid #f1f5f9; padding-top: 10px;">
-                            <a id="fabActionViewLive" href="#" target="_blank" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; transition: 0.15s;" onmouseover="this.style.background='#eff6ff'; this.style.color='#2563eb';" onmouseout="this.style.background='#f8fafc'; this.style.color='#334155';">
-                                <i class="far fa-eye" style="color: #059669; width: 16px;"></i>
-                                <span>ওয়েবসাইটে লাইভ দেখুন (Live View)</span>
-                            </a>
-                            <button type="button" onclick="copyPostPublicLink()" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; border: none; cursor: pointer; text-align: left; transition: 0.15s;" onmouseover="this.style.background='#eff6ff'; this.style.color='#2563eb';" onmouseout="this.style.background='#f8fafc'; this.style.color='#334155';">
-                                <i class="fas fa-link" style="color: #2563eb; width: 16px;"></i>
-                                <span id="fabCopyLinkText">শর্ট লিংক কপি করুন (Short Link)</span>
-                            </button>
-                            <button type="button" onclick="copyFullPostForFacebook(this, 'smart')" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; border: none; cursor: pointer; text-align: left; transition: 0.15s;" onmouseover="this.style.background='#f0fdf4'; this.style.color='#166534';" onmouseout="this.style.background='#f8fafc'; this.style.color='#334155';">
-                                <i class="fab fa-facebook" style="color: #1877f2; width: 16px;"></i>
-                                <span>ফেসবুক পোস্ট কপি করুন</span>
-                            </button>
-                            <button type="button" onclick="printQuickViewPost()" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; border: none; cursor: pointer; text-align: left; transition: 0.15s;" onmouseover="this.style.background='#fef3c7'; this.style.color='#b45309';" onmouseout="this.style.background='#f8fafc'; this.style.color='#334155';">
-                                <i class="fas fa-print" style="color: #d97706; width: 16px;"></i>
-                                <span>প্রিন্ট / PDF সেভ করুন</span>
-                            </button>
                             <button type="button" onclick="scrollQuickViewToTop()" style="display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #334155; text-decoration: none; background: #f8fafc; border: none; cursor: pointer; text-align: left; transition: 0.15s;" onmouseover="this.style.background='#f1f5f9'; this.style.color='#0f172a';" onmouseout="this.style.background='#f8fafc'; this.style.color='#334155';">
                                 <i class="fas fa-arrow-up" style="color: #64748b; width: 16px;"></i>
                                 <span>একদম উপরে স্ক্রোল করুন</span>
@@ -2780,6 +2788,164 @@ if (!empty($data['breadcrumbs'])) {
                         <i class="fas fa-stop" style="font-size: 10px; margin-right: 3px;"></i> বন্ধ
                     </button>
                 </div>
+
+                <!-- Floating Selection TTS Popup Button -->
+                <button type="button" id="qvTtsSelectionPop" onclick="qvTtsReadSelection()" style="display: none; position: fixed; z-index: 1000000; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: 1px solid #6ee7b7; border-radius: 24px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.28); align-items: center; gap: 6px;">
+                    <i class="fas fa-volume-up"></i> <span>সিলেক্ট করা অংশ শুনুন</span>
+                </button>
+
+                <!-- Floating Mini Gemini TTS Player -->
+                <div id="qvTtsFloatingPlayer" style="display: none; position: fixed; bottom: 24px; left: 24px; z-index: 999999; background: rgba(6, 78, 59, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 40px; padding: 7px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); align-items: center; gap: 10px; color: #fff;">
+                    <i class="fas fa-headphones" style="color: #6ee7b7;"></i>
+                    <span id="qvTtsStatusText" style="font-size: 12px; font-weight: 700; color: #ecfdf5;">প্রস্তুত</span>
+                    <button type="button" id="qvTtsPlayPauseBtn" onclick="qvTtsTogglePlayPause()" style="background: #10b981; color: #fff; border: none; border-radius: 18px; padding: 4px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
+                        <i class="fas fa-pause"></i> পজ
+                    </button>
+                    <select id="qvTtsSpeedSelect" onchange="qvTtsUpdateSpeed()" style="background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.25); color: #fef08a; border-radius: 14px; padding: 3px 8px; font-size: 11px; font-weight: 700;">
+                        <option value="0.85" style="color:#0f172a;">0.85x</option>
+                        <option value="1" selected style="color:#0f172a;">1.0x</option>
+                        <option value="1.25" style="color:#0f172a;">1.25x</option>
+                        <option value="1.5" style="color:#0f172a;">1.5x</option>
+                    </select>
+                    <button type="button" onclick="qvTtsStop()" style="background: rgba(239,68,68,0.25); border: 1px solid #ef4444; color: #fecaca; border-radius: 16px; padding: 4px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                        <i class="fas fa-stop"></i> বন্ধ
+                    </button>
+                </div>
+
+                <script>
+                (function() {
+                    let qvTtsAudio = null;
+                    let qvTtsAudioUrl = null;
+                    let qvLastSelectedText = '';
+
+                    function getSelectedTextInDetail() {
+                        const container = document.getElementById('detailViewContent');
+                        const sel = window.getSelection();
+                        if (!container || !sel || sel.rangeCount === 0) return '';
+                        const txt = sel.toString().trim();
+                        if (!txt) return '';
+                        const anchorNode = sel.anchorNode;
+                        const focusNode = sel.focusNode;
+                        if (container.contains(anchorNode) || container.contains(focusNode)) {
+                            return txt;
+                        }
+                        return '';
+                    }
+
+                    function updateSelectionPopup() {
+                        const pop = document.getElementById('qvTtsSelectionPop');
+                        if (!pop) return;
+                        const txt = getSelectedTextInDetail();
+                        if (txt.length >= 2) {
+                            qvLastSelectedText = txt;
+                            const sel = window.getSelection();
+                            const range = sel.getRangeAt(0);
+                            const rect = range.getBoundingClientRect();
+                            pop.style.display = 'inline-flex';
+                            pop.style.top = Math.max(10, rect.top - 42) + 'px';
+                            pop.style.left = Math.min(window.innerWidth - 200, Math.max(12, rect.left + (rect.width / 2) - 85)) + 'px';
+                        } else {
+                            pop.style.display = 'none';
+                        }
+                    }
+
+                    document.addEventListener('mouseup', () => setTimeout(updateSelectionPopup, 20));
+                    document.addEventListener('keyup', () => setTimeout(updateSelectionPopup, 20));
+
+                    window.qvTtsStop = function() {
+                        if (qvTtsAudio) {
+                            qvTtsAudio.pause();
+                            qvTtsAudio = null;
+                        }
+                        if (qvTtsAudioUrl) {
+                            URL.revokeObjectURL(qvTtsAudioUrl);
+                            qvTtsAudioUrl = null;
+                        }
+                        const bar = document.getElementById('qvTtsFloatingPlayer');
+                        if (bar) bar.style.display = 'none';
+                    };
+
+                    window.qvTtsTogglePlayPause = function() {
+                        if (!qvTtsAudio) return;
+                        const btn = document.getElementById('qvTtsPlayPauseBtn');
+                        const status = document.getElementById('qvTtsStatusText');
+                        if (qvTtsAudio.paused) {
+                            qvTtsAudio.play();
+                            if (btn) btn.innerHTML = '<i class="fas fa-pause"></i> পজ';
+                            if (status) status.textContent = 'পড়া হচ্ছে...';
+                        } else {
+                            qvTtsAudio.pause();
+                            if (btn) btn.innerHTML = '<i class="fas fa-play"></i> চালু';
+                            if (status) status.textContent = 'বিরতি';
+                        }
+                    };
+
+                    window.qvTtsUpdateSpeed = function() {
+                        const spd = parseFloat(document.getElementById('qvTtsSpeedSelect')?.value || '1');
+                        if (qvTtsAudio) qvTtsAudio.playbackRate = spd;
+                    };
+
+                    async function speakTextWithGemini(textToSpeak) {
+                        const cleanText = (textToSpeak || '').replace(/\s+/g, ' ').trim();
+                        if (!cleanText) {
+                            alert('প্রথমে পোস্টের যেকোনো অংশ মাউস দিয়ে মার্ক/সিলেক্ট করুন।');
+                            return;
+                        }
+                        qvTtsStop();
+                        const bar = document.getElementById('qvTtsFloatingPlayer');
+                        const status = document.getElementById('qvTtsStatusText');
+                        const btn = document.getElementById('qvTtsPlayPauseBtn');
+                        const pop = document.getElementById('qvTtsSelectionPop');
+                        if (pop) pop.style.display = 'none';
+                        if (bar) bar.style.display = 'inline-flex';
+                        if (status) status.textContent = 'Gemini অডিও তৈরি হচ্ছে...';
+                        if (btn) btn.style.display = 'none';
+
+                        const voice = document.getElementById('qvTtsVoiceSelect')?.value || 'Kore';
+                        try {
+                            const res = await fetch('<?= URLROOT ?>/admin/gemini_tts', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ text: cleanText, voice: voice })
+                            });
+                            const data = await res.json();
+                            if (!data || !data.success || !data.audioBase64) {
+                                alert(data?.error || 'অডিও তৈরি করা যায়নি।');
+                                qvTtsStop();
+                                return;
+                            }
+                            const binStr = atob(data.audioBase64);
+                            const bytes = new Uint8Array(binStr.length);
+                            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+                            const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
+                            qvTtsAudioUrl = URL.createObjectURL(blob);
+                            qvTtsAudio = new Audio(qvTtsAudioUrl);
+                            qvTtsAudio.playbackRate = parseFloat(document.getElementById('qvTtsSpeedSelect')?.value || '1');
+                            qvTtsAudio.onended = () => qvTtsStop();
+                            if (btn) {
+                                btn.style.display = 'inline-block';
+                                btn.innerHTML = '<i class="fas fa-pause"></i> পজ';
+                            }
+                            if (status) status.textContent = 'পড়া হচ্ছে...';
+                            qvTtsAudio.play();
+                        } catch (err) {
+                            alert('Gemini TTS সার্ভার ত্রুটি: ' + err.message);
+                            qvTtsStop();
+                        }
+                    }
+
+                    window.qvTtsReadSelection = function() {
+                        const liveSel = getSelectedTextInDetail();
+                        speakTextWithGemini(liveSel || qvLastSelectedText);
+                    };
+
+                    window.qvTtsReadFullPost = function() {
+                        const container = document.getElementById('detailViewContent');
+                        const fullText = container ? (container.innerText || container.textContent || '') : '';
+                        speakTextWithGemini(fullText);
+                    };
+                })();
+                </script>
             </div>
         </div>
     </div>

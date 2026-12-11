@@ -58,6 +58,22 @@ $favicon_url = !empty($data['settings']['site_favicon']) ? resolve_setting_image
                     <small style="color: #64748b;">Link to download the android application.</small>
                 </div>
                 <div class="form-group">
+                    <label>Google Gemini API Key (Text-to-Speech)</label>
+                    <input type="password" name="settings[gemini_api_key]" value="" class="form-control" placeholder="<?= !empty($data['settings']['gemini_api_key']) ? '•••••••• (সেভ করা আছে — পরিবর্তনে নতুন Key দিন)' : 'AIzaSy...' ?>">
+                    <small style="color: #64748b; font-family: 'Hind Siliguri', sans-serif;">অ্যাডমিন পোস্ট ভিউয়ে সিলেক্ট-টু-স্পিচ (TTS) চালানোর জন্য Gemini API Key দিন।</small>
+                </div>
+                <div class="form-group">
+                    <label>Gemini TTS Default Voice</label>
+                    <?php $gVoice = $data['settings']['gemini_tts_voice'] ?? 'Kore'; ?>
+                    <select name="settings[gemini_tts_voice]" class="form-control">
+                        <option value="Kore" <?= $gVoice === 'Kore' ? 'selected' : '' ?>>Kore (Clear Female)</option>
+                        <option value="Aoede" <?= $gVoice === 'Aoede' ? 'selected' : '' ?>>Aoede (Warm Female)</option>
+                        <option value="Puck" <?= $gVoice === 'Puck' ? 'selected' : '' ?>>Puck (Clear Male)</option>
+                        <option value="Charon" <?= $gVoice === 'Charon' ? 'selected' : '' ?>>Charon (Deep Male)</option>
+                        <option value="Zephyr" <?= $gVoice === 'Zephyr' ? 'selected' : '' ?>>Zephyr (Bright)</option>
+                    </select>
+                </div>
+                <div class="form-group">
                     <label>Site Logo</label>
                     <div class="preview-box logo-preview-container" style="display: <?= !empty($logo_url) ? 'block' : 'none' ?>;">
                         <img id="logo-preview-img" src="<?= $logo_url ?>" alt="Logo Preview" style="max-height: 80px; margin-bottom: 15px; border-radius: 8px; border: 1px solid #ddd; padding: 5px;">
