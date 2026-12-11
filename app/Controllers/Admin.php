@@ -3489,10 +3489,12 @@ class Admin extends Controller {
     }
 
     public function gemini_tts() {
+        @ini_set('display_errors', '0');
+        while (ob_get_level() > 0) { @ob_end_clean(); }
         header('Content-Type: application/json; charset=utf-8');
         if (empty($_SESSION['admin_id'])) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+            echo json_encode(['success' => false, 'error' => 'অ্যাডমিন সেশন শেষ হয়েছে, অনুগ্রহ করে আবার লগইন করুন।'], JSON_UNESCAPED_UNICODE);
             exit;
         }
 
@@ -3510,9 +3512,10 @@ class Admin extends Controller {
             exit;
         }
 
-        // Keep request within safe single-turn TTS length
-        if (mb_strlen($text, 'UTF-8') > 4500) {
-            $text = mb_substr($text, 0, 4500, 'UTF-8');
+        @set_time_limit(150);
+        // Keep request within fast single-chunk TTS length
+        if (mb_strlen($text, 'UTF-8') > 1500) {
+            $text = mb_substr($text, 0, 1500, 'UTF-8');
         }
 
         $apiKey = trim((string)($this->siteSettings['gemini_api_key'] ?? ''));
@@ -3539,11 +3542,12 @@ class Admin extends Controller {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING       => '',
             CURLOPT_POST           => true,
             CURLOPT_POSTFIELDS     => $reqBody,
             CURLOPT_HTTPHEADER     => ['Content-Type: application/json'],
-            CURLOPT_TIMEOUT        => 60,
-            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 120,
+            CURLOPT_CONNECTTIMEOUT => 15,
             CURLOPT_SSL_VERIFYPEER => false,
         ]);
         $resp = curl_exec($ch);

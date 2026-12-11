@@ -2790,12 +2790,12 @@ if (!empty($data['breadcrumbs'])) {
                 </div>
 
                 <!-- Floating Selection TTS Popup Button -->
-                <button type="button" id="qvTtsSelectionPop" onclick="qvTtsReadSelection()" style="display: none; position: fixed; z-index: 1000000; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: 1px solid #6ee7b7; border-radius: 24px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.28); align-items: center; gap: 6px;">
+                <button type="button" id="qvTtsSelectionPop" onclick="qvTtsReadSelection()" style="display: none; position: fixed; z-index: 1000002; background: linear-gradient(135deg, #059669, #047857); color: #ffffff; border: 1px solid #6ee7b7; border-radius: 24px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.28); align-items: center; gap: 6px;">
                     <i class="fas fa-volume-up"></i> <span>সিলেক্ট করা অংশ শুনুন</span>
                 </button>
 
                 <!-- Floating Mini Gemini TTS Player -->
-                <div id="qvTtsFloatingPlayer" style="display: none; position: fixed; bottom: 24px; left: 24px; z-index: 999999; background: rgba(6, 78, 59, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 40px; padding: 7px 16px; box-shadow: 0 12px 32px rgba(0,0,0,0.35); align-items: center; gap: 10px; color: #fff;">
+                <div id="qvTtsFloatingPlayer" style="display: none; position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%); z-index: 1000001; background: rgba(6, 78, 59, 0.96); backdrop-filter: blur(10px); border: 1px solid rgba(52, 211, 153, 0.55); border-radius: 40px; padding: 8px 18px; box-shadow: 0 12px 32px rgba(0,0,0,0.38); align-items: center; gap: 10px; color: #fff; max-width: calc(100vw - 32px); flex-wrap: wrap;">
                     <i class="fas fa-headphones" style="color: #6ee7b7;"></i>
                     <span id="qvTtsStatusText" style="font-size: 12px; font-weight: 700; color: #ecfdf5;">প্রস্তুত</span>
                     <button type="button" id="qvTtsPlayPauseBtn" onclick="qvTtsTogglePlayPause()" style="background: #10b981; color: #fff; border: none; border-radius: 18px; padding: 4px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer;">
@@ -2814,9 +2814,18 @@ if (!empty($data['breadcrumbs'])) {
 
                 <script>
                 (function() {
-                    let qvTtsAudio = null;
-                    let qvTtsAudioUrl = null;
+                    let qvTtsAudio = new Audio();
+                    qvTtsAudio.preload = 'auto';
                     let qvLastSelectedText = '';
+                    let qvTtsRunId = 0;
+
+                    // Ensure floating elements live directly under body so sidebar never overlaps them
+                    document.addEventListener('DOMContentLoaded', function() {
+                        const pop = document.getElementById('qvTtsSelectionPop');
+                        const bar = document.getElementById('qvTtsFloatingPlayer');
+                        if (pop && pop.parentElement !== document.body) document.body.appendChild(pop);
+                        if (bar && bar.parentElement !== document.body) document.body.appendChild(bar);
+                    });
 
                     function getSelectedTextInDetail() {
                         const container = document.getElementById('detailViewContent');
@@ -2852,25 +2861,36 @@ if (!empty($data['breadcrumbs'])) {
                     document.addEventListener('mouseup', () => setTimeout(updateSelectionPopup, 20));
                     document.addEventListener('keyup', () => setTimeout(updateSelectionPopup, 20));
 
+                    function splitTextChunks(text, maxLen) {
+                        const chunks = [];
+                        let remaining = text.trim();
+                        while (remaining.length > maxLen) {
+                            let cut = remaining.lastIndexOf('।', maxLen);
+                            if (cut < maxLen * 0.4) cut = remaining.lastIndexOf('.', maxLen);
+                            if (cut < maxLen * 0.4) cut = remaining.lastIndexOf(' ', maxLen);
+                            if (cut < 100) cut = maxLen;
+                            chunks.push(remaining.slice(0, cut + 1).trim());
+                            remaining = remaining.slice(cut + 1).trim();
+                        }
+                        if (remaining.length > 0) chunks.push(remaining);
+                        return chunks;
+                    }
+
                     window.qvTtsStop = function() {
-                        if (qvTtsAudio) {
-                            qvTtsAudio.pause();
-                            qvTtsAudio = null;
-                        }
-                        if (qvTtsAudioUrl) {
-                            URL.revokeObjectURL(qvTtsAudioUrl);
-                            qvTtsAudioUrl = null;
-                        }
+                        qvTtsRunId++;
+                        qvTtsAudio.pause();
+                        qvTtsAudio.removeAttribute('src');
+                        qvTtsAudio.load();
                         const bar = document.getElementById('qvTtsFloatingPlayer');
                         if (bar) bar.style.display = 'none';
                     };
 
                     window.qvTtsTogglePlayPause = function() {
-                        if (!qvTtsAudio) return;
+                        if (!qvTtsAudio.src) return;
                         const btn = document.getElementById('qvTtsPlayPauseBtn');
                         const status = document.getElementById('qvTtsStatusText');
                         if (qvTtsAudio.paused) {
-                            qvTtsAudio.play();
+                            qvTtsAudio.play().catch(() => {});
                             if (btn) btn.innerHTML = '<i class="fas fa-pause"></i> পজ';
                             if (status) status.textContent = 'পড়া হচ্ছে...';
                         } else {
@@ -2882,8 +2902,25 @@ if (!empty($data['breadcrumbs'])) {
 
                     window.qvTtsUpdateSpeed = function() {
                         const spd = parseFloat(document.getElementById('qvTtsSpeedSelect')?.value || '1');
-                        if (qvTtsAudio) qvTtsAudio.playbackRate = spd;
+                        qvTtsAudio.playbackRate = spd;
                     };
+
+                    async function fetchTtsChunk(chunkText, voice) {
+                        const res = await fetch('<?= URLROOT ?>/admin/gemini_tts', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            },
+                            body: JSON.stringify({ text: chunkText, voice: voice })
+                        });
+                        const raw = await res.text();
+                        try {
+                            return JSON.parse(raw);
+                        } catch (e) {
+                            return { success: false, error: 'সার্ভার থেকে অডিও রেসপন্স আসেনি (HTTP ' + res.status + ')' };
+                        }
+                    }
 
                     async function speakTextWithGemini(textToSpeak) {
                         const cleanText = (textToSpeak || '').replace(/\s+/g, ' ').trim();
@@ -2892,6 +2929,11 @@ if (!empty($data['breadcrumbs'])) {
                             return;
                         }
                         qvTtsStop();
+                        const myRun = qvTtsRunId;
+
+                        // Unlock audio context synchronously on user gesture
+                        try { qvTtsAudio.muted = false; qvTtsAudio.volume = 1.0; } catch (e) {}
+
                         const bar = document.getElementById('qvTtsFloatingPlayer');
                         const status = document.getElementById('qvTtsStatusText');
                         const btn = document.getElementById('qvTtsPlayPauseBtn');
@@ -2902,36 +2944,51 @@ if (!empty($data['breadcrumbs'])) {
                         if (btn) btn.style.display = 'none';
 
                         const voice = document.getElementById('qvTtsVoiceSelect')?.value || 'Kore';
-                        try {
-                            const res = await fetch('<?= URLROOT ?>/admin/gemini_tts', {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
-                                body: JSON.stringify({ text: cleanText, voice: voice })
-                            });
-                            const data = await res.json();
-                            if (!data || !data.success || !data.audioBase64) {
-                                alert(data?.error || 'অডিও তৈরি করা যায়নি।');
+                        const chunks = splitTextChunks(cleanText, 700);
+
+                        for (let i = 0; i < chunks.length; i++) {
+                            if (qvTtsRunId !== myRun) return;
+                            if (status) status.textContent = chunks.length > 1 ? `অংশ ${i + 1}/${chunks.length} তৈরি হচ্ছে...` : 'Gemini অডিও তৈরি হচ্ছে...';
+                            try {
+                                const data = await fetchTtsChunk(chunks[i], voice);
+                                if (qvTtsRunId !== myRun) return;
+                                if (!data || !data.success || !data.audioBase64) {
+                                    alert(data?.error || 'অডিও তৈরি করা যায়নি।');
+                                    qvTtsStop();
+                                    return;
+                                }
+                                const mime = data.mimeType || 'audio/wav';
+                                qvTtsAudio.src = `data:${mime};base64,${data.audioBase64}`;
+                                qvTtsAudio.playbackRate = parseFloat(document.getElementById('qvTtsSpeedSelect')?.value || '1');
+                                qvTtsAudio.volume = 1.0;
+                                qvTtsAudio.muted = false;
+
+                                if (btn) {
+                                    btn.style.display = 'inline-block';
+                                    btn.innerHTML = '<i class="fas fa-pause"></i> পজ';
+                                }
+                                if (status) status.textContent = chunks.length > 1 ? `পড়া হচ্ছে (${i + 1}/${chunks.length})...` : 'পড়া হচ্ছে...';
+
+                                await new Promise((resolve) => {
+                                    qvTtsAudio.onended = resolve;
+                                    qvTtsAudio.onerror = resolve;
+                                    const p = qvTtsAudio.play();
+                                    if (p && typeof p.catch === 'function') {
+                                        p.catch((err) => {
+                                            console.error('Audio play blocked:', err);
+                                            if (status) status.textContent = 'প্লে বাটনে চাপ দিন';
+                                            if (btn) btn.innerHTML = '<i class="fas fa-play"></i> চালু';
+                                        });
+                                    }
+                                });
+                            } catch (err) {
+                                if (qvTtsRunId !== myRun) return;
+                                alert('Gemini TTS সার্ভার ত্রুটি: ' + err.message);
                                 qvTtsStop();
                                 return;
                             }
-                            const binStr = atob(data.audioBase64);
-                            const bytes = new Uint8Array(binStr.length);
-                            for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-                            const blob = new Blob([bytes], { type: data.mimeType || 'audio/wav' });
-                            qvTtsAudioUrl = URL.createObjectURL(blob);
-                            qvTtsAudio = new Audio(qvTtsAudioUrl);
-                            qvTtsAudio.playbackRate = parseFloat(document.getElementById('qvTtsSpeedSelect')?.value || '1');
-                            qvTtsAudio.onended = () => qvTtsStop();
-                            if (btn) {
-                                btn.style.display = 'inline-block';
-                                btn.innerHTML = '<i class="fas fa-pause"></i> পজ';
-                            }
-                            if (status) status.textContent = 'পড়া হচ্ছে...';
-                            qvTtsAudio.play();
-                        } catch (err) {
-                            alert('Gemini TTS সার্ভার ত্রুটি: ' + err.message);
-                            qvTtsStop();
                         }
+                        if (qvTtsRunId === myRun) qvTtsStop();
                     }
 
                     window.qvTtsReadSelection = function() {
