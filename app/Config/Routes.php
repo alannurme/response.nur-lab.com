@@ -76,7 +76,6 @@ $routes->get('api-docs', 'Home::api_docs');
 $routes->get('admin/quran_manage', 'Admin::quran_manage');
 $routes->post('admin/quran_save_override', 'Admin::quran_save_override');
 $routes->post('admin/quran_save_features', 'Admin::quran_save_features');
-$routes->post('admin/gemini_tts', 'Admin::gemini_tts');
 $routes->get('admin/site_users', 'Admin::site_users');
 $routes->get('admin/add_site_user', 'Admin::add_site_user');
 $routes->post('admin/add_site_user', 'Admin::add_site_user');
