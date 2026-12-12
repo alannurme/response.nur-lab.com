@@ -306,7 +306,22 @@ class User extends Controller {
         }
         $data['flash_success'] = $flashSuccess;
         $data['flash_error'] = $flashError;
-        $data['active_tab'] = trim((string)($_GET['tab'] ?? 'overview'));
+        $data['active_tab'] = trim((string)($_GET['tab'] ?? ''));
+        if ($data['active_tab'] === '') {
+            $path = trim((string)service('request')->getUri()->getPath(), '/');
+            $tabMap = [
+                'user/panel'            => 'overview',
+                'user/bookmarks'        => 'quran-bookmarks',
+                'user/notes'            => 'quran-notes',
+                'user/hifz'             => 'quran-hifz',
+                'user/hadith_bookmarks' => 'hadith-bookmarks',
+                'user/questions'        => 'qa',
+                'user/profile'          => 'profile',
+                'user/author'           => 'author',
+                'user/my_posts'         => 'my_posts',
+            ];
+            $data['active_tab'] = $tabMap[$path] ?? 'overview';
+        }
         $data['author_request'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::getLatestRequest($targetUserId) : null;
         $data['is_author'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::isApprovedAuthor($targetUserId) : false;
 
@@ -423,7 +438,8 @@ class User extends Controller {
 
         if ($title === '' || trim(strip_tags($content)) === '') {
             $_SESSION['author_post_msg'] = 'শিরোনাম এবং মূল লেখা অবশ্যই পূরণ করতে হবে।';
-            header('Location: ' . URLROOT . '/user/panel');
+            $_SESSION['author_post_msg_tab'] = 'author';
+            header('Location: ' . URLROOT . '/user/author');
             exit;
         }
 
@@ -480,7 +496,7 @@ class User extends Controller {
             $_SESSION['author_post_msg'] = 'লেখাটি সংরক্ষণ করা সম্ভব হয়নি। আবার চেষ্টা করুন।';
         }
 
-        header('Location: ' . URLROOT . '/user/panel');
+        header('Location: ' . URLROOT . '/user/my_posts');
         exit;
     }
 
@@ -494,8 +510,7 @@ class User extends Controller {
             $ok = false;
         }
 
-        $_SESSION['author_post_msg'] = $ok ? 'লেখাটি মুছে ফেলা হয়েছে।' : 'লেখাটি মোছা সম্ভব হয়নি।';
-        header('Location: ' . URLROOT . '/user/panel');
+        $_SESSION['author_post_msg'] = $ok ? 'লেখাটি মুছে ফেলা হয়েছে।' : 'লেখাটি মোছা সম্ভব হয়নি।';        header('Location: ' . URLROOT . '/user/my_posts');
         exit;
     }
 

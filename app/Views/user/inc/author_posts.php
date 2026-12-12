@@ -29,10 +29,10 @@ $apStatusClasses = [
 <div class="up-ap-card">
     <div class="up-ap-head">
         <h2 class="up-aw-title" style="font-size: 1.1rem;">
-            <i class="fas fa-list" style="color: #6ee7b7;"></i> আমার লেখা
+            <i class="fas fa-list" style="color: #0f766e;"></i> লেখার তালিকা
         </h2>
         <?php if (!empty($apPosts)): ?>
-            <span style="font-size: 0.82rem; color: #a7f3d0; font-weight: 700;">সর্বমোট <?= (int)$apCounts['total'] ?> টি লেখা</span>
+            <span style="font-size: 0.82rem; color: #475569; font-weight: 700;">সর্বমোট <?= (int)$apCounts['total'] ?> টি লেখা</span>
         <?php endif; ?>
     </div>
 
@@ -84,14 +84,14 @@ $apStatusClasses = [
                         ?>
                         <tr>
                             <td>
-                                <a class="up-ap-post-title" href="<?= URLROOT ?>/user/panel?edit=<?= $apId ?>#author"><?= htmlspecialchars($apTitle) ?></a>
+                                <a class="up-ap-post-title" href="<?= URLROOT ?>/user/author?edit=<?= $apId ?>"><?= htmlspecialchars($apTitle) ?></a>
                             </td>
                             <td><span class="up-ap-status <?= $apClass ?>"><?= htmlspecialchars($apLabel) ?></span></td>
                             <td style="white-space: nowrap;"><?= htmlspecialchars($apDate) ?></td>
                             <td style="white-space: nowrap;"><?= (int)($apPost['views'] ?? 0) ?></td>
                             <td>
                                 <div class="up-ap-actions">
-                                    <a class="up-ap-link" href="<?= URLROOT ?>/user/panel?edit=<?= $apId ?>#author"><i class="fas fa-pen"></i> সম্পাদনা</a>
+                                    <a class="up-ap-link" href="<?= URLROOT ?>/user/author?edit=<?= $apId ?>"><i class="fas fa-pen"></i> সম্পাদনা</a>
                                     <?php if ($apState === 'published'): ?>
                                         <a class="up-ap-link" href="<?= URLROOT ?>/p/<?= $apId ?>"><i class="fas fa-eye"></i> দেখুন</a>
                                     <?php endif; ?>

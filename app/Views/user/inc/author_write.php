@@ -13,7 +13,7 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
 <div class="up-aw-block" style="width: 100%;">
     <div class="up-aw-head">
         <h2 class="up-aw-title">
-            <i class="fas fa-pen-nib" style="color: #6ee7b7;"></i>
+            <i class="fas fa-pen-nib" style="color: #0f766e;"></i>
             <?= $awIsEdit ? 'লেখা সম্পাদনা করুন' : 'নতুন লেখা জমা দিন' ?>
         </h2>
         <?php if ($awIsEdit): ?>
@@ -70,7 +70,7 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
                 </div>
 
                 <div class="up-aw-panel">
-                    <h3 class="up-aw-title" style="font-size: 0.98rem; margin-bottom: 12px;"><i class="fas fa-search" style="color: #6ee7b7;"></i> এসইও</h3>
+                    <h3 class="up-aw-title" style="font-size: 0.98rem; margin-bottom: 12px;"><i class="fas fa-search" style="color: #0f766e;"></i> এসইও</h3>
 
                     <div class="up-aw-group">
                         <label class="up-aw-label" for="aup-seo-title"><i class="fas fa-font"></i> এসইও শিরোনাম</label>
@@ -141,8 +141,8 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
 <!-- Part builder styles -->
 <style>
     .aup-builder {
-        background: rgba(2, 44, 34, 0.55);
-        border: 1px solid rgba(16, 185, 129, 0.28);
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 14px;
         margin-top: 6px;
@@ -155,14 +155,15 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
         flex-wrap: wrap;
         margin-bottom: 12px;
     }
-    .aup-builder-head strong { color: #a7f3d0; font-size: 0.9rem; }
+    .aup-builder-head strong { color: #334155; font-size: 0.9rem; }
     .aup-add-btn { padding: 7px 14px !important; font-size: 0.82rem !important; }
     .aup-parts-list { display: flex; flex-direction: column; gap: 14px; }
     .aup-part-card {
-        background: rgba(4, 47, 36, 0.9);
-        border: 1px solid rgba(16, 185, 129, 0.35);
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 14px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
     }
     .aup-part-head {
         display: flex;
@@ -172,15 +173,15 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
         margin-bottom: 10px;
     }
     .aup-part-index {
-        color: #fef08a;
+        color: #b45309;
         font-size: 0.82rem;
         letter-spacing: 0.02em;
     }
     .aup-part-tools { display: flex; gap: 6px; }
     .aup-part-tools button {
-        background: rgba(16, 185, 129, 0.18);
-        border: 1px solid rgba(16, 185, 129, 0.4);
-        color: #d1fae5;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        color: #334155;
         border-radius: 7px;
         width: 30px;
         height: 28px;
@@ -190,12 +191,18 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
         align-items: center;
         justify-content: center;
     }
-    .aup-part-tools button:hover { background: rgba(16, 185, 129, 0.34); color: #ffffff; }
-    .aup-part-tools button.del { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; background: rgba(239, 68, 68, 0.16); }
-    .aup-part-tools button.del:hover { background: rgba(239, 68, 68, 0.34); }
+    .aup-part-tools button:hover { background: #e2e8f0; color: #0f172a; }
+    .aup-part-tools button.del { border-color: #fecaca; color: #b91c1c; background: #fef2f2; }
+    .aup-part-tools button.del:hover { background: #fee2e2; }
     .aup-part-editor { background: #ffffff; border-radius: 0 0 8px 8px; color: #0f172a; }
-    .aup-part-editor .ql-editor { min-height: 180px; font-size: 1rem; line-height: 1.8; }
-    .aup-part-editor .ql-toolbar.ql-snow { border-radius: 8px 8px 0 0; background: #f8fafc; }
+    .aup-part-editor .ql-editor { min-height: 180px; font-size: 1rem; line-height: 1.8; color: #0f172a; }
+    .aup-part-editor .ql-editor.ql-blank::before { color: #94a3b8; font-style: normal; }
+    .aup-part-editor .ql-toolbar.ql-snow { border-radius: 8px 8px 0 0; background: #f8fafc; border-color: #e2e8f0; }
+    .aup-part-editor .ql-container.ql-snow { border-color: #e2e8f0; }
+    .aup-part-editor .ql-snow .ql-stroke { stroke: #475569; }
+    .aup-part-editor .ql-snow .ql-fill { fill: #475569; }
+    .aup-part-editor .ql-snow .ql-picker { color: #475569; }
+    .aup-part-editor .ql-snow .ql-picker-options { background: #ffffff; border-color: #e2e8f0; }
 </style>
 
 <!-- Quill.js Editor Dependencies -->
