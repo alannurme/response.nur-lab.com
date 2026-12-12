@@ -25,6 +25,9 @@ class AuthorRequestHelper {
             try {
                 $db->exec("ALTER TABLE `customer_users` ADD COLUMN `is_author` TINYINT(1) NOT NULL DEFAULT 0");
             } catch (\Throwable $ignore) {}
+            try {
+                $db->exec("ALTER TABLE `customer_users` ADD COLUMN `avatar` VARCHAR(500) NULL DEFAULT NULL");
+            } catch (\Throwable $ignore) {}
 
             // Author-submitted posts need a pending/rejected workflow and an owner column
             try {

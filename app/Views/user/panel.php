@@ -484,6 +484,30 @@ $authorMyPosts = $data['author_my_posts'] ?? [];
                         <form method="POST">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="update_profile">
+                            <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 14px;">
+                                <?php
+                                $upAvatar = trim((string)($u['avatar'] ?? ''));
+                                if ($upAvatar === '') { $upAvatar = trim((string)($_SESSION['user_avatar'] ?? '')); }
+                                ?>
+                                <img id="up-avatar-preview"
+                                     src="<?= $upAvatar !== '' ? htmlspecialchars($upAvatar) : 'https://ui-avatars.com/api/?name=' . urlencode($u['name'] ?? 'User') . '&background=10b981&color=ffffff' ?>"
+                                     alt="প্রোফাইল ছবি"
+                                     style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(16,185,129,0.55); background: #022c22; flex-shrink: 0;"
+                                     onerror="this.src='https://ui-avatars.com/api/?name=<?= urlencode($u['name'] ?? 'User') ?>&background=10b981&color=ffffff'">
+                                <div style="font-size: 0.8rem; color: #a7f3d0; line-height: 1.6;">
+                                    প্রোফাইল ছবি<br>
+                                    <span style="color: #6ee7b7;">নিচে ছবির লিঙ্ক (URL) দিন</span>
+                                </div>
+                            </div>
+                            <div style="margin-bottom: 12px;">
+                                <label style="font-size: 0.85rem; color: #a7f3d0; display: block; margin-bottom: 5px;">প্রোফাইল ছবির লিঙ্ক (URL)</label>
+                                <input type="text" name="avatar" id="up-avatar-input"
+                                       value="<?= htmlspecialchars($upAvatar) ?>"
+                                       placeholder="https://example.com/my-photo.jpg"
+                                       style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.4); background: #022c22; color: #fff; box-sizing: border-box;"
+                                       oninput="var i=document.getElementById('up-avatar-preview'); if(this.value.trim()!==''){i.src=this.value.trim();}">
+                                <small style="font-size: 0.78rem; color: #6ee7b7; display: block; margin-top: 5px;"><i class="fas fa-info-circle"></i> ছবির সম্পূর্ণ ওয়েব লিঙ্ক দিন। খালি রাখলে নামের অক্ষর দিয়ে তৈরি ছবি দেখাবে।</small>
+                            </div>
                             <div style="margin-bottom: 12px;">
                                 <label style="font-size: 0.85rem; color: #a7f3d0; display: block; margin-bottom: 5px;">নাম</label>
                                 <input type="text" name="name" value="<?= htmlspecialchars($u['name'] ?? '') ?>" required style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid rgba(16,185,129,0.4); background: #022c22; color: #fff; box-sizing: border-box;">

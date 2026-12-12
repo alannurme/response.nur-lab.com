@@ -52,10 +52,20 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
                     </div>
 
                     <div class="up-aw-group">
-                        <label class="up-aw-label"><i class="fas fa-file-lines"></i> মূল লেখা <span class="req">*</span></label>
-                        <div id="quill-editor-content"></div>
+                        <label class="up-aw-label"><i class="fas fa-file-lines"></i> মূল লেখা — অংশ/পর্ব অনুযায়ী <span class="req">*</span></label>
+
+                        <div class="aup-builder">
+                            <div class="aup-builder-head">
+                                <strong><i class="fas fa-cubes"></i> পোস্ট অনুচ্ছেদ / পর্বসমূহ</strong>
+                                <button type="button" class="up-btn-primary aup-add-btn" onclick="addAuthorPart()">
+                                    <i class="fas fa-plus"></i> নতুন অংশ যোগ করুন
+                                </button>
+                            </div>
+                            <div id="aup-parts-list" class="aup-parts-list"></div>
+                        </div>
+
                         <textarea name="content" style="display: none;"><?= htmlspecialchars($awContent) ?></textarea>
-                        <small class="up-aw-help"><i class="fas fa-info-circle"></i> শিরোনাম, তালিকা, উদ্ধৃতি, লিঙ্ক ও ছবি যোগ করতে টুলবার ব্যবহার করুন।</small>
+                        <small class="up-aw-help"><i class="fas fa-info-circle"></i> প্রতিটি অংশে আলাদা শিরোনাম ও লেখা দিন। অংশগুলোর ক্রম উপরে-নিচে সরানো যায়; সংরক্ষণের সময় শিরোনামগুলো স্বয়ংক্রিয়ভাবে H2 হিসেবে যোগ হবে।</small>
                     </div>
                 </div>
 
@@ -128,82 +138,250 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
     </form>
 </div>
 
+<!-- Part builder styles -->
+<style>
+    .aup-builder {
+        background: rgba(2, 44, 34, 0.55);
+        border: 1px solid rgba(16, 185, 129, 0.28);
+        border-radius: 12px;
+        padding: 14px;
+        margin-top: 6px;
+    }
+    .aup-builder-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .aup-builder-head strong { color: #a7f3d0; font-size: 0.9rem; }
+    .aup-add-btn { padding: 7px 14px !important; font-size: 0.82rem !important; }
+    .aup-parts-list { display: flex; flex-direction: column; gap: 14px; }
+    .aup-part-card {
+        background: rgba(4, 47, 36, 0.9);
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        border-radius: 12px;
+        padding: 14px;
+    }
+    .aup-part-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+    .aup-part-index {
+        color: #fef08a;
+        font-size: 0.82rem;
+        letter-spacing: 0.02em;
+    }
+    .aup-part-tools { display: flex; gap: 6px; }
+    .aup-part-tools button {
+        background: rgba(16, 185, 129, 0.18);
+        border: 1px solid rgba(16, 185, 129, 0.4);
+        color: #d1fae5;
+        border-radius: 7px;
+        width: 30px;
+        height: 28px;
+        cursor: pointer;
+        font-size: 0.75rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .aup-part-tools button:hover { background: rgba(16, 185, 129, 0.34); color: #ffffff; }
+    .aup-part-tools button.del { border-color: rgba(248, 113, 113, 0.55); color: #fecaca; background: rgba(239, 68, 68, 0.16); }
+    .aup-part-tools button.del:hover { background: rgba(239, 68, 68, 0.34); }
+    .aup-part-editor { background: #ffffff; border-radius: 0 0 8px 8px; color: #0f172a; }
+    .aup-part-editor .ql-editor { min-height: 180px; font-size: 1rem; line-height: 1.8; }
+    .aup-part-editor .ql-toolbar.ql-snow { border-radius: 8px 8px 0 0; background: #f8fafc; }
+</style>
+
 <!-- Quill.js Editor Dependencies -->
 <link href="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js"></script>
 
 <script>
     (function () {
-        const userQuillInstances = {};
+        const authorPartEditors = {};
+        let authorPartSeq = 0;
 
-        window.initUserQuillEditor = function (id, initialContent) {
+        const PART_TOOLBAR = [
+            [{ 'header': [2, 3, 4, false] }],
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'list': 'ordered'}, { 'list': 'bullet' }],
+            [{ 'align': [] }],
+            ['blockquote', 'code-block'],
+            ['link', 'image'],
+            ['clean']
+        ];
+
+        function normalizeForQuill(html) {
+            return String(html || '').replace(/<blockquote([^>]*)>([\s\S]*?)<\/blockquote>/gi, function (match, attrs, inner) {
+                const lines = inner.split(/<br\s*[\/]?>/gi);
+                return lines.map(l => l.trim()).filter(l => l.length > 0).map(l => `<blockquote${attrs}>${l}</blockquote>`).join('');
+            });
+        }
+
+        function escapeAttr(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        window.initAuthorPartEditor = function (id, initialContent) {
             if (typeof Quill === 'undefined') {
-                setTimeout(() => window.initUserQuillEditor(id, initialContent), 50);
+                setTimeout(() => window.initAuthorPartEditor(id, initialContent), 80);
                 return;
             }
+            const container = document.getElementById('aup-part-editor-' + id);
+            if (!container) return;
 
-            const editorContainer = document.getElementById(`quill-editor-${id}`);
-            if (!editorContainer) return;
-
-            const quill = new Quill(`#quill-editor-${id}`, {
+            const quill = new Quill('#aup-part-editor-' + id, {
                 theme: 'snow',
-                modules: {
-                    toolbar: [
-                        [{ 'header': [2, 3, 4, false] }],
-                        ['bold', 'italic', 'underline', 'strike'],
-                        [{ 'color': [] }, { 'background': [] }],
-                        [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-                        [{ 'align': [] }],
-                        ['blockquote', 'code-block'],
-                        ['link', 'image'],
-                        ['clean']
-                    ]
-                }
+                placeholder: 'এই অংশের লেখা এখানে লিখুন...',
+                modules: { toolbar: PART_TOOLBAR }
             });
 
             if (initialContent) {
-                // Normalize any blockquotes containing <br> into consecutive <blockquote> tags so Quill 2 renders them properly
-                let preparedContent = initialContent.replace(/<blockquote([^>]*)>([\s\S]*?)<\/blockquote>/gi, function (match, attrs, inner) {
-                    const lines = inner.split(/<br\s*[\/]?>/gi);
-                    return lines.map(l => l.trim()).filter(l => l.length > 0).map(l => `<blockquote${attrs}>${l}</blockquote>`).join('');
-                });
-                quill.clipboard.dangerouslyPasteHTML(preparedContent);
+                quill.clipboard.dangerouslyPasteHTML(normalizeForQuill(initialContent));
             }
 
-            userQuillInstances[id] = quill;
+            authorPartEditors[id] = quill;
         };
 
-        window.getUserPanelEditorContent = function (id) {
-            if (userQuillInstances[id]) {
-                return userQuillInstances[id].root.innerHTML;
+        function partCardHTML(id, title, content) {
+            return '' +
+                '<div class="aup-part-card" id="aup-part-card-' + id + '">' +
+                    '<div class="aup-part-head">' +
+                        '<strong class="aup-part-index">অংশ</strong>' +
+                        '<div class="aup-part-tools">' +
+                            '<button type="button" onclick="moveAuthorPart(' + id + ',-1)" title="উপরে সরান"><i class="fas fa-arrow-up"></i></button>' +
+                            '<button type="button" onclick="moveAuthorPart(' + id + ',1)" title="নিচে সরান"><i class="fas fa-arrow-down"></i></button>' +
+                            '<button type="button" class="del" onclick="removeAuthorPart(' + id + ')" title="অংশ মুছুন"><i class="fas fa-trash"></i></button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<label class="up-aw-label" style="font-size:0.8rem;">অংশের শিরোনাম</label>' +
+                    '<input type="text" class="up-aw-input aup-part-title" value="' + escapeAttr(title) + '" placeholder="যেমন: মুজিযা বলতে কী বোঝায়?">' +
+                    '<label class="up-aw-label" style="font-size:0.8rem; margin-top:10px;">অংশের লেখা</label>' +
+                    '<div id="aup-part-editor-' + id + '" class="aup-part-editor"></div>' +
+                '</div>';
+        }
+
+        window.addAuthorPart = function (title, content) {
+            authorPartSeq++;
+            const id = authorPartSeq;
+            const list = document.getElementById('aup-parts-list');
+            if (!list) return;
+            const wrapper = document.createElement('div');
+            wrapper.innerHTML = partCardHTML(id, title || '', content || '');
+            const card = wrapper.firstElementChild;
+            list.appendChild(card);
+            window.initAuthorPartEditor(id, content || '');
+            updateAuthorPartIndexes();
+            return card;
+        };
+
+        window.removeAuthorPart = function (id) {
+            const card = document.getElementById('aup-part-card-' + id);
+            if (!card) return;
+            if (!confirm('এই অংশটি মুছে ফেলতে চান? এর ভেতরের লেখাও মুছে যাবে।')) return;
+            delete authorPartEditors[id];
+            card.remove();
+            updateAuthorPartIndexes();
+        };
+
+        window.moveAuthorPart = function (id, direction) {
+            const card = document.getElementById('aup-part-card-' + id);
+            if (!card) return;
+            if (direction < 0 && card.previousElementSibling) {
+                card.parentNode.insertBefore(card, card.previousElementSibling);
+            } else if (direction > 0 && card.nextElementSibling) {
+                card.parentNode.insertBefore(card.nextElementSibling, card);
             }
-            return '';
+            updateAuthorPartIndexes();
         };
 
-        window.compileUserPanelContent = function () {
+        function updateAuthorPartIndexes() {
+            const cards = document.querySelectorAll('#aup-parts-list .aup-part-card');
+            cards.forEach((card, i) => {
+                const label = card.querySelector('.aup-part-index');
+                if (label) label.textContent = 'অংশ ' + (i + 1);
+            });
+        }
+
+        function compileAuthorParts() {
+            let finalHtml = '';
+            document.querySelectorAll('#aup-parts-list .aup-part-card').forEach(card => {
+                const editorEl = card.querySelector('.aup-part-editor');
+                const id = editorEl ? editorEl.id.replace('aup-part-editor-', '') : '';
+                const titleInput = card.querySelector('.aup-part-title');
+                const titleText = titleInput ? titleInput.value.trim() : '';
+                let html = authorPartEditors[id] ? authorPartEditors[id].root.innerHTML : '';
+                html = html.replace(/<\/blockquote>\s*<blockquote[^>]*>/gi, '<br>');
+                if (html === '<p><br></p>') html = '';
+                if (titleText !== '') finalHtml += '<h2>' + titleText + '</h2>\n';
+                if (html.trim() !== '') finalHtml += html + '\n';
+            });
             const textarea = document.querySelector('#author-write-form textarea[name="content"]');
-            if (textarea) {
-                textarea.value = window.getUserPanelEditorContent('content');
+            if (textarea) textarea.value = finalHtml.trim();
+            return finalHtml.trim();
+        }
+
+        function parseExistingIntoParts(html) {
+            const source = String(html || '').trim();
+            if (source === '') return [];
+            const parts = [];
+            const re = /<h2[^>]*>([\s\S]*?)<\/h2>/gi;
+            let match, lastIndex = 0, lastTitle = null;
+
+            while ((match = re.exec(source)) !== null) {
+                const before = source.substring(lastIndex, match.index).trim();
+                if (lastTitle !== null || before !== '') {
+                    parts.push({ title: lastTitle === null ? '' : lastTitle, content: before });
+                }
+                lastTitle = match[1].replace(/<[^>]*>/g, '').trim();
+                lastIndex = re.lastIndex;
             }
-        };
+            const tail = source.substring(lastIndex).trim();
+            if (lastTitle !== null) {
+                parts.push({ title: lastTitle, content: tail });
+            } else if (tail !== '') {
+                parts.push({ title: '', content: tail });
+            }
+            return parts.filter(p => (p.title || '').trim() !== '' || p.content.replace(/<[^>]*>/g, '').trim() !== '');
+        }
 
         window.prepareUserAuthorSubmit = function () {
-            window.compileUserPanelContent();
-            const textarea = document.querySelector('#author-write-form textarea[name="content"]');
-            const html = textarea ? textarea.value.trim() : '';
-            if (html === '' || html === '<p><br></p>' || html === '<p></p>') {
-                alert('অনুগ্রহ করে লেখার মূল অংশ লিখুন।');
+            const html = compileAuthorParts();
+            const title = document.getElementById('aup-title');
+            if (title && title.value.trim() === '') {
+                alert('অনুগ্রহ করে লেখার শিরোনাম লিখুন।');
+                title.focus();
+                return false;
+            }
+            if (html === '' || html.replace(/<[^>]*>/g, '').trim() === '') {
+                alert('অনুগ্রহ করে অন্তত একটি অংশে লেখা যুক্ত করুন।');
                 return false;
             }
             return true;
         };
 
         document.addEventListener('DOMContentLoaded', function () {
-            window.initUserQuillEditor('content', <?= json_encode($awContent, $awJsonOpts) ?>);
+            const existing = <?= json_encode($awContent, $awJsonOpts) ?>;
+            const parsed = parseExistingIntoParts(existing);
+            if (parsed.length === 0) {
+                window.addAuthorPart('', '');
+            } else {
+                parsed.forEach(p => window.addAuthorPart(p.title, p.content));
+            }
+
             const form = document.getElementById('author-write-form');
             if (form) {
                 form.addEventListener('submit', function () {
-                    window.compileUserPanelContent();
+                    compileAuthorParts();
                 });
             }
         });

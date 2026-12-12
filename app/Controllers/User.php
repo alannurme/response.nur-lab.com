@@ -198,19 +198,24 @@ class User extends Controller {
                 $name  = trim((string)($_POST['name'] ?? ''));
                 $email = trim((string)($_POST['email'] ?? ''));
                 $pass  = (string)($_POST['password'] ?? '');
+                $avatar = trim((string)($_POST['avatar'] ?? ''));
+                if (mb_strlen($avatar) > 500) {
+                    $avatar = mb_substr($avatar, 0, 500);
+                }
                 if ($name === '') {
                     $flashError = 'নাম খালি রাখা যাবে না।';
                 } else {
                     try {
                         if ($pass !== '') {
-                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ?, password = ? WHERE id = ?");
-                            $st->execute([$name, $email !== '' ? $email : null, password_hash($pass, PASSWORD_DEFAULT), $targetUserId]);
+                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ?, password = ?, avatar = ? WHERE id = ?");
+                            $st->execute([$name, $email !== '' ? $email : null, password_hash($pass, PASSWORD_DEFAULT), $avatar !== '' ? $avatar : null, $targetUserId]);
                         } else {
-                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ? WHERE id = ?");
-                            $st->execute([$name, $email !== '' ? $email : null, $targetUserId]);
+                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ?, avatar = ? WHERE id = ?");
+                            $st->execute([$name, $email !== '' ? $email : null, $avatar !== '' ? $avatar : null, $targetUserId]);
                         }
                         $_SESSION['user_name'] = $name;
                         $_SESSION['user_email'] = $email;
+                        $_SESSION['user_avatar'] = $avatar;
                         $flashSuccess = 'প্রোফাইল তথ্য সফলভাবে আপডেট করা হয়েছে।';
                         $st = $db->prepare("SELECT * FROM customer_users WHERE id = ? LIMIT 1");
                         $st->execute([$targetUserId]);
