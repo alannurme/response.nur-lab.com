@@ -20,6 +20,14 @@ $__upAvatarUrl   = $__upAvatarRaw !== ''
     ? $__upAvatarRaw
     : 'https://ui-avatars.com/api/?name=' . urlencode($__upUserName) . '&background=10b981&color=ffffff';
 $__upIsPreview   = !empty($data['is_admin_preview']);
+$__upLogoRaw     = trim((string)($data['settings']['site_logo'] ?? ''));
+$__upLogoUrl     = '';
+if ($__upLogoRaw !== '') {
+    $__upLogoUrl = function_exists('resolve_setting_image')
+        ? (string)resolve_setting_image($__upLogoRaw)
+        : (preg_match('~^https?://~i', $__upLogoRaw) ? $__upLogoRaw : URLROOT . '/' . ltrim($__upLogoRaw, '/'));
+}
+if ($__upLogoUrl === '') { $__upLogoUrl = URLROOT . '/public/img/logo.png'; }
 ?>
 <!DOCTYPE html>
 <html lang="bn">
@@ -50,6 +58,7 @@ $__upIsPreview   = !empty($data['is_admin_preview']);
         .up-topbar-inner { max-width: 1600px; margin: 0 auto; padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
         .up-topbar-brand { display: flex; align-items: center; gap: 8px; text-decoration: none; color: #0f172a; font-weight: 800; font-size: 0.98rem; letter-spacing: 0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .up-topbar-brand i { color: #10b981; }
+        .up-topbar-logo { display: block; max-height: 42px; width: auto; object-fit: contain; }
         .up-topbar-user { display: flex; align-items: center; gap: 10px; min-width: 0; }
         .up-topbar-name { font-size: 0.88rem; font-weight: 700; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
         .up-topbar-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1px solid #e2e8f0; background: #f1f5f9; flex-shrink: 0; }
@@ -64,6 +73,8 @@ $__upIsPreview   = !empty($data['is_admin_preview']);
             .up-topbar-inner { padding: 8px 12px; gap: 8px; }
             .up-topbar-link span.up-topbar-link-text { display: none; }
             .up-topbar-link { padding: 7px 9px; }
+            .up-topbar-brand { font-size: 0.86rem; }
+            .up-topbar-logo { max-height: 32px; }
         }
         @media (max-width: 480px) {
             .up-topbar-name { display: none; }
@@ -74,8 +85,9 @@ $__upIsPreview   = !empty($data['is_admin_preview']);
 <div class="up-topbar">
     <div class="up-topbar-inner">
         <a class="up-topbar-brand" href="<?= URLROOT ?>">
-            <i class="fas fa-book-open-reader"></i>
-            <span><?= htmlspecialchars($__upSiteTitle) ?></span>
+            <img class="up-topbar-logo" src="<?= htmlspecialchars($__upLogoUrl) ?>" alt="<?= htmlspecialchars($__upSiteTitle) ?>"
+                 onerror="this.onerror=null;this.style.display='none';this.nextElementSibling.style.display='inline-flex';">
+            <span style="display:none; align-items:center; gap:8px;"><i class="fas fa-book-open-reader"></i> <?= htmlspecialchars($__upSiteTitle) ?></span>
         </a>
         <div class="up-topbar-user">
             <?php if ($__upIsPreview): ?>

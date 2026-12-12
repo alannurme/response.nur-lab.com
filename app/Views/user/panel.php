@@ -43,7 +43,21 @@ $panelTitleMap = [
     'public_profile'   => 'পাবলিক প্রোফাইল',
 ];
 $panelTitle = $panelTitleMap[$activeTab] ?? 'ইউজার প্যানেল';
-require_once APPROOT . '/Views/inc/header.php';
+$panelIconMap = [
+    'overview'         => 'fa-gauge-high',
+    'quran-bookmarks'  => 'fa-star',
+    'quran-notes'      => 'fa-sticky-note',
+    'quran-hifz'       => 'fa-brain',
+    'hadith-bookmarks' => 'fa-bookmark',
+    'qa'               => 'fa-circle-question',
+    'profile'          => 'fa-user-edit',
+    'author'           => 'fa-pen-nib',
+    'my_posts'         => 'fa-file-lines',
+    'public_profile'   => 'fa-id-card-clip',
+];
+$panelIcon = $panelIconMap[$activeTab] ?? 'fa-gauge-high';
+$panelSub = 'স্বাগতম, ' . ($u['name'] ?? 'ব্যবহারকারী') . ' — আপনার সব কার্যক্রম এক জায়গায়।';
+require_once APPROOT . '/Views/user/inc/layout_head.php';
 ?>
 
 <style>
@@ -348,21 +362,77 @@ require_once APPROOT . '/Views/inc/header.php';
     html.up-dark .up-author-write-wrap .ql-snow .ql-fill { fill: #c6d3e4 !important; }
     html.up-dark .up-author-write-wrap .ql-snow .ql-picker { color: #c6d3e4 !important; }
     html.up-dark .up-author-write-wrap .ql-snow .ql-picker-options { background: #131f33 !important; border-color: #24344d !important; }
-    /* Public footer/header accents inside panel pages */
+    /* ---------- Public footer/header accents inside panel pages ---------- */
     html.up-dark .top-menu-bar { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+
+    /* ================= Admin-style shell ================= */
+    .up-wrap { padding: 24px 18px 60px !important; background: #f8fafc; }
+    .up-wrap-inner { max-width: none; }
+    .user-panel-layout { display: flex; gap: 18px; align-items: flex-start; }
+    .user-panel-sidebar {
+        width: 262px; flex: 0 0 262px; position: sticky; top: calc(var(--up-head-h, 24px) + 14px);
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px;
+        padding: 12px 8px 16px; margin: 0; max-height: calc(100vh - var(--up-head-h, 24px) - 28px);
+        overflow-y: auto; overflow-x: hidden; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        scrollbar-width: thin;
+    }
+    .user-panel-main { flex: 1; min-width: 0; padding: 0; }
+    .up-pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 18px; }
+    .up-pagehead-title { margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 10px; line-height: 1.35; }
+    .up-pagehead-title i { color: #10b981; font-size: 1rem; }
+    .up-pagehead-sub { margin: 5px 0 0; font-size: 0.84rem; color: #64748b; }
+    .up-pagehead-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .up-pagehead-site { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 10px; border: 1px solid #e2e8f0; background: #ffffff; color: #334155; font-weight: 700; font-size: 0.86rem; text-decoration: none; transition: 0.2s; }
+    .up-pagehead-site:hover { border-color: #10b981; color: #065f46; background: #ecfdf5; }
+    /* Compact admin-style menu */
+    .up-side-user { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 9px; padding: 8px 10px; margin: 0 4px 8px; }
+    .up-nav-label { font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; font-weight: 700; padding: 8px 10px 3px; margin: 0; }
+    .up-nav-btn {
+        min-height: 30px; height: 30px; padding: 0 10px; margin: 0 0 1px;
+        border-radius: 6px; border: 1px solid transparent; background: transparent;
+        font-size: 0.87rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2;
+        color: #1e293b;
+    }
+    .up-nav-btn > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .up-nav-btn > span:first-child i { width: 18px; margin-right: 0 !important; font-size: 0.94rem; text-align: center; flex-shrink: 0; }
+    .up-nav-btn:hover { background: #f8fafc; color: #0f172a; }
+    .up-nav-btn.active { background: #f0f4f9; border-color: transparent; color: #0f172a; font-weight: 700; box-shadow: none; }
+    .up-badge { font-size: 0.7rem; padding: 0 7px; line-height: 18px; }
+    .up-side-actions { margin: 10px 4px 0; padding-top: 10px; gap: 6px; }
+    .up-side-actions a { padding: 7px 10px !important; font-size: 0.82rem !important; }
+    html.up-dark .up-pagehead { border-color: #24344d; }
+    html.up-dark .up-pagehead-title { color: #e8f0fa; }
+    html.up-dark .up-pagehead-sub { color: #93a4bb; }
+    html.up-dark .up-pagehead-site { background: #131f33; border-color: #24344d; color: #c6d3e4; }
+    html.up-dark .up-pagehead-site:hover { background: #1a2740; border-color: #10b981; color: #6ee7b7; }
+    html.up-dark .up-nav-label { color: #64748b; }
+    html.up-dark .up-side-user { background: #0f1a2b; border-color: #24344d; }
+    html.up-dark .up-nav-btn { color: #c6d3e4; }
+    html.up-dark .up-nav-btn:hover { background: #1a2740; color: #e8f0fa; }
+    html.up-dark .up-nav-btn.active { background: #1a2740; color: #ffffff; }
+    @media (max-width: 900px) {
+        .user-panel-sidebar {
+            width: 100%; flex: 0 0 auto; position: static; max-height: none;
+            display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center;
+            gap: 6px; padding: 8px 10px; border-radius: 10px;
+            overflow-x: auto; overflow-y: hidden; white-space: nowrap;
+            -webkit-overflow-scrolling: touch; scrollbar-width: none;
+        }
+        .user-panel-sidebar::-webkit-scrollbar { display: none; }
+        .user-panel-sidebar .up-side-user,
+        .user-panel-sidebar .up-side-actions,
+        .user-panel-sidebar .up-nav-label { display: none !important; }
+        .user-panel-sidebar .up-nav-btn { width: auto; flex: 0 0 auto; height: auto; min-height: 32px; padding: 6px 12px; border-radius: 999px; border-color: #e2e8f0; background: #ffffff; }
+        .user-panel-sidebar .up-nav-btn.active { border-color: #10b981; background: #ecfdf5; }
+        .user-panel-main { width: 100%; }
+        .up-pagehead { margin-bottom: 16px; padding-bottom: 12px; }
+        .up-pagehead-title { font-size: 1.15rem; }
+    }
 
 </style>
 
 <div class="up-wrap">
     <div class="up-wrap-inner">
-
-        <div class="up-mode-bar">
-            <button type="button" id="up-theme-toggle" class="up-mode-toggle" aria-pressed="false" title="ডার্ক / লাইট মোড পরিবর্তন করুন">
-                <i class="fas fa-sun"></i>
-                <span class="up-mode-track"><span class="up-mode-knob"></span></span>
-                <span class="up-mode-text">লাইট মোড</span>
-            </button>
-        </div>
 
         <?php if ($isPreview): ?>
         <div style="background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 12px 18px; border-radius: 12px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
@@ -408,9 +478,11 @@ require_once APPROOT . '/Views/inc/header.php';
                     </div>
                 </div>
 
+                <div class="up-nav-label">প্রধান</div>
                 <a href="<?= URLROOT ?>/user/panel" class="up-nav-btn <?= $activeTab === 'overview' ? 'active' : '' ?>">
                     <span><i class="fas fa-th-large" style="width: 18px; color: #059669;"></i> ড্যাশবোর্ড</span>
                 </a>
+                <div class="up-nav-label">কুরআন ও হাদিস</div>
                 <a href="<?= URLROOT ?>/user/bookmarks" class="up-nav-btn <?= $activeTab === 'quran-bookmarks' ? 'active' : '' ?>">
                     <span><i class="fas fa-star" style="width: 18px; color: #b45309;"></i> কুরআন বুকমার্ক</span>
                     <span class="up-badge"><?= count($qBookmarks) ?></span>
@@ -427,16 +499,17 @@ require_once APPROOT . '/Views/inc/header.php';
                     <span><i class="fas fa-bookmark" style="width: 18px; color: #1d4ed8;"></i> হাদিস বুকমার্ক</span>
                     <span class="up-badge"><?= count($hBookmarks) ?></span>
                 </a>
+                <div class="up-nav-label">প্রশ্নোত্তর</div>
                 <a href="<?= URLROOT ?>/user/questions" class="up-nav-btn <?= $activeTab === 'qa' ? 'active' : '' ?>">
                     <span><i class="fas fa-question-circle" style="width: 18px; color: #be185d;"></i> প্রশ্নোত্তর (Q&amp;A)</span>
                     <span class="up-badge"><?= count($myQuestions) ?></span>
                 </a>
                 <?php if (!$isPreview && !empty($u['id'])): ?>
+                <div class="up-nav-label">অ্যাকাউন্ট</div>
                 <a href="<?= URLROOT ?>/user/profile" class="up-nav-btn <?= $activeTab === 'profile' ? 'active' : '' ?>">
                     <span><i class="fas fa-user-edit" style="width: 18px; color: #475569;"></i> প্রোফাইল</span>
                 </a>
-                <?php endif; ?>
-                <?php if (!$isPreview && !empty($u['id'])): ?>
+                <div class="up-nav-label">লেখালেখি</div>
                 <a href="<?= URLROOT ?>/user/author" class="up-nav-btn <?= $activeTab === 'author' ? 'active' : '' ?>">
                     <span><i class="fas fa-pen-nib" style="width: 18px; color: #0f766e;"></i> লেখক প্যানেল</span>
                     <?php if ($isAuthor): ?>
@@ -470,6 +543,21 @@ require_once APPROOT . '/Views/inc/header.php';
 
             <!-- Main Content Area -->
             <main class="user-panel-main">
+
+                <header class="up-pagehead">
+                    <div>
+                        <h1 class="up-pagehead-title"><i class="fas <?= $panelIcon ?>"></i> <?= htmlspecialchars($panelTitle) ?></h1>
+                        <p class="up-pagehead-sub"><?= htmlspecialchars($panelSub) ?></p>
+                    </div>
+                    <div class="up-pagehead-actions">
+                        <button type="button" id="up-theme-toggle" class="up-mode-toggle" aria-pressed="false" title="ডার্ক / লাইট মোড পরিবর্তন করুন">
+                            <i class="fas fa-sun"></i>
+                            <span class="up-mode-track"><span class="up-mode-knob"></span></span>
+                            <span class="up-mode-text">লাইট মোড</span>
+                        </button>
+                        <a class="up-pagehead-site" href="<?= URLROOT ?>"><i class="fas fa-arrow-up-right-from-square"></i> সাইটে যান</a>
+                    </div>
+                </header>
 
                 <!-- 1. Overview Section -->
                 <div id="up-sec-overview" class="up-section <?= $activeTab === 'overview' ? 'active' : '' ?>">
@@ -1240,6 +1328,23 @@ require_once APPROOT . '/Views/inc/header.php';
 
 <script>
 (function () {
+    function syncHeadHeight() {
+        var heads = document.querySelectorAll('.up-topbar');
+        var h = 0;
+        for (var i = 0; i < heads.length; i++) {
+            var r = heads[i].getBoundingClientRect();
+            if (r.bottom > h) { h = r.bottom; }
+        }
+        if (h < 0) { h = 0; }
+        document.documentElement.style.setProperty('--up-head-h', Math.round(h) + 'px');
+    }
+    syncHeadHeight();
+    window.addEventListener('load', syncHeadHeight);
+    window.addEventListener('resize', syncHeadHeight);
+})();
+</script>
+<script>
+(function () {
     var root = document.documentElement;
     var btn = document.getElementById('up-theme-toggle');
     if (!btn) { return; }
@@ -1265,4 +1370,4 @@ require_once APPROOT . '/Views/inc/header.php';
 })();
 </script>
 
-<?php require_once APPROOT . '/Views/inc/footer.php'; ?>
+<?php require_once APPROOT . '/Views/user/inc/layout_foot.php'; ?>
