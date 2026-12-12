@@ -44,20 +44,18 @@ class NotifyHelper {
         }
     }
 
-    /** Resolve the site-user id behind a question row (by user_id, falling back to email). */
+    /**
+     * Resolve the site-user id behind a question row.
+     *
+     * Only the question's own `user_id` is trusted. We deliberately do NOT fall
+     * back to matching the email column: a guest/imported question may carry an
+     * email that belongs to some unrelated registered user, which used to put
+     * "your question was answered" notifications into the wrong user's panel.
+     */
     public static function resolveUserId($question) {
         if (empty($question)) return 0;
-        if (!empty($question['user_id'])) return (int)$question['user_id'];
-        $email = trim((string)($question['email'] ?? ''));
-        if ($email === '') return 0;
-        try {
-            $db = \Config\Database::pdoConnect();
-            $st = $db->prepare("SELECT id FROM customer_users WHERE email = ? LIMIT 1");
-            $st->execute([$email]);
-            return (int)$st->fetchColumn();
-        } catch (\Throwable $e) {
-            return 0;
-        }
+        $userId = (int)($question['user_id'] ?? 0);
+        return $userId > 0 ? $userId : 0;
     }
 
     public static function forUser($userId, $limit = 30) {
@@ -130,7 +128,11 @@ class NotifyHelper {
         $link = (defined('URLROOT') ? URLROOT : '') . '/question/' . (int)($question['id'] ?? 0);
 
         if ($userId > 0) {
-            self::add($userId, $title, $preview, $link, 'question_answered');
+            // Only notify when the question really belongs to this site user.
+            $qOwner = (int)($question['user_id'] ?? 0);
+            if ($qOwner === $userId) {
+                self::add($userId, $title, $preview, $link, 'question_answered');
+            }
         }
 
         $email = trim((string)($question['email'] ?? ''));

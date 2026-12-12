@@ -507,14 +507,10 @@ class User extends Controller {
                 $qaBookmarkIds = $this->model('AdminModel')->getBookmarkedQuestionIds($targetUserId);
             } catch (\Throwable $e) {}
             try {
-                $uEmail = trim((string)($user['email'] ?? ''));
-                if ($uEmail !== '') {
-                    $stQ = $db->prepare("SELECT q.*, c.name as category_name FROM user_questions q LEFT JOIN question_categories c ON q.category_id = c.id WHERE q.user_id = ? OR q.email = ? ORDER BY q.created_at DESC");
-                    $stQ->execute([$targetUserId, $uEmail]);
-                } else {
-                    $stQ = $db->prepare("SELECT q.*, c.name as category_name FROM user_questions q LEFT JOIN question_categories c ON q.category_id = c.id WHERE q.user_id = ? ORDER BY q.created_at DESC");
-                    $stQ->execute([$targetUserId]);
-                }
+                // Strictly by user_id so a user never sees another person's question
+                // (an email match could pull in a guest/imported question).
+                $stQ = $db->prepare("SELECT q.*, c.name as category_name FROM user_questions q LEFT JOIN question_categories c ON q.category_id = c.id WHERE q.user_id = ? ORDER BY q.created_at DESC");
+                $stQ->execute([$targetUserId]);
                 $myQuestions = $stQ->fetchAll(\PDO::FETCH_ASSOC);
             } catch (\Throwable $e) {}
             try {
