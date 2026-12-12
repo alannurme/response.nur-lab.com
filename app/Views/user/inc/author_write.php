@@ -17,7 +17,7 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
             <i class="fas fa-pen-nib" style="color: #0f766e;"></i>
             লেখা সম্পাদনা করুন
         </h2>
-        <a class="up-aw-cancel" href="<?= URLROOT ?>/user/panel"><i class="fas fa-plus"></i> নতুন লেখা</a>
+        <a class="up-aw-cancel" href="<?= URLROOT ?>/user/author"><i class="fas fa-plus"></i> নতুন লেখা</a>
     </div>
     <?php endif; ?>
 
@@ -127,11 +127,11 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
                             <i class="fas fa-paper-plane"></i> <?= $awIsEdit ? 'পরিবর্তন জমা দিন' : 'লেখা জমা দিন' ?>
                         </button>
                         <?php if ($awIsEdit): ?>
-                            <a class="up-aw-cancel" href="<?= URLROOT ?>/user/panel"><i class="fas fa-xmark"></i> বাতিল করুন</a>
+                            <a class="up-aw-cancel" href="<?= URLROOT ?>/user/author"><i class="fas fa-xmark"></i> বাতিল করুন</a>
                         <?php endif; ?>
                     </div>
                     <small class="up-aw-help" style="display:block; margin-top:8px;">
-                        <i class="fas fa-circle-info"></i> <strong>খসড়া</strong> হিসেবে সেভ করলে লেখাটি শুধু আপনি দেখতে পাবেন — যত দিন খুশি ফিরে এসে সম্পূর্ণ করতে পারবেন। সম্পূর্ণ হলে <strong>লেখা জমা দিন</strong> চাপলে অ্যাডমিনের পর্যালোচনায় যাবে।
+                        <i class="fas fa-circle-info"></i> <strong>খসড়া</strong> হিসেবে সেভ করলে লেখাটি শুধু আপনি দেখতে পাবেন — যত দিন খুশি ফিরে এসে সম্পূর্ণ করতে পারবেন। একাধিক খসড়া রাখা যাবে; “নতুন লেখা” চেপে প্রতিটি লেখার জন্য আলাদা খসড়া শুরু করুন। সম্পূর্ণ হলে <strong>লেখা জমা দিন</strong> চাপলে অ্যাডমিনের পর্যালোচনায় যাবে।
                     </small>
                 </div>
             </div>

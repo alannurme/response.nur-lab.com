@@ -36,6 +36,7 @@ $apStatusClasses = [
         <?php if (!empty($apPosts)): ?>
             <span style="font-size: 0.82rem; color: #475569; font-weight: 700;">সর্বমোট <?= (int)$apCounts['total'] ?> টি লেখা</span>
         <?php endif; ?>
+        <a class="up-btn-primary" href="<?= URLROOT ?>/user/author" style="margin-left: auto; text-decoration: none; white-space: nowrap;"><i class="fas fa-plus"></i> নতুন লেখা / খসড়া</a>
     </div>
 
     <div class="up-ap-strip">
@@ -97,7 +98,7 @@ $apStatusClasses = [
                             <td style="white-space: nowrap;"><?= (int)($apPost['views'] ?? 0) ?></td>
                             <td>
                                 <div class="up-ap-actions">
-                                    <a class="up-ap-link" href="<?= URLROOT ?>/user/author?edit=<?= $apId ?>"><i class="fas fa-pen"></i> সম্পাদনা</a>
+                                    <a class="up-ap-link" href="<?= URLROOT ?>/user/author?edit=<?= $apId ?>"><i class="fas fa-pen"></i> <?= $apState === 'draft' ? 'চালিয়ে যান' : 'সম্পাদনা' ?></a>
                                     <?php if ($apState === 'published'): ?>
                                         <a class="up-ap-link" href="<?= URLROOT ?>/p/<?= $apId ?>"><i class="fas fa-eye"></i> দেখুন</a>
                                     <?php endif; ?>
