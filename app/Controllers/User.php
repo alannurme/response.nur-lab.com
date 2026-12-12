@@ -309,6 +309,9 @@ class User extends Controller {
         $data['active_tab'] = trim((string)($_GET['tab'] ?? ''));
         if ($data['active_tab'] === '') {
             $path = trim((string)service('request')->getUri()->getPath(), '/');
+            // Some setups expose the front controller in the URI (index.php/user/notes).
+            $path = preg_replace('#^index\.php/#i', '', $path);
+            $path = trim((string)$path, '/');
             $tabMap = [
                 'user/panel'            => 'overview',
                 'user/bookmarks'        => 'quran-bookmarks',

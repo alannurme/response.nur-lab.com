@@ -40,7 +40,7 @@ $panelTitleMap = [
     'my_posts'         => 'আমার লেখা',
 ];
 $panelTitle = $panelTitleMap[$activeTab] ?? 'ইউজার প্যানেল';
-require_once APPROOT . '/Views/user/inc/layout_head.php';
+require_once APPROOT . '/Views/inc/header.php';
 ?>
 
 <style>
@@ -716,4 +716,4 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
 </div>
 
 
-<?php require_once APPROOT . '/Views/user/inc/layout_foot.php'; ?>
+<?php require_once APPROOT . '/Views/inc/footer.php'; ?>

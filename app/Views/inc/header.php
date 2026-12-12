@@ -2810,9 +2810,11 @@ document.addEventListener('DOMContentLoaded', function() {
 
 <?php
 $current_req_uri = strtolower($_SERVER['REQUEST_URI'] ?? '');
+$is_user_panel_page = (strpos($current_req_uri, '/user/') !== false);
 $is_islamic_dedicated_page = (
     strpos($current_req_uri, '/quran') !== false || 
     strpos($current_req_uri, '/hadith') !== false ||
+    $is_user_panel_page ||
     (isset($data['current_page']) && in_array($data['current_page'], ['quran', 'hadith']))
 );
 if (!$is_islamic_dedicated_page):
