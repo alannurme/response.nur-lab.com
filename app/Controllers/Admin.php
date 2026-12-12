@@ -112,6 +112,129 @@ class Admin extends Controller {
         exit;
     }
 
+    // ------------------------------------------------------------------
+    // Author requests — site users applying to become writers
+    // ------------------------------------------------------------------
+    public function author_requests() {
+        if (file_exists(APPPATH . 'Helpers/AuthorRequestHelper.php')) {
+            require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+            if (class_exists('\App\Helpers\AuthorRequestHelper')) {
+                try {
+                    \App\Helpers\AuthorRequestHelper::ensureTables();
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
+        $rows = [];
+        $counts = ['pending' => 0, 'approved' => 0, 'rejected' => 0, 'total' => 0];
+
+        try {
+            $db = \Config\Database::pdoConnect();
+
+            $stmt = $db->query("SELECT r.id, r.user_id, r.message, r.status, r.admin_note, r.created_at, r.reviewed_at,
+                                       u.name AS user_name, u.email AS user_email, u.phone AS user_phone
+                                FROM author_requests r
+                                LEFT JOIN customer_users u ON u.id = r.user_id
+                                ORDER BY FIELD(r.status, 'pending', 'approved', 'rejected'), r.created_at DESC");
+            $rows = $stmt ? ($stmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) : [];
+
+            $countStmt = $db->query("SELECT status, COUNT(*) AS total FROM author_requests GROUP BY status");
+            if ($countStmt) {
+                foreach (($countStmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) as $countRow) {
+                    $statusKey = (string)($countRow['status'] ?? '');
+                    if (in_array($statusKey, ['pending', 'approved', 'rejected'], true)) {
+                        $counts[$statusKey] = (int)($countRow['total'] ?? 0);
+                    }
+                }
+            }
+            $counts['total'] = $counts['pending'] + $counts['approved'] + $counts['rejected'];
+        } catch (\Throwable $e) {
+            $rows = [];
+            $counts = ['pending' => 0, 'approved' => 0, 'rejected' => 0, 'total' => 0];
+        }
+
+        $this->view('admin/author_requests', [
+            'requests'     => $rows,
+            'counts'       => $counts,
+            'settings'     => $this->siteSettings,
+            'current_page' => 'author_requests'
+        ]);
+    }
+
+    public function approve_author_request($id = null) {
+        $requestId = (int)$id;
+        $note = isset($_POST['admin_note']) ? trim((string)$_POST['admin_note']) : '';
+        if ($note === '') {
+            $note = null;
+        }
+
+        try {
+            if ($requestId > 0) {
+                if (file_exists(APPPATH . 'Helpers/AuthorRequestHelper.php')) {
+                    require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+                    if (class_exists('\App\Helpers\AuthorRequestHelper')) {
+                        try {
+                            \App\Helpers\AuthorRequestHelper::ensureTables();
+                        } catch (\Throwable $e) {
+                        }
+                    }
+                }
+
+                $db = \Config\Database::pdoConnect();
+
+                $db->prepare("UPDATE author_requests SET status='approved', reviewed_at=NOW(), admin_note=:note WHERE id=:id")
+                   ->execute([':note' => $note, ':id' => $requestId]);
+
+                $db->prepare("UPDATE customer_users SET is_author=1 WHERE id = (SELECT user_id FROM author_requests WHERE id=:id)")
+                   ->execute([':id' => $requestId]);
+            }
+            $_SESSION['author_request_flash'] = 'রিকোয়েস্ট অনুমোদিত হয়েছে। ব্যবহারকারী এখন লেখক হিসেবে লেখা জমা দিতে পারবেন।';
+        } catch (\Throwable $e) {
+            $_SESSION['author_request_flash'] = 'দুঃখিত, রিকোয়েস্টটি অনুমোদন করা যায়নি। আবার চেষ্টা করুন।';
+        }
+
+        header('Location: ' . base_url('admin/author_requests'));
+        exit;
+    }
+
+    public function reject_author_request($id = null) {
+        $requestId = (int)$id;
+        $note = $_POST['admin_note'] ?? ($_GET['note'] ?? null);
+        $note = $note !== null ? trim((string)$note) : '';
+        if ($note === '') {
+            $note = null;
+        }
+
+        try {
+            if ($requestId > 0) {
+                if (file_exists(APPPATH . 'Helpers/AuthorRequestHelper.php')) {
+                    require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+                    if (class_exists('\App\Helpers\AuthorRequestHelper')) {
+                        try {
+                            \App\Helpers\AuthorRequestHelper::ensureTables();
+                        } catch (\Throwable $e) {
+                        }
+                    }
+                }
+
+                $db = \Config\Database::pdoConnect();
+
+                $db->prepare("UPDATE author_requests SET status='rejected', reviewed_at=NOW(), admin_note=:note WHERE id=:id")
+                   ->execute([':note' => $note, ':id' => $requestId]);
+
+                $db->prepare("UPDATE customer_users SET is_author=0 WHERE id = (SELECT user_id FROM author_requests WHERE id=:id)")
+                   ->execute([':id' => $requestId]);
+            }
+            $_SESSION['author_request_flash'] = 'রিকোয়েস্ট বাতিল করা হয়েছে।';
+        } catch (\Throwable $e) {
+            $_SESSION['author_request_flash'] = 'দুঃখিত, রিকোয়েস্টটি বাতিল করা যায়নি। আবার চেষ্টা করুন।';
+        }
+
+        header('Location: ' . base_url('admin/author_requests'));
+        exit;
+    }
+
     public function index() {
         $postModel = $this->model('PostModel');
         $adminModel = $this->model('AdminModel');
@@ -4238,6 +4361,91 @@ class Admin extends Controller {
             'current_page' => 'users',
             'settings' => $this->siteSettings
         ]);
+    }
+
+    // ==============================================================
+    // Author submitted posts (verification workflow)
+    // ==============================================================
+
+    public function author_posts() {
+        // Make sure author-post tables/columns exist (helper may not be present yet)
+        if (file_exists(APPPATH . 'Helpers/AuthorRequestHelper.php')) {
+            try {
+                require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+                if (class_exists('\App\Helpers\AuthorRequestHelper')) {
+                    \App\Helpers\AuthorRequestHelper::ensureTables();
+                }
+            } catch (\Throwable $e) {
+                // Helper not available / failed: continue with an empty listing
+            }
+        }
+
+        $posts  = [];
+        $counts = ['pending' => 0, 'published' => 0, 'rejected' => 0, 'total' => 0];
+
+        try {
+            $db = \Config\Database::pdoConnect();
+            $stmt = $db->query("SELECT p.id, p.category_id, p.title, p.slug, p.status, p.created_at, p.featured_image, p.excerpt, c2.name AS cat_name, u.name AS author_username
+                FROM posts p
+                LEFT JOIN categories c2 ON p.category_id = c2.id
+                LEFT JOIN customer_users u ON u.id = p.author_user_id
+                WHERE p.author_user_id IS NOT NULL
+                ORDER BY FIELD(p.status, 'pending', 'published', 'rejected'), p.created_at DESC");
+            $posts = $stmt ? ($stmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) : [];
+
+            $countStmt = $db->query("SELECT status, COUNT(*) AS cnt FROM posts WHERE author_user_id IS NOT NULL GROUP BY status");
+            if ($countStmt) {
+                foreach (($countStmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) as $row) {
+                    $statusKey = (string)($row['status'] ?? '');
+                    $statusCnt = (int)($row['cnt'] ?? 0);
+                    if (array_key_exists($statusKey, $counts)) {
+                        $counts[$statusKey] = $statusCnt;
+                    }
+                    $counts['total'] += $statusCnt;
+                }
+            }
+        } catch (\Throwable $e) {
+            $posts  = [];
+        }
+
+        $this->view('admin/author_posts', [
+            'posts'        => $posts,
+            'counts'       => $counts,
+            'settings'     => $this->siteSettings,
+            'current_page' => 'author_posts',
+        ]);
+    }
+
+    public function approve_author_post($id = null) {
+        $id = (int)$id;
+        if ($id > 0) {
+            try {
+                $db = \Config\Database::pdoConnect();
+                $stmt = $db->prepare("UPDATE posts SET status = 'published', updated_at = NOW() WHERE id = :id AND author_user_id IS NOT NULL");
+                $stmt->execute([':id' => $id]);
+            } catch (\Throwable $e) {
+                error_log('approve_author_post error: ' . $e->getMessage());
+            }
+            $_SESSION['author_post_msg'] = 'লেখাটি অনুমোদিত ও প্রকাশিত হয়েছে।';
+        }
+        header('Location: ' . base_url('admin/author_posts'));
+        exit;
+    }
+
+    public function reject_author_post($id = null) {
+        $id = (int)$id;
+        if ($id > 0) {
+            try {
+                $db = \Config\Database::pdoConnect();
+                $stmt = $db->prepare("UPDATE posts SET status = 'rejected', updated_at = NOW() WHERE id = :id AND author_user_id IS NOT NULL");
+                $stmt->execute([':id' => $id]);
+            } catch (\Throwable $e) {
+                error_log('reject_author_post error: ' . $e->getMessage());
+            }
+            $_SESSION['author_post_msg'] = 'লেখাটি বাতিল করা হয়েছে।';
+        }
+        header('Location: ' . base_url('admin/author_posts'));
+        exit;
     }
 
     public function site_users() {

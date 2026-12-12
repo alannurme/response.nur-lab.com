@@ -8,6 +8,12 @@ class User extends Controller {
             @ini_set('session.gc_maxlifetime', '31536000');
         }
         service('session');
+        try {
+            require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+            \App\Helpers\AuthorRequestHelper::ensureTables();
+        } catch (\Throwable $e) {
+            error_log('User::__construct author helper error: ' . $e->getMessage());
+        }
     }
 
     private function ensureCustomerTable() {
@@ -296,8 +302,196 @@ class User extends Controller {
         $data['flash_success'] = $flashSuccess;
         $data['flash_error'] = $flashError;
         $data['active_tab'] = trim((string)($_GET['tab'] ?? 'overview'));
+        $data['author_request'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::getLatestRequest($targetUserId) : null;
+        $data['is_author'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::isApprovedAuthor($targetUserId) : false;
+
+        // In-panel writing experience for approved authors
+        $data['author_categories'] = [];
+        $data['author_my_posts']   = [];
+        $data['author_edit_post']  = null;
+        if (!empty($data['is_author']) && $targetUserId > 0) {
+            try {
+                $authorModel = $this->model('AuthorModel');
+                $data['author_categories'] = $authorModel->getCategories();
+                $data['author_my_posts']   = $authorModel->getPostsByAuthor($targetUserId);
+                $editId = isset($_GET['edit']) ? (int)$_GET['edit'] : 0;
+                if ($editId > 0) {
+                    $editPost = $authorModel->getPostByIdForAuthor($editId, $targetUserId);
+                    if (!empty($editPost)) {
+                        $data['author_edit_post'] = $editPost;
+                        $data['active_tab'] = 'author';
+                    }
+                }
+            } catch (\Throwable $e) {
+                error_log('User::panel author data error: ' . $e->getMessage());
+            }
+        }
 
         $this->view('user/panel', $data);
+    }
+
+    public function author_request() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/user/panel');
+            exit;
+        }
+
+        $uid = $this->getLoggedInUserId();
+        if ($uid <= 0) {
+            header('Location: ' . URLROOT . '/user/login');
+            exit;
+        }
+
+        try {
+            require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+            \App\Helpers\AuthorRequestHelper::ensureTables();
+            $message = trim(strip_tags((string)($_POST['message'] ?? '')));
+            if (mb_strlen($message) > 1000) {
+                $message = mb_substr($message, 0, 1000);
+            }
+            $ok = \App\Helpers\AuthorRequestHelper::createRequest($uid, $message);
+        } catch (\Throwable $e) {
+            $ok = false;
+        }
+
+        if ($ok) {
+            $_SESSION['author_request_msg'] = 'আপনার লেখক হওয়ার রিকোয়েস্ট পাঠানো হয়েছে। অ্যাডমিন অনুমোদন করলে আপনি লেখা জমা দিতে পারবেন।';
+        } else {
+            $_SESSION['author_request_msg'] = 'রিকোয়েস্ট পাঠানো সম্ভব হয়নি। হয়তো ইতিমধ্যে একটি রিকোয়েস্ট অপেক্ষমাণ আছে।';
+        }
+
+        header('Location: ' . URLROOT . '/user/panel');
+        exit;
+    }
+
+    private function requireAuthor() {
+        $uid = $this->getLoggedInUserId();
+        if ($uid <= 0) {
+            header('Location: ' . URLROOT . '/user/login');
+            exit;
+        }
+
+        $approved = false;
+        try {
+            require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+            $approved = (bool)\App\Helpers\AuthorRequestHelper::isApprovedAuthor($uid);
+        } catch (\Throwable $e) {
+            $approved = false;
+        }
+
+        if (!$approved) {
+            try {
+                $db = \Config\Database::pdoConnect();
+                $st = $db->prepare("SELECT is_author FROM customer_users WHERE id = ? LIMIT 1");
+                $st->execute([$uid]);
+                $approved = (int)($st->fetchColumn() ?: 0) === 1;
+            } catch (\Throwable $e) {
+                $approved = false;
+            }
+        }
+
+        if (!$approved) {
+            $_SESSION['author_request_msg'] = 'আপনি এখনো অনুমোদিত লেখক নন।';
+            header('Location: ' . URLROOT . '/user/panel');
+            exit;
+        }
+
+        return $uid;
+    }
+
+    public function author_post_save() {
+        $userId = $this->requireAuthor();
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/user/panel');
+            exit;
+        }
+
+        $title         = trim((string)($_POST['title'] ?? ''));
+        $slugInput     = trim((string)($_POST['slug'] ?? ''));
+        $categoryId    = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
+        $content       = (string)($_POST['content'] ?? '');
+        $excerpt       = trim((string)($_POST['excerpt'] ?? ''));
+        $featuredImage = trim((string)($_POST['featured_image'] ?? ''));
+        $seoTitle      = trim((string)($_POST['seo_title'] ?? ''));
+        $seoDesc       = trim((string)($_POST['seo_description'] ?? ''));
+        $seoKeywords   = trim((string)($_POST['seo_keywords'] ?? ''));
+
+        if ($title === '' || trim(strip_tags($content)) === '') {
+            $_SESSION['author_post_msg'] = 'শিরোনাম এবং মূল লেখা অবশ্যই পূরণ করতে হবে।';
+            header('Location: ' . URLROOT . '/user/panel');
+            exit;
+        }
+
+        $slugSource = $slugInput !== '' ? $slugInput : $title;
+        $slug = trim(preg_replace('~[^\p{L}\p{N}\p{M}]+~u', '-', mb_strtolower($slugSource, 'UTF-8')), '-');
+        if ($slug === '') {
+            $slug = trim(preg_replace('~[^\p{L}\p{N}\p{M}]+~u', '-', mb_strtolower($title, 'UTF-8')), '-');
+        }
+
+        $postData = [
+            'title'           => $title,
+            'slug'            => $slug,
+            'category_id'     => $categoryId,
+            'content'         => $content,
+            'excerpt'         => $excerpt,
+            'featured_image'  => $featuredImage,
+            'seo_title'       => $seoTitle,
+            'seo_description' => $seoDesc,
+            'seo_keywords'    => $seoKeywords,
+        ];
+
+        $ok = false;
+        $isUpdate = false;
+        try {
+            $authorModel = $this->model('AuthorModel');
+            $postId = (int)($_POST['post_id'] ?? 0);
+            if ($postId > 0 && $authorModel->getPostByIdForAuthor($postId, $userId)) {
+                $isUpdate = true;
+                $ok = (bool)$authorModel->updatePost($postId, $userId, $postData);
+            } else {
+                $authorName = trim((string)($_SESSION['user_name'] ?? ''));
+                if ($authorName === '') {
+                    try {
+                        $db = \Config\Database::pdoConnect();
+                        $st = $db->prepare("SELECT name FROM customer_users WHERE id = ? LIMIT 1");
+                        $st->execute([$userId]);
+                        $authorName = (string)($st->fetchColumn() ?: '');
+                    } catch (\Throwable $e) {}
+                }
+                $postData['author'] = $authorName;
+                $postData['author_user_id'] = $userId;
+                $ok = (bool)$authorModel->createPost($postData);
+            }
+        } catch (\Throwable $e) {
+            error_log('User::author_post_save error: ' . $e->getMessage());
+            $ok = false;
+        }
+
+        if ($ok) {
+            $_SESSION['author_post_msg'] = $isUpdate
+                ? 'লেখা আপডেট হয়েছে। অ্যাডমিন অনুমোদনের পরে তা প্রকাশিত হবে।'
+                : 'লেখা জমা হয়েছে। অ্যাডমিন অনুমোদনের পরে তা প্রকাশিত হবে।';
+        } else {
+            $_SESSION['author_post_msg'] = 'লেখাটি সংরক্ষণ করা সম্ভব হয়নি। আবার চেষ্টা করুন।';
+        }
+
+        header('Location: ' . URLROOT . '/user/panel');
+        exit;
+    }
+
+    public function author_post_delete($id = 0) {
+        $userId = $this->requireAuthor();
+        $ok = false;
+        try {
+            $ok = (bool)$this->model('AuthorModel')->deletePost((int)$id, $userId);
+        } catch (\Throwable $e) {
+            error_log('User::author_post_delete error: ' . $e->getMessage());
+            $ok = false;
+        }
+
+        $_SESSION['author_post_msg'] = $ok ? 'লেখাটি মুছে ফেলা হয়েছে।' : 'লেখাটি মোছা সম্ভব হয়নি।';
+        header('Location: ' . URLROOT . '/user/panel');
+        exit;
     }
 
     public function api_quran_state() {

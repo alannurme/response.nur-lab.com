@@ -489,8 +489,8 @@
                 <?php endif; ?>
             </div>
 
-            <h2>Sign in with email</h2>
-            <p class="subtitle">Access your administrative control panel and manage data smoothly.</p>
+            <h2>অ্যাডমিন লগইন</h2>
+            <p class="subtitle">সম্পাদক ও অ্যাডমিন প্যানেলে প্রবেশ করতে আপনার ইউজারনেম ও পাসওয়ার্ড দিয়ে লগইন করুন।</p>
 
             <?php 
                 $err = $error ?? ($data['error'] ?? null);

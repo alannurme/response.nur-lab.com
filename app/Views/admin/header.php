@@ -968,6 +968,22 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
+                <?php $author_active = in_array($current_page ?? '', ['author_requests', 'author_posts']); ?>
+                <div class="dropdown-wrapper">
+                    <div class="nav-item has-dropdown <?= $author_active ? 'active' : '' ?>">
+                        <i class="fas fa-user-check" style="color:#f59e0b;"></i><span>Author Management</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-content" <?= $author_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/author_requests" class="<?= ($current_page ?? '') == 'author_requests' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-user-plus"></i> Author Requests
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/author_posts" class="<?= ($current_page ?? '') == 'author_posts' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-file-signature"></i> Author Posts (Pending Review)
+                        </a>
+                    </div>
+                </div>
+
                 <?php $records_active = in_array($current_page, ['records', 'records_add', 'records_persons', 'records_person_view', 'records_categories', 'records_verification', 'open_database', 'open_database_add', 'open_database_records', 'open_database_categories', 'open_database_verification']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $records_active ? 'active' : '' ?>">

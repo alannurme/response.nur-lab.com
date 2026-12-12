@@ -13,6 +13,16 @@ $myQuestions = $data['my_questions'] ?? [];
 $bookmarkedQuestions = $data['bookmarked_questions'] ?? [];
 $questionCategories = $data['question_categories'] ?? [];
 $activeTab = $data['active_tab'] ?? 'overview';
+$authorRequest = $data['author_request'] ?? null;
+$isAuthor = !empty($data['is_author']);
+$authorMsg = (string)($_SESSION['author_request_msg'] ?? '');
+if ($authorMsg !== '') { unset($_SESSION['author_request_msg']); $activeTab = 'author'; }
+$authorPostMsg = (string)($_SESSION['author_post_msg'] ?? '');
+if ($authorPostMsg !== '') { unset($_SESSION['author_post_msg']); $activeTab = 'author'; }
+$authorEdit = $data['author_edit_post'] ?? null;
+if (!empty($authorEdit)) { $activeTab = 'author'; }
+$authorCategories = $data['author_categories'] ?? [];
+$authorMyPosts = $data['author_my_posts'] ?? [];
 ?>
 
 <style>
@@ -25,6 +35,74 @@ $activeTab = $data['active_tab'] ?? 'overview';
     .up-badge { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.45); color: #fef08a; padding: 1px 8px; border-radius: 12px; font-size: 0.76rem; font-weight: 800; }
     .up-section { display: none; }
     .up-section.active { display: block; }
+    .up-card { background: rgba(4, 47, 36, 0.88); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 22px; max-width: 640px; }
+    .up-card-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981; }
+    .up-card-pending { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; }
+    .up-card-rejected { background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; }
+    .up-alert { padding: 11px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; }
+    .up-alert-ok { background: rgba(16, 185, 129, 0.22); border: 1px solid #10b981; color: #a7f3d0; }
+    .up-alert-warn { background: rgba(245, 158, 11, 0.22); border: 1px solid #f59e0b; color: #fef08a; }
+    .up-btn-primary { display: inline-block; background: #10b981; color: #ffffff; border: none; padding: 11px 22px; border-radius: 9px; font-weight: 800; font-size: 0.92rem; cursor: pointer; text-decoration: none; font-family: 'Hind Siliguri', sans-serif; }
+    .up-btn-primary:hover { background: #059669; color: #ffffff; }
+    .up-btn-ghost { display: inline-block; background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981; color: #a7f3d0; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+    .up-field-label { font-size: 0.85rem; color: #a7f3d0; display: block; margin-bottom: 5px; font-weight: 700; }
+    .up-textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(16, 185, 129, 0.4); background: #022c22; color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.92rem; box-sizing: border-box; resize: vertical; }
+    /* ---------- Author writing experience (inside user panel) ---------- */
+    #up-sec-author .up-card.up-card-ok { max-width: none; }
+    .up-author-write-wrap { display: block; margin-top: 6px; }
+    .up-aw-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+    .up-aw-title { margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff; display: flex; align-items: center; gap: 8px; }
+    .up-aw-notice { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.5); color: #a7f3d0; border-radius: 10px; padding: 10px 14px; font-size: 0.86rem; font-weight: 600; line-height: 1.7; margin: 0 0 16px; }
+    .up-aw-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; }
+    .up-aw-panel { background: rgba(4, 47, 36, 0.72); border: 1px solid rgba(16, 185, 129, 0.35); border-radius: 12px; padding: 16px; }
+    .up-aw-group { margin-bottom: 14px; }
+    .up-aw-group:last-child { margin-bottom: 0; }
+    .up-aw-label { display: block; font-size: 0.85rem; color: #a7f3d0; font-weight: 700; margin-bottom: 6px; }
+    .up-aw-label .req { color: #f87171; }
+    .up-aw-input, .up-aw-select, .up-aw-textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(16, 185, 129, 0.4); background: #022c22; color: #ffffff; font-family: 'Hind Siliguri', sans-serif; font-size: 0.92rem; box-sizing: border-box; }
+    .up-aw-input:focus, .up-aw-select:focus, .up-aw-textarea:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16); }
+    .up-aw-textarea { resize: vertical; }
+    .up-aw-help { display: block; margin-top: 5px; font-size: 0.78rem; color: #6ee7b7; }
+    .up-aw-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 16px; }
+    .up-aw-cancel { color: #a7f3d0; font-size: 0.86rem; font-weight: 700; text-decoration: none; }
+    .up-aw-cancel:hover { color: #ffffff; text-decoration: underline; }
+    .up-author-write-wrap .ql-toolbar.ql-snow,
+    .up-author-write-wrap .ql-container.ql-snow { border-color: rgba(16, 185, 129, 0.4); }
+    .up-author-write-wrap .ql-toolbar.ql-snow { background: rgba(16, 185, 129, 0.16); border-radius: 9px 9px 0 0; }
+    .up-author-write-wrap .ql-container.ql-snow { background: #022c22; border-radius: 0 0 9px 9px; }
+    .up-author-write-wrap .ql-editor { min-height: 260px; color: #e2e8f0; font-family: 'Hind Siliguri', sans-serif; font-size: 0.95rem; line-height: 1.85; }
+    .up-author-write-wrap .ql-editor.ql-blank::before { color: #6ee7b7; font-style: normal; }
+    .up-author-write-wrap .ql-snow .ql-stroke { stroke: #a7f3d0; }
+    .up-author-write-wrap .ql-snow .ql-fill { fill: #a7f3d0; }
+    .up-author-write-wrap .ql-snow .ql-picker { color: #a7f3d0; }
+    .up-author-write-wrap .ql-snow .ql-picker-options { background: #022c22; border-color: rgba(16, 185, 129, 0.4); }
+    .up-ap-card { background: rgba(4, 47, 36, 0.88); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 14px; padding: 18px; margin-top: 18px; }
+    .up-ap-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .up-ap-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .up-ap-stat { background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 11px; padding: 10px 12px; text-align: center; }
+    .up-ap-stat-num { display: block; font-size: 1.2rem; font-weight: 800; color: #ffffff; line-height: 1.3; }
+    .up-ap-stat-label { display: block; font-size: 0.76rem; font-weight: 700; color: #a7f3d0; }
+    .up-ap-table-wrap { overflow-x: auto; }
+    .up-ap-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .up-ap-table th { text-align: left; padding: 9px 10px; color: #6ee7b7; font-size: 0.78rem; font-weight: 800; border-bottom: 1px solid rgba(16, 185, 129, 0.35); white-space: nowrap; }
+    .up-ap-table td { padding: 10px; border-bottom: 1px solid rgba(16, 185, 129, 0.16); color: #d1fae5; vertical-align: middle; }
+    .up-ap-table tr:last-child td { border-bottom: none; }
+    .up-ap-post-title { color: #ffffff; font-weight: 700; text-decoration: none; display: block; max-width: 420px; }
+    .up-ap-post-title:hover { color: #6ee7b7; }
+    .up-ap-status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+    .up-ap-status-pending { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.55); color: #fef08a; }
+    .up-ap-status-published { background: rgba(16, 185, 129, 0.22); border: 1px solid rgba(16, 185, 129, 0.6); color: #a7f3d0; }
+    .up-ap-status-rejected { background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.55); color: #fecaca; }
+    .up-ap-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .up-ap-link { font-size: 0.82rem; font-weight: 700; color: #a7f3d0; text-decoration: none; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.45); border-radius: 8px; padding: 5px 10px; }
+    .up-ap-link:hover { background: rgba(16, 185, 129, 0.3); color: #ffffff; }
+    .up-ap-del { font-family: 'Hind Siliguri', sans-serif; font-size: 0.82rem; font-weight: 700; color: #fecaca; background: rgba(239, 68, 68, 0.18); border: 1px solid rgba(239, 68, 68, 0.45); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+    .up-ap-del:hover { background: rgba(239, 68, 68, 0.32); color: #ffffff; }
+    .up-ap-empty { text-align: center; color: #a7f3d0; font-size: 0.9rem; padding: 26px 14px; background: rgba(16, 185, 129, 0.11); border: 1px dashed rgba(16, 185, 129, 0.45); border-radius: 12px; }
+    @media (max-width: 860px) {
+        .up-aw-grid { grid-template-columns: minmax(0, 1fr); }
+        .up-ap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
     @media (max-width: 860px) {
         .user-panel-layout { flex-direction: column; }
         .user-panel-sidebar { width: 100%; position: static; box-sizing: border-box; }
@@ -104,6 +182,16 @@ $activeTab = $data['active_tab'] ?? 'overview';
                 <?php if (!$isPreview && !empty($u['id'])): ?>
                 <button type="button" class="up-nav-btn" data-up-tab="profile" onclick="switchUserPanelTab('profile')">
                     <span><i class="fas fa-user-edit" style="width: 18px; color: #cbd5e1;"></i> প্রোফাইল</span>
+                </button>
+                <?php endif; ?>
+                <?php if (!$isPreview && !empty($u['id'])): ?>
+                <button type="button" class="up-nav-btn" data-up-tab="author" onclick="switchUserPanelTab('author')">
+                    <span><i class="fas fa-pen-nib" style="width: 18px; color: #6ee7b7;"></i> লেখক প্যানেল</span>
+                    <?php if ($isAuthor): ?>
+                    <span class="up-badge">লেখক</span>
+                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>
+                    <span class="up-badge">অপেক্ষমাণ</span>
+                    <?php endif; ?>
                 </button>
                 <?php endif; ?>
 
@@ -411,6 +499,90 @@ $activeTab = $data['active_tab'] ?? 'overview';
                             <button type="submit" style="background: #10b981; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">তথ্য সেভ করুন</button>
                         </form>
                     </div>
+                </div>
+                <?php endif; ?>
+
+                <!-- 8. Author Section -->
+                <?php if (!$isPreview && !empty($u['id'])): ?>
+                <div id="up-sec-author" class="up-section">
+                    <?php if ($authorMsg !== ''): ?>
+                    <div class="up-alert <?= ($isAuthor || (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending')) ? 'up-alert-ok' : 'up-alert-warn' ?>">
+                        <i class="fas fa-circle-info"></i> <?= htmlspecialchars($authorMsg) ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($authorPostMsg !== ''): ?>
+                    <div class="up-alert up-alert-ok">
+                        <i class="fas fa-circle-info"></i> <?= htmlspecialchars($authorPostMsg) ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($isAuthor): ?>
+                        <div class="up-card up-card-ok">
+                            <h2 style="margin: 0 0 10px; font-size: 1.2rem; font-weight: 800; color: #ffffff;">
+                                <i class="fas fa-circle-check" style="color: #34d399;"></i> আপনি অনুমোদিত লেখক
+                            </h2>
+                            <p style="margin: 0 0 6px; color: #d1fae5;">
+                                অভিনন্দন, <strong style="color: #ffffff;"><?= htmlspecialchars($u['name'] ?? 'লেখক') ?></strong>! আপনার লেখক অ্যাকাউন্টটি অনুমোদিত হয়েছে।
+                            </p>
+                            <p style="margin: 0 0 18px; color: #a7f3d0; font-size: 0.9rem;">
+                                এখন আপনি লেখা জমা দিতে পারবেন। জমা দেওয়া প্রতিটি লেখা অ্যাডমিন পর্যালোচনা করার পর প্রকাশিত হবে।
+                            </p>
+                            <div class="up-author-write-wrap">
+                                <?php require_once APPROOT . '/Views/user/inc/author_write.php'; ?>
+                                <?php require_once APPROOT . '/Views/user/inc/author_posts.php'; ?>
+                            </div>
+                        </div>
+                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>
+                        <div class="up-card up-card-pending">
+                            <h2 style="margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; color: #ffffff;">
+                                <i class="fas fa-hourglass-half" style="color: #fbbf24;"></i> আপনার লেখক হওয়ার রিকোয়েস্ট অপেক্ষমাণ আছে
+                            </h2>
+                            <?php if (!empty($authorRequest['message'])): ?>
+                            <div style="background: rgba(2, 44, 34, 0.6); border: 1px solid rgba(245, 158, 11, 0.35); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; color: #fef3c7; font-size: 0.9rem; white-space: pre-wrap;"><?= htmlspecialchars($authorRequest['message']) ?></div>
+                            <?php endif; ?>
+                            <p style="margin: 0; color: #fde68a; font-size: 0.88rem;">
+                                জমা দেওয়ার তারিখ:
+                                <?= !empty($authorRequest['created_at']) ? htmlspecialchars(date('d M Y, h:i A', strtotime($authorRequest['created_at']))) : '-' ?>
+                            </p>
+                            <p style="margin: 10px 0 0; color: #fde68a; font-size: 0.88rem;">
+                                <i class="fas fa-info-circle"></i> অ্যাডমিন আপনার রিকোয়েস্ট অনুমোদন করলে আপনি লেখা জমা দিতে পারবেন। অনুগ্রহ করে অপেক্ষা করুন।
+                            </p>
+                        </div>
+                    <?php else: ?>
+                        <?php if (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'rejected'): ?>
+                        <div class="up-card up-card-rejected" style="margin-bottom: 16px;">
+                            <h2 style="margin: 0 0 10px; font-size: 1.15rem; font-weight: 800; color: #ffffff;">
+                                <i class="fas fa-circle-xmark" style="color: #f87171;"></i> আপনার রিকোয়েস্ট বাতিল হয়েছে
+                            </h2>
+                            <?php if (!empty($authorRequest['admin_note'])): ?>
+                            <p style="margin: 0 0 8px; color: #fecaca; font-size: 0.9rem;"><strong>অ্যাডমিন নোট:</strong> <?= htmlspecialchars($authorRequest['admin_note']) ?></p>
+                            <?php endif; ?>
+                            <p style="margin: 0; color: #fecaca; font-size: 0.88rem;">আপনি নিচের ফর্ম থেকে আবার রিকোয়েস্ট পাঠাতে পারেন।</p>
+                        </div>
+                        <?php endif; ?>
+
+                        <div class="up-card">
+                            <h2 style="margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; color: #ffffff;">
+                                <i class="fas fa-pen-nib" style="color: #34d399;"></i> লেখক হয়ে উঠুন
+                            </h2>
+                            <p style="margin: 0 0 10px; color: #d1fae5; font-size: 0.92rem; line-height: 1.65;">
+                                অনুমোদিত লেখকগণ এখান থেকে প্রবন্ধ, নিবন্ধ ও ইসলামী বিষয়ক লেখা জমা দিতে পারেন।
+                                আপনার জমা দেওয়া প্রতিটি লেখা প্রকাশের আগে অ্যাডমিন কর্তৃক পর্যালোচনা করা হয়।
+                            </p>
+                            <p style="margin: 0 0 18px; color: #a7f3d0; font-size: 0.88rem;">
+                                লেখক হতে চাইলে নিচের ফর্মে রিকোয়েস্ট পাঠান। অনুমোদনের পর আপনার জন্য লেখক প্যানেল খুলে যাবে।
+                            </p>
+                            <form method="POST" action="<?= URLROOT ?>/user/author_request">
+                                <?= csrf_field() ?>
+                                <div style="margin-bottom: 16px;">
+                                    <label class="up-field-label">আপনার বার্তা</label>
+                                    <textarea name="message" class="up-textarea" rows="5" maxlength="1000" placeholder="কেন আপনি লিখতে চান / আপনার অভিজ্ঞতা সম্পর্কে সংক্ষেপে লিখুন (ঐচ্ছিক)"></textarea>
+                                </div>
+                                <button type="submit" class="up-btn-primary"><i class="fas fa-paper-plane"></i> লেখক হওয়ার রিকোয়েস্ট পাঠান</button>
+                            </form>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <?php endif; ?>
 

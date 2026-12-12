@@ -2716,8 +2716,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     </a>
                 <?php else: ?>
                     <a href="<?= URLROOT ?>/admin/login" title="অ্যাডমিন লগইন" style="background: rgba(255, 255, 255, 0.15); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(255, 255, 255, 0.35); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;" onmouseover="this.style.background='rgba(255, 255, 255, 0.3)'; this.style.transform='scale(1.05)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.15)'; this.style.transform='scale(1)';">
-                        <i class="fas fa-user-shield" style="color: #fef08a; font-size: 0.82rem;"></i>
-                        <span>লগইন</span>
+                        <i class="fas fa-shield-halved" style="color: #fef08a; font-size: 0.82rem;"></i>
+                        <span>অ্যাডমিনিস্ট্রেশন</span>
                     </a>
                 <?php endif; ?>
                 

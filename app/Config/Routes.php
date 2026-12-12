@@ -53,6 +53,13 @@ $routes->post('user/login', 'User::login');
 $routes->get('user/register', 'User::register');
 $routes->post('user/register', 'User::register');
 $routes->get('user/logout', 'User::logout');
+$routes->match(['GET', 'POST'], 'user/author_request', 'User::author_request');
+$routes->post('user/author_post_save', 'User::author_post_save');
+$routes->get('user/author_post_delete/(:num)', 'User::author_post_delete/$1');
+$routes->post('user/author_post_delete/(:num)', 'User::author_post_delete/$1');
+$routes->get('admin/author_requests', 'Admin::author_requests');
+$routes->post('admin/approve_author_request/(:num)', 'Admin::approve_author_request/$1');
+$routes->post('admin/reject_author_request/(:num)', 'Admin::reject_author_request/$1');
 $routes->get('api/user/quran/state', 'User::api_quran_state');
 $routes->post('api/user/quran/sync', 'User::api_quran_sync');
 $routes->get('api/user/hadith/bookmarks', 'User::api_hadith_bookmarks');
@@ -186,6 +193,11 @@ $routes->get('public/uploads/(:any)', 'Home::mediaFallback/public/uploads/$1');
 $routes->match(['GET', 'POST'], 'admin/api_migrate_to_gdrive', 'Admin::api_migrate_to_gdrive');
 $routes->match(['GET', 'POST'], 'admin/api_migrate_from_gdrive', 'Admin::api_migrate_from_gdrive');
 $routes->match(['GET', 'POST', 'OPTIONS'], 'admin/copy_image_proxy', 'Admin::copy_image_proxy');
+
+// Admin author-post verification Routes
+$routes->get('admin/author_posts', 'Admin::author_posts');
+$routes->get('admin/approve_author_post/(:num)', 'Admin::approve_author_post/$1');
+$routes->get('admin/reject_author_post/(:num)', 'Admin::reject_author_post/$1');
 
 $routes->add('admin/(:segment)/(:segment)/(:any)', 'Admin::$1/$2/$3');
 $routes->add('admin/(:segment)/(:any)', 'Admin::$1/$2');
