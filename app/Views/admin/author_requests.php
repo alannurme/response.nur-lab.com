@@ -8,6 +8,32 @@ $reqStatusMap = [
     'approved' => ['label' => 'অনুমোদিত', 'bg' => '#dcfce7', 'color' => '#15803d', 'border' => '#bbf7d0'],
     'rejected' => ['label' => 'বাতিল',    'bg' => '#fee2e2', 'color' => '#b91c1c', 'border' => '#fecaca'],
 ];
+
+// Resolves an uploaded relative path or an absolute URL into something the browser can load.
+$reqFileUrl = function ($path) {
+    $path = trim((string)$path);
+    if ($path === '') { return ''; }
+    if (preg_match('#^https?://#i', $path)) { return $path; }
+    return URLROOT . '/' . ltrim($path, '/');
+};
+$reqIsPdf = function ($path) {
+    return (bool)preg_match('#\.pdf$#i', trim((string)$path));
+};
+$reqRow = function ($label, $value, $icon = 'fas fa-circle-info') {
+    $value = trim((string)$value);
+    if ($value === '') { return; }
+    ?>
+    <div style="display:flex; gap:10px; align-items:flex-start; padding:8px 0; border-bottom:1px dashed #eef2f7;">
+        <div style="width:26px; height:26px; border-radius:8px; background:#f1f5f9; color:#64748b; display:flex; align-items:center; justify-content:center; font-size:11px; flex-shrink:0; margin-top:1px;">
+            <i class="<?= $icon ?>"></i>
+        </div>
+        <div style="min-width:0;">
+            <div style="font-size:11px; color:#94a3b8; font-weight:700;"><?= htmlspecialchars($label) ?></div>
+            <div style="font-size:13px; color:#0f172a; font-weight:600; word-break:break-word; white-space:pre-wrap;"><?= htmlspecialchars($value) ?></div>
+        </div>
+    </div>
+    <?php
+};
 ?>
 
 <div class="author-requests-wrap">
@@ -18,7 +44,7 @@ $reqStatusMap = [
                 <i class="fas fa-user-plus" style="color:#f59e0b;"></i> লেখক হওয়ার রিকোয়েস্ট
             </h1>
             <p style="margin:5px 0 0 0; color:#64748b; font-size:0.95rem;">
-                সাইটের ব্যবহারকারীরা লেখক হতে আবেদন করলে সেগুলো এখানে দেখা যাবে। অনুমোদন করলে ব্যবহারকারী লেখক হিসেবে লেখা জমা দিতে পারবেন — তবে প্রতিটি লেখা সাইটে প্রকাশের আগে আলাদাভাবে অনুমোদন করতে হবে।
+                আবেদনকারীর সব ভেরিফিকেশন তথ্য, এনআইডি নথি ও ছবি এখানে যাচাই করে অনুমোদন বা বাতিল করুন। অনুমোদনের পর প্রতিটি লেখক একটি নিজস্ব পাবলিক লিংক পাবেন — যার শেষ অংশ (ইউজারনেম) আপনি এখান থেকেই পরিবর্তন করতে পারবেন।
             </p>
         </div>
         <div>
@@ -40,36 +66,28 @@ $reqStatusMap = [
     <!-- Stat Chips -->
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:14px; margin-bottom:22px;">
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-            <div style="width:40px; height:40px; border-radius:11px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.05rem;">
-                <i class="fas fa-inbox"></i>
-            </div>
+            <div style="width:40px; height:40px; border-radius:11px; background:#eff6ff; color:#2563eb; display:flex; align-items:center; justify-content:center; font-size:1.05rem;"><i class="fas fa-inbox"></i></div>
             <div>
                 <div style="font-size:0.8rem; color:#64748b; font-weight:600;">মোট</div>
                 <div style="font-size:1.3rem; font-weight:800; color:#0f172a; line-height:1.1;"><?= (int)($reqCounts['total'] ?? 0) ?></div>
             </div>
         </div>
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-            <div style="width:40px; height:40px; border-radius:11px; background:#fef3c7; color:#b45309; display:flex; align-items:center; justify-content:center; font-size:1.05rem;">
-                <i class="fas fa-hourglass-half"></i>
-            </div>
+            <div style="width:40px; height:40px; border-radius:11px; background:#fef3c7; color:#b45309; display:flex; align-items:center; justify-content:center; font-size:1.05rem;"><i class="fas fa-hourglass-half"></i></div>
             <div>
                 <div style="font-size:0.8rem; color:#64748b; font-weight:600;">অপেক্ষমাণ</div>
                 <div style="font-size:1.3rem; font-weight:800; color:#b45309; line-height:1.1;"><?= (int)($reqCounts['pending'] ?? 0) ?></div>
             </div>
         </div>
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-            <div style="width:40px; height:40px; border-radius:11px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; font-size:1.05rem;">
-                <i class="fas fa-check-circle"></i>
-            </div>
+            <div style="width:40px; height:40px; border-radius:11px; background:#dcfce7; color:#15803d; display:flex; align-items:center; justify-content:center; font-size:1.05rem;"><i class="fas fa-check-circle"></i></div>
             <div>
                 <div style="font-size:0.8rem; color:#64748b; font-weight:600;">অনুমোদিত</div>
                 <div style="font-size:1.3rem; font-weight:800; color:#15803d; line-height:1.1;"><?= (int)($reqCounts['approved'] ?? 0) ?></div>
             </div>
         </div>
         <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:14px; padding:16px 18px; display:flex; align-items:center; gap:12px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
-            <div style="width:40px; height:40px; border-radius:11px; background:#fee2e2; color:#b91c1c; display:flex; align-items:center; justify-content:center; font-size:1.05rem;">
-                <i class="fas fa-times-circle"></i>
-            </div>
+            <div style="width:40px; height:40px; border-radius:11px; background:#fee2e2; color:#b91c1c; display:flex; align-items:center; justify-content:center; font-size:1.05rem;"><i class="fas fa-times-circle"></i></div>
             <div>
                 <div style="font-size:0.8rem; color:#64748b; font-weight:600;">বাতিল</div>
                 <div style="font-size:1.3rem; font-weight:800; color:#b91c1c; line-height:1.1;"><?= (int)($reqCounts['rejected'] ?? 0) ?></div>
@@ -77,119 +95,199 @@ $reqStatusMap = [
         </div>
     </div>
 
-    <!-- Requests Table -->
-    <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; overflow:hidden; box-shadow:0 4px 16px rgba(0,0,0,0.03);">
-        <div style="overflow-x:auto;">
-            <table style="width:100%; border-collapse:collapse; font-size:13.5px;">
-                <thead>
-                    <tr style="background:#f8fafc; border-bottom:1px solid #e2e8f0; text-align:left;">
-                        <th style="padding:13px 16px; color:#475569; font-weight:700;">ব্যবহারকারী</th>
-                        <th style="padding:13px 16px; color:#475569; font-weight:700;">বার্তা</th>
-                        <th style="padding:13px 16px; color:#475569; font-weight:700;">তারিখ</th>
-                        <th style="padding:13px 16px; color:#475569; font-weight:700;">স্ট্যাটাস</th>
-                        <th style="padding:13px 16px; color:#475569; font-weight:700; text-align:right;">অ্যাকশন</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if (empty($authorRequests)): ?>
-                        <tr>
-                            <td colspan="5" style="padding:45px 20px; text-align:center; color:#94a3b8; font-size:0.95rem;">
-                                <i class="fas fa-inbox" style="font-size:2rem; color:#cbd5e1; display:block; margin-bottom:12px;"></i>
-                                এখনো কোনো লেখক হওয়ার রিকোয়েস্ট আসেনি।
-                            </td>
-                        </tr>
-                    <?php else: ?>
-                        <?php foreach ($authorRequests as $requestRow): ?>
-                            <?php
-                            $requestId    = (int)($requestRow['id'] ?? 0);
-                            $reqStatus    = (string)($requestRow['status'] ?? 'pending');
-                            $reqBadge     = $reqStatusMap[$reqStatus] ?? ['label' => $reqStatus !== '' ? $reqStatus : '—', 'bg' => '#f1f5f9', 'color' => '#475569', 'border' => '#e2e8f0'];
-                            $reqMessage   = trim((string)($requestRow['message'] ?? ''));
-                            $reqNote      = trim((string)($requestRow['admin_note'] ?? ''));
-
-                            $reqUserName  = trim((string)($requestRow['user_name'] ?? ''));
-                            if ($reqUserName === '') {
-                                $reqUserName = 'ব্যবহারকারী #' . (int)($requestRow['user_id'] ?? 0);
-                            }
-                            $reqUserEmail = trim((string)($requestRow['user_email'] ?? ''));
-                            $reqUserPhone = trim((string)($requestRow['user_phone'] ?? ''));
-                            $reqContact   = $reqUserEmail !== '' ? $reqUserEmail : ($reqUserPhone !== '' ? $reqUserPhone : '');
-
-                            $reqCreatedRaw = (string)($requestRow['created_at'] ?? '');
-                            $reqCreatedTs  = $reqCreatedRaw !== '' ? strtotime($reqCreatedRaw) : false;
-                            $reqCreatedTxt = $reqCreatedTs ? date('d/m/Y', $reqCreatedTs) : '—';
-                            $reqReviewedRaw = (string)($requestRow['reviewed_at'] ?? '');
-                            $reqReviewedTs  = $reqReviewedRaw !== '' ? strtotime($reqReviewedRaw) : false;
-                            $reqReviewedTxt = $reqReviewedTs ? date('d/m/Y', $reqReviewedTs) : '';
-
-                            $reqMessageShort = $reqMessage;
-                            if (mb_strlen($reqMessageShort, 'UTF-8') > 90) {
-                                $reqMessageShort = mb_substr($reqMessageShort, 0, 90, 'UTF-8') . '…';
-                            }
-                            ?>
-                            <tr style="border-bottom:1px solid #f1f5f9;" onmouseover="this.style.background='#f8fafc';" onmouseout="this.style.background='transparent';">
-                                <td style="padding:13px 16px;">
-                                    <div style="font-weight:700; color:#0f172a;"><?= htmlspecialchars($reqUserName) ?></div>
-                                    <?php if ($reqContact !== ''): ?>
-                                        <div style="color:#94a3b8; font-size:11.5px; margin-top:3px; word-break:break-all;">
-                                            <i class="fas fa-envelope" style="font-size:10px; margin-right:4px;"></i><?= htmlspecialchars($reqContact) ?>
-                                        </div>
-                                    <?php endif; ?>
-                                </td>
-                                <td style="padding:13px 16px; max-width:380px; color:#475569;">
-                                    <?php if ($reqMessage === ''): ?>
-                                        <span style="color:#cbd5e1;">—</span>
-                                    <?php else: ?>
-                                        <span title="<?= htmlspecialchars($reqMessage) ?>"><?= htmlspecialchars($reqMessageShort) ?></span>
-                                    <?php endif; ?>
-                                </td>
-                                <td style="padding:13px 16px; color:#64748b; font-size:12.5px; white-space:nowrap;">
-                                    <?= htmlspecialchars($reqCreatedTxt) ?>
-                                </td>
-                                <td style="padding:13px 16px;">
-                                    <span style="background:<?= $reqBadge['bg'] ?>; color:<?= $reqBadge['color'] ?>; border:1px solid <?= $reqBadge['border'] ?>; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:700; white-space:nowrap;">
-                                        <?= htmlspecialchars($reqBadge['label']) ?>
-                                    </span>
-                                </td>
-                                <td style="padding:13px 16px; text-align:right; white-space:nowrap;">
-                                    <?php if ($reqStatus === 'pending'): ?>
-                                        <form method="POST" action="<?= URLROOT ?>/admin/approve_author_request/<?= $requestId ?>" style="display:inline-flex; align-items:center; gap:6px; margin:0 6px 4px 0;" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই লেখক হওয়ার রিকোয়েস্টটি অনুমোদন করতে চান? অনুমোদনের পর ব্যবহারকারী লেখা জমা দিতে পারবেন।');">
-                                            <?= csrf_field() ?>
-                                            <input type="text" name="admin_note" placeholder="নোট (ঐচ্ছিক)" style="width:120px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:7px; font-size:12px;">
-                                            <button type="submit" style="padding:5px 12px; border:none; border-radius:7px; background:#dcfce7; color:#15803d; font-weight:700; font-size:12px; cursor:pointer;">
-                                                <i class="fas fa-check"></i> অনুমোদন
-                                            </button>
-                                        </form>
-                                        <form method="POST" action="<?= URLROOT ?>/admin/reject_author_request/<?= $requestId ?>" style="display:inline-flex; align-items:center; gap:6px; margin:0 0 4px 0;" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই লেখক হওয়ার রিকোয়েস্টটি বাতিল করতে চান?');">
-                                            <?= csrf_field() ?>
-                                            <input type="text" name="admin_note" placeholder="নোট (ঐচ্ছিক)" style="width:120px; padding:5px 8px; border:1px solid #e2e8f0; border-radius:7px; font-size:12px;">
-                                            <button type="submit" style="padding:5px 12px; border:none; border-radius:7px; background:#fee2e2; color:#b91c1c; font-weight:700; font-size:12px; cursor:pointer;">
-                                                <i class="fas fa-times"></i> বাতিল
-                                            </button>
-                                        </form>
-                                    <?php elseif ($reqStatus === 'approved'): ?>
-                                        <span style="color:#15803d; font-weight:700; font-size:12px; display:inline-block; margin-bottom:2px;">
-                                            <i class="fas fa-check-double"></i> অনুমোদিত<?= $reqReviewedTxt !== '' ? ' — ' . htmlspecialchars($reqReviewedTxt) : '' ?>
-                                        </span>
-                                        <?php if ($reqNote !== ''): ?>
-                                            <div style="color:#64748b; font-size:11.5px; font-weight:400; white-space:normal; max-width:240px; margin-left:auto;">নোট: <?= htmlspecialchars($reqNote) ?></div>
-                                        <?php endif; ?>
-                                    <?php else: ?>
-                                        <span style="color:#b91c1c; font-weight:700; font-size:12px; display:inline-block; margin-bottom:2px;">
-                                            <i class="fas fa-ban"></i> বাতিল<?= $reqReviewedTxt !== '' ? ' — ' . htmlspecialchars($reqReviewedTxt) : '' ?>
-                                        </span>
-                                        <?php if ($reqNote !== ''): ?>
-                                            <div style="color:#64748b; font-size:11.5px; font-weight:400; white-space:normal; max-width:240px; margin-left:auto;">নোট: <?= htmlspecialchars($reqNote) ?></div>
-                                        <?php endif; ?>
-                                    <?php endif; ?>
-                                </td>
-                            </tr>
-                        <?php endforeach; ?>
-                    <?php endif; ?>
-                </tbody>
-            </table>
+    <!-- Requests -->
+    <?php if (empty($authorRequests)): ?>
+        <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; padding:55px 20px; text-align:center; color:#94a3b8; font-size:0.95rem;">
+            <i class="fas fa-inbox" style="font-size:2rem; color:#cbd5e1; display:block; margin-bottom:12px;"></i>
+            এখনো কোনো লেখক হওয়ার রিকোয়েস্ট আসেনি।
         </div>
-    </div>
+    <?php else: ?>
+        <div style="display:flex; flex-direction:column; gap:18px;">
+        <?php foreach ($authorRequests as $requestRow):
+            $requestId    = (int)($requestRow['id'] ?? 0);
+            $reqUserId    = (int)($requestRow['user_id'] ?? 0);
+            $reqStatus    = (string)($requestRow['status'] ?? 'pending');
+            $reqBadge     = $reqStatusMap[$reqStatus] ?? ['label' => $reqStatus !== '' ? $reqStatus : '—', 'bg' => '#f1f5f9', 'color' => '#475569', 'border' => '#e2e8f0'];
+
+            $reqMessage   = trim((string)($requestRow['message'] ?? ''));
+            $reqNote      = trim((string)($requestRow['admin_note'] ?? ''));
+
+            $reqUserName  = trim((string)($requestRow['user_name'] ?? ''));
+            if ($reqUserName === '') { $reqUserName = 'ব্যবহারকারী #' . $reqUserId; }
+            $reqUserEmail = trim((string)($requestRow['user_email'] ?? ''));
+            $reqUserPhone = trim((string)($requestRow['user_phone'] ?? ''));
+            $reqSlug      = trim((string)($requestRow['author_slug'] ?? ''));
+
+            $reqFullName  = trim((string)($requestRow['full_name'] ?? ''));
+            $reqFather    = trim((string)($requestRow['father_name'] ?? ''));
+            $reqMother    = trim((string)($requestRow['mother_name'] ?? ''));
+            $reqDob       = trim((string)($requestRow['date_of_birth'] ?? ''));
+            $reqGender    = trim((string)($requestRow['gender'] ?? ''));
+            $reqNid       = trim((string)($requestRow['nid_number'] ?? ''));
+            $reqNidDoc    = trim((string)($requestRow['nid_document_url'] ?? ''));
+            $reqPhoto     = trim((string)($requestRow['photo_url'] ?? ''));
+            $reqPresent   = trim((string)($requestRow['present_address'] ?? ''));
+            $reqPermanent = trim((string)($requestRow['permanent_address'] ?? ''));
+            $reqEducation = trim((string)($requestRow['education'] ?? ''));
+            $reqInstitute = trim((string)($requestRow['institution'] ?? ''));
+            $reqProfession= trim((string)($requestRow['profession'] ?? ''));
+            $reqWorkplace = trim((string)($requestRow['workplace'] ?? ''));
+            $reqWriting   = trim((string)($requestRow['writing_experience'] ?? ''));
+            $reqSamples   = trim((string)($requestRow['sample_links'] ?? ''));
+            $reqVerifyNote= trim((string)($requestRow['verification_note'] ?? ''));
+
+            $reqCreatedRaw = (string)($requestRow['created_at'] ?? '');
+            $reqCreatedTs  = $reqCreatedRaw !== '' ? strtotime($reqCreatedRaw) : false;
+            $reqCreatedTxt = $reqCreatedTs ? date('d/m/Y, h:i A', $reqCreatedTs) : '—';
+            $reqReviewedRaw = (string)($requestRow['reviewed_at'] ?? '');
+            $reqReviewedTs  = $reqReviewedRaw !== '' ? strtotime($reqReviewedRaw) : false;
+            $reqReviewedTxt = $reqReviewedTs ? date('d/m/Y', $reqReviewedTs) : '';
+
+            $nidUrl   = $reqFileUrl($reqNidDoc);
+            $photoUrl = $reqFileUrl($reqPhoto);
+            $publicUrl = $reqSlug !== '' ? URLROOT . '/author/' . rawurlencode($reqSlug) : '';
+        ?>
+            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,0.03); overflow:hidden;">
+                <!-- Card header -->
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding:16px 20px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
+                    <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+                        <?php if ($photoUrl !== ''): ?>
+                            <img src="<?= htmlspecialchars($photoUrl) ?>" alt="" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #d1fae5; background:#ffffff;" onerror="this.style.display='none';">
+                        <?php else: ?>
+                            <div style="width:52px; height:52px; border-radius:50%; background:#e2e8f0; color:#64748b; display:flex; align-items:center; justify-content:center; font-size:1.2rem;"><i class="fas fa-user"></i></div>
+                        <?php endif; ?>
+                        <div style="min-width:0;">
+                            <div style="font-weight:800; color:#0f172a; font-size:1rem;">
+                                <?= htmlspecialchars($reqFullName !== '' ? $reqFullName : $reqUserName) ?>
+                                <span style="color:#94a3b8; font-weight:600; font-size:0.82rem;">(অ্যাকাউন্ট: <?= htmlspecialchars($reqUserName) ?>)</span>
+                            </div>
+                            <div style="color:#64748b; font-size:12px; margin-top:3px; word-break:break-all;">
+                                <?php if ($reqUserPhone !== ''): ?><i class="fas fa-phone" style="font-size:10px;"></i> <?= htmlspecialchars($reqUserPhone) ?><?php endif; ?>
+                                <?php if ($reqUserEmail !== ''): ?> &nbsp;·&nbsp; <i class="fas fa-envelope" style="font-size:10px;"></i> <?= htmlspecialchars($reqUserEmail) ?><?php endif; ?>
+                                &nbsp;·&nbsp; <i class="far fa-clock" style="font-size:10px;"></i> <?= htmlspecialchars($reqCreatedTxt) ?>
+                            </div>
+                        </div>
+                    </div>
+                    <span style="background:<?= $reqBadge['bg'] ?>; color:<?= $reqBadge['color'] ?>; border:1px solid <?= $reqBadge['border'] ?>; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:800; white-space:nowrap;">
+                        <?= htmlspecialchars($reqBadge['label']) ?>
+                    </span>
+                </div>
+
+                <!-- Details -->
+                <div style="padding:18px 20px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:6px 26px;">
+                        <?php
+                        $reqRow('পূর্ণ নাম (এনআইডি অনুযায়ী)', $reqFullName, 'fas fa-id-badge');
+                        $reqRow('পিতার নাম', $reqFather, 'fas fa-user-tie');
+                        $reqRow('মাতার নাম', $reqMother, 'fas fa-user');
+                        $reqRow('জন্মতারিখ', $reqDob, 'fas fa-cake-candles');
+                        $reqRow('লিঙ্গ', $reqGender, 'fas fa-venus-mars');
+                        $reqRow('এনআইডি নম্বর', $reqNid, 'fas fa-hashtag');
+                        $reqRow('শিক্ষাগত যোগ্যতা', $reqEducation, 'fas fa-graduation-cap');
+                        $reqRow('শিক্ষা প্রতিষ্ঠান', $reqInstitute, 'fas fa-school');
+                        $reqRow('পেশা', $reqProfession, 'fas fa-briefcase');
+                        $reqRow('কর্মস্থল', $reqWorkplace, 'fas fa-building');
+                        $reqRow('বর্তমান ঠিকানা', $reqPresent, 'fas fa-location-dot');
+                        $reqRow('স্থায়ী ঠিকানা', $reqPermanent, 'fas fa-map-location-dot');
+                        $reqRow('লেখালেখির অভিজ্ঞতা', $reqWriting, 'fas fa-feather-pointed');
+                        $reqRow('নমুনা লিংক', $reqSamples, 'fas fa-link');
+                        $reqRow('আবেদনের বার্তা', $reqMessage, 'fas fa-comment-dots');
+                        $reqRow('ভেরিফিকেশন নোট', $reqVerifyNote, 'fas fa-clipboard-check');
+                        ?>
+                    </div>
+
+                    <!-- Documents -->
+                    <div style="display:flex; gap:14px; flex-wrap:wrap; margin-top:16px; padding-top:14px; border-top:1px solid #f1f5f9;">
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:6px;">এনআইডি নথি</div>
+                            <?php if ($nidUrl === ''): ?>
+                                <span style="font-size:12.5px; color:#cbd5e1;">আপলোড করা হয়নি</span>
+                            <?php elseif ($reqIsPdf($nidUrl)): ?>
+                                <a href="<?= htmlspecialchars($nidUrl) ?>" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:9px; background:#fef2f2; color:#b91c1c; font-weight:700; font-size:12.5px; text-decoration:none; border:1px solid #fecaca;">
+                                    <i class="fas fa-file-pdf"></i> পিডিএফ খুলুন
+                                </a>
+                            <?php else: ?>
+                                <a href="<?= htmlspecialchars($nidUrl) ?>" target="_blank" rel="noopener" title="বড় করে দেখুন">
+                                    <img src="<?= htmlspecialchars($nidUrl) ?>" alt="এনআইডি" style="width:170px; height:110px; object-fit:cover; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc;">
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                        <div>
+                            <div style="font-size:11px; color:#94a3b8; font-weight:700; margin-bottom:6px;">আবেদনকারীর ছবি</div>
+                            <?php if ($photoUrl === ''): ?>
+                                <span style="font-size:12.5px; color:#cbd5e1;">আপলোড করা হয়নি</span>
+                            <?php elseif ($reqIsPdf($photoUrl)): ?>
+                                <a href="<?= htmlspecialchars($photoUrl) ?>" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:8px; padding:9px 14px; border-radius:9px; background:#f1f5f9; color:#334155; font-weight:700; font-size:12.5px; text-decoration:none; border:1px solid #e2e8f0;">
+                                    <i class="fas fa-file-pdf"></i> ফাইল খুলুন
+                                </a>
+                            <?php else: ?>
+                                <a href="<?= htmlspecialchars($photoUrl) ?>" target="_blank" rel="noopener" title="বড় করে দেখুন">
+                                    <img src="<?= htmlspecialchars($photoUrl) ?>" alt="আবেদনকারীর ছবি" style="width:90px; height:110px; object-fit:cover; border-radius:10px; border:1px solid #e2e8f0; background:#f8fafc;">
+                                </a>
+                            <?php endif; ?>
+                        </div>
+                    </div>
+
+                    <!-- Public link / username -->
+                    <?php if ($reqStatus === 'approved' && $reqUserId > 0): ?>
+                    <div style="margin-top:16px; padding:14px 16px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px;">
+                        <div style="font-size:12px; color:#166534; font-weight:800; margin-bottom:8px;"><i class="fas fa-link"></i> পাবলিক লেখক লিংক</div>
+                        <?php if ($publicUrl !== ''): ?>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                                <input type="text" readonly value="<?= htmlspecialchars($publicUrl) ?>" onclick="this.select();" style="flex:1; min-width:220px; padding:8px 11px; border:1px solid #bbf7d0; border-radius:8px; background:#ffffff; color:#0f172a; font-size:12.5px;">
+                                <a href="<?= htmlspecialchars($publicUrl) ?>" target="_blank" rel="noopener" style="padding:8px 13px; border-radius:8px; background:#dcfce7; color:#15803d; font-weight:700; font-size:12.5px; text-decoration:none; white-space:nowrap;"><i class="fas fa-arrow-up-right-from-square"></i> দেখুন</a>
+                            </div>
+                        <?php endif; ?>
+                        <form method="POST" action="<?= URLROOT ?>/admin/set_author_slug/<?= $reqUserId ?>" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0;">
+                            <?= csrf_field() ?>
+                            <span style="font-size:12px; color:#166534; font-weight:700;">ইউজারনেম:</span>
+                            <span style="font-size:12px; color:#64748b;"><?= htmlspecialchars(URLROOT) ?>/author/</span>
+                            <input type="text" name="author_slug" value="<?= htmlspecialchars($reqSlug) ?>" maxlength="40" placeholder="যেমন: alannur-khan"
+                                   oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9\-_]+/g, '-');"
+                                   style="flex:1; min-width:150px; padding:7px 10px; border:1px solid #bbf7d0; border-radius:8px; font-size:12.5px;">
+                            <button type="submit" style="padding:7px 14px; border:none; border-radius:8px; background:#15803d; color:#ffffff; font-weight:700; font-size:12.5px; cursor:pointer;"><i class="fas fa-floppy-disk"></i> সেভ</button>
+                        </form>
+                    </div>
+                    <?php endif; ?>
+
+                    <!-- Actions -->
+                    <div style="margin-top:16px; padding-top:14px; border-top:1px solid #f1f5f9; display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:flex-end;">
+                        <?php if ($reqStatus === 'pending'): ?>
+                            <form method="POST" action="<?= URLROOT ?>/admin/approve_author_request/<?= $requestId ?>" style="display:flex; align-items:center; gap:8px; margin:0;" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই লেখক হওয়ার রিকোয়েস্টটি অনুমোদন করতে চান? অনুমোদনের পর ব্যবহারকারী লেখা জমা দিতে পারবেন এবং একটি পাবলিক লেখক লিংক পাবেন।');">
+                                <?= csrf_field() ?>
+                                <input type="text" name="admin_note" placeholder="নোট (ঐচ্ছিক)" style="width:170px; padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; font-size:12.5px;">
+                                <button type="submit" style="padding:8px 16px; border:none; border-radius:8px; background:#dcfce7; color:#15803d; font-weight:800; font-size:12.5px; cursor:pointer;">
+                                    <i class="fas fa-check"></i> অনুমোদন
+                                </button>
+                            </form>
+                            <form method="POST" action="<?= URLROOT ?>/admin/reject_author_request/<?= $requestId ?>" style="display:flex; align-items:center; gap:8px; margin:0;" onsubmit="return confirm('আপনি কি নিশ্চিতভাবে এই লেখক হওয়ার রিকোয়েস্টটি বাতিল করতে চান?');">
+                                <?= csrf_field() ?>
+                                <input type="text" name="admin_note" placeholder="নোট (ঐচ্ছিক)" style="width:170px; padding:7px 10px; border:1px solid #e2e8f0; border-radius:8px; font-size:12.5px;">
+                                <button type="submit" style="padding:8px 16px; border:none; border-radius:8px; background:#fee2e2; color:#b91c1c; font-weight:800; font-size:12.5px; cursor:pointer;">
+                                    <i class="fas fa-times"></i> বাতিল
+                                </button>
+                            </form>
+                        <?php elseif ($reqStatus === 'approved'): ?>
+                            <span style="color:#15803d; font-weight:700; font-size:12.5px;">
+                                <i class="fas fa-check-double"></i> অনুমোদিত<?= $reqReviewedTxt !== '' ? ' — ' . htmlspecialchars($reqReviewedTxt) : '' ?>
+                            </span>
+                            <?php if ($reqNote !== ''): ?>
+                                <span style="color:#64748b; font-size:12px;">নোট: <?= htmlspecialchars($reqNote) ?></span>
+                            <?php endif; ?>
+                        <?php else: ?>
+                            <span style="color:#b91c1c; font-weight:700; font-size:12.5px;">
+                                <i class="fas fa-ban"></i> বাতিল<?= $reqReviewedTxt !== '' ? ' — ' . htmlspecialchars($reqReviewedTxt) : '' ?>
+                            </span>
+                            <?php if ($reqNote !== ''): ?>
+                                <span style="color:#64748b; font-size:12px;">নোট: <?= htmlspecialchars($reqNote) ?></span>
+                            <?php endif; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
 </div>
 
 <?php require_once APPROOT . '/Views/admin/footer.php'; ?>

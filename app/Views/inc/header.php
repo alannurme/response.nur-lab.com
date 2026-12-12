@@ -2600,6 +2600,17 @@ if (!function_exists('getBengaliDate')) {
         echo $manHeadScript . "\n";
     }
     ?>
+    <?php if (strpos(strtolower($_SERVER['REQUEST_URI'] ?? ''), '/user/') !== false): ?>
+    <script>
+    (function () {
+        try {
+            if (localStorage.getItem('up_theme') === 'dark') {
+                document.documentElement.classList.add('up-dark');
+            }
+        } catch (e) {}
+    })();
+    </script>
+    <?php endif; ?>
 </head>
 <?php 
 $raw_req_uri = $_SERVER['REQUEST_URI'] ?? '';

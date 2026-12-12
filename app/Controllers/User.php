@@ -199,20 +199,96 @@ class User extends Controller {
                 $email = trim((string)($_POST['email'] ?? ''));
                 $pass  = (string)($_POST['password'] ?? '');
                 $avatar = trim((string)($_POST['avatar'] ?? ''));
-                if (mb_strlen($avatar) > 500) {
-                    $avatar = mb_substr($avatar, 0, 500);
+                $phone = trim((string)($_POST['phone'] ?? ''));
+                $bio = trim((string)($_POST['bio'] ?? ''));
+                $occupation = trim((string)($_POST['occupation'] ?? ''));
+                $address = trim((string)($_POST['address'] ?? ''));
+                $fb = trim((string)($_POST['facebook_url'] ?? ''));
+                $tw = trim((string)($_POST['twitter_url'] ?? ''));
+                $yt = trim((string)($_POST['youtube_url'] ?? ''));
+                $li = trim((string)($_POST['linkedin_url'] ?? ''));
+                $ig = trim((string)($_POST['instagram_url'] ?? ''));
+                $tg = trim((string)($_POST['telegram_url'] ?? ''));
+                $web = trim((string)($_POST['website_url'] ?? ''));
+                $education   = trim((string)($_POST['education'] ?? ''));
+                $institution = trim((string)($_POST['institution'] ?? ''));
+                $dob         = trim((string)($_POST['date_of_birth'] ?? ''));
+                $gender      = trim((string)($_POST['gender'] ?? ''));
+                $nidNumber   = trim((string)($_POST['nid_number'] ?? ''));
+                $skills      = trim((string)($_POST['skills'] ?? ''));
+
+                if (mb_strlen($avatar) > 500) { $avatar = mb_substr($avatar, 0, 500); }
+                if (mb_strlen($occupation) > 150) { $occupation = mb_substr($occupation, 0, 150); }
+                if (mb_strlen($address) > 255) { $address = mb_substr($address, 0, 255); }
+                if (mb_strlen($bio) > 2000) { $bio = mb_substr($bio, 0, 2000); }
+                if (mb_strlen($education) > 200) { $education = mb_substr($education, 0, 200); }
+                if (mb_strlen($institution) > 200) { $institution = mb_substr($institution, 0, 200); }
+                if (mb_strlen($nidNumber) > 50) { $nidNumber = mb_substr($nidNumber, 0, 50); }
+                if (mb_strlen($skills) > 255) { $skills = mb_substr($skills, 0, 255); }
+                if ($gender !== '' && !in_array($gender, ['পুরুষ', 'মহিলা', 'অন্যান্য'], true)) { $gender = ''; }
+                $dobValid = true;
+                if ($dob !== '') {
+                    $dobDate = \DateTime::createFromFormat('Y-m-d', $dob);
+                    if (!$dobDate || $dobDate->format('Y-m-d') !== $dob) {
+                        $dobValid = false;
+                    }
                 }
+                foreach (['fb' => &$fb, 'tw' => &$tw, 'yt' => &$yt, 'li' => &$li, 'ig' => &$ig, 'tg' => &$tg, 'web' => &$web] as &$linkRef) {
+                    if (mb_strlen($linkRef) > 255) { $linkRef = mb_substr($linkRef, 0, 255); }
+                }
+                unset($linkRef);
+
                 if ($name === '') {
                     $flashError = 'নাম খালি রাখা যাবে না।';
+                } elseif ($phone === '') {
+                    $flashError = 'মোবাইল নম্বর খালি রাখা যাবে না।';
+                } elseif (!$dobValid) {
+                    $flashError = 'জন্মতারিখ সঠিক ফরম্যাটে দিন (যেমন 2000-01-31)।';
                 } else {
                     try {
-                        if ($pass !== '') {
-                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ?, password = ?, avatar = ? WHERE id = ?");
-                            $st->execute([$name, $email !== '' ? $email : null, password_hash($pass, PASSWORD_DEFAULT), $avatar !== '' ? $avatar : null, $targetUserId]);
-                        } else {
-                            $st = $db->prepare("UPDATE customer_users SET name = ?, email = ?, avatar = ? WHERE id = ?");
-                            $st->execute([$name, $email !== '' ? $email : null, $avatar !== '' ? $avatar : null, $targetUserId]);
+                        $stChk = $db->prepare("SELECT id FROM customer_users WHERE phone = ? AND id <> ? LIMIT 1");
+                        $stChk->execute([$phone, $targetUserId]);
+                        if ($stChk->fetchColumn()) {
+                            throw new \PDOException('duplicate phone');
                         }
+
+                        $profileFields = [
+                            'name' => $name,
+                            'phone' => $phone,
+                            'email' => $email !== '' ? $email : null,
+                            'avatar' => $avatar !== '' ? $avatar : null,
+                            'bio' => $bio !== '' ? $bio : null,
+                            'occupation' => $occupation !== '' ? $occupation : null,
+                            'address' => $address !== '' ? $address : null,
+                            'facebook_url' => $fb !== '' ? $fb : null,
+                            'twitter_url' => $tw !== '' ? $tw : null,
+                            'youtube_url' => $yt !== '' ? $yt : null,
+                            'linkedin_url' => $li !== '' ? $li : null,
+                            'instagram_url' => $ig !== '' ? $ig : null,
+                            'telegram_url' => $tg !== '' ? $tg : null,
+                            'website_url' => $web !== '' ? $web : null,
+                            'education' => $education !== '' ? $education : null,
+                            'institution' => $institution !== '' ? $institution : null,
+                            'date_of_birth' => ($dob !== '' && $dobValid) ? $dob : null,
+                            'gender' => $gender !== '' ? $gender : null,
+                            'nid_number' => $nidNumber !== '' ? $nidNumber : null,
+                            'skills' => $skills !== '' ? $skills : null,
+                        ];
+
+                        if ($pass !== '') {
+                            $profileFields['password'] = password_hash($pass, PASSWORD_DEFAULT);
+                        }
+
+                        $setParts = [];
+                        $bindValues = [];
+                        foreach ($profileFields as $col => $val) {
+                            $setParts[] = "`{$col}` = ?";
+                            $bindValues[] = $val;
+                        }
+                        $bindValues[] = $targetUserId;
+                        $st = $db->prepare("UPDATE customer_users SET " . implode(', ', $setParts) . " WHERE id = ?");
+                        $st->execute($bindValues);
+
                         $_SESSION['user_name'] = $name;
                         $_SESSION['user_email'] = $email;
                         $_SESSION['user_avatar'] = $avatar;
@@ -221,7 +297,19 @@ class User extends Controller {
                         $st->execute([$targetUserId]);
                         $user = $st->fetch(\PDO::FETCH_ASSOC);
                     } catch (\PDOException $e) {
-                        $flashError = 'এই ইমেইলটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।';
+                        $flashError = 'এই মোবাইল নম্বর বা ইমেইলটি অন্য অ্যাকাউন্টে ব্যবহৃত হচ্ছে।';
+                    }
+                }
+            } elseif ($action === 'update_author_slug') {
+                $rawSlug = trim((string)($_POST['author_slug'] ?? ''));
+                if (!\App\Helpers\AuthorRequestHelper::isApprovedAuthor($targetUserId)) {
+                    $flashError = 'শুধুমাত্র অনুমোদিত লেখক নিজের ইউজারনেম পরিবর্তন করতে পারবেন।';
+                } else {
+                    $slugResult = \App\Helpers\AuthorRequestHelper::setAuthorSlug($targetUserId, $rawSlug);
+                    if (!empty($slugResult['ok'])) {
+                        $flashSuccess = 'আপনার পাবলিক ইউজারনেম সফলভাবে সংরক্ষণ করা হয়েছে: ' . $slugResult['slug'];
+                    } else {
+                        $flashError = $slugResult['error'];
                     }
                 }
             } elseif ($action === 'delete_quran_bm') {
@@ -327,6 +415,14 @@ class User extends Controller {
         }
         $data['author_request'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::getLatestRequest($targetUserId) : null;
         $data['is_author'] = $targetUserId > 0 ? \App\Helpers\AuthorRequestHelper::isApprovedAuthor($targetUserId) : false;
+        $data['author_slug'] = '';
+        if (!empty($data['is_author']) && $targetUserId > 0) {
+            try {
+                $data['author_slug'] = \App\Helpers\AuthorRequestHelper::ensureAuthorSlug($targetUserId, (string)($user['name'] ?? ''));
+            } catch (\Throwable $e) {
+                error_log('User::panel author slug error: ' . $e->getMessage());
+            }
+        }
 
         // In-panel writing experience for approved authors
         $data['author_categories'] = [];
@@ -368,11 +464,84 @@ class User extends Controller {
         try {
             require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
             \App\Helpers\AuthorRequestHelper::ensureTables();
-            $message = trim(strip_tags((string)($_POST['message'] ?? '')));
-            if (mb_strlen($message) > 1000) {
-                $message = mb_substr($message, 0, 1000);
+
+            $post = function (string $key, int $max = 255) {
+                $v = trim((string)($_POST[$key] ?? ''));
+                if (mb_strlen($v) > $max) { $v = mb_substr($v, 0, $max); }
+                return $v;
+            };
+
+            $fullName       = $post('full_name', 150);
+            $fatherName     = $post('father_name', 150);
+            $motherName     = $post('mother_name', 150);
+            $dateOfBirth    = $post('date_of_birth', 20);
+            $gender         = $post('gender', 20);
+            $nidNumber      = $post('nid_number', 50);
+            $nidDocUrl      = $post('nid_document_url', 500);
+            $photoUrl       = $post('photo_url', 500);
+            $presentAddress = $post('present_address', 255);
+            $permanentAddr  = $post('permanent_address', 255);
+            $education      = $post('education', 200);
+            $institution    = $post('institution', 200);
+            $profession     = $post('profession', 150);
+            $workplace      = $post('workplace', 200);
+            $experience     = $post('writing_experience', 2000);
+            $sampleLinks    = $post('sample_links', 1500);
+            $note           = $post('verification_note', 2000);
+            $message        = $post('message', 1000);
+
+            // Verification document uploads (NID scan and passport-size photo)
+            $nidFile   = \App\Helpers\AuthorRequestHelper::saveUpload($_FILES['nid_file'] ?? null, 'nid');
+            $photoFile = \App\Helpers\AuthorRequestHelper::saveUpload($_FILES['photo_file'] ?? null, 'photo');
+            if ($nidFile !== null)   { $nidDocUrl = $nidFile; }
+            if ($photoFile !== null) { $photoUrl = $photoFile; }
+
+            $errors = [];
+            if ($fullName === '' && $message !== '' && mb_strlen($message) < 2) { $fullName = ''; }
+            if ($fullName === '')       { $errors[] = 'পূর্ণ নাম (এনআইডি অনুযায়ী) আবশ্যক।'; }
+            if ($fatherName === '')     { $errors[] = 'পিতার নাম আবশ্যক।'; }
+            if ($dateOfBirth === '')    { $errors[] = 'জন্ম তারিখ আবশ্যক।'; }
+            elseif (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $dateOfBirth)) { $errors[] = 'জন্ম তারিখ সঠিক নয়।'; }
+            if ($gender === '')         { $errors[] = 'লিঙ্গ নির্বাচন করুন।'; }
+            if ($nidNumber === '')      { $errors[] = 'জাতীয় পরিচয়পত্র (এনআইডি) নম্বর আবশ্যক।'; }
+            elseif (!preg_match('/^[0-9]{10,17}$/', $nidNumber)) { $errors[] = 'এনআইডি নম্বর ১০ থেকে ১৭ সংখ্যার হতে হবে।'; }
+            if ($nidDocUrl === '')      { $errors[] = 'এনআইডি/পরিচয়পত্রের ছবির লিঙ্ক আবশ্যক।'; }
+            if ($presentAddress === '') { $errors[] = 'বর্তমান ঠিকানা আবশ্যক।'; }
+            if ($education === '')      { $errors[] = 'শিক্ষাগত যোগ্যতা আবশ্যক।'; }
+            if ($profession === '')     { $errors[] = 'পেশা আবশ্যক।'; }
+            if ($experience === '')     { $errors[] = 'লেখালেখির অভিজ্ঞতা লিখুন (না থাকলে "নতুন" লিখুন)।'; }
+            if (empty($_POST['agree_terms'])) { $errors[] = 'শর্তাবলীতে সম্মতি দিন।'; }
+
+            if (!empty($errors)) {
+                $_SESSION['author_post_msg'] = 'রিকোয়েস্ট পাঠানো যায়নি: ' . implode(' ', array_slice($errors, 0, 3));
+                $_SESSION['author_post_msg_tab'] = 'author';
+                header('Location: ' . URLROOT . '/user/author');
+                exit;
             }
-            $ok = \App\Helpers\AuthorRequestHelper::createRequest($uid, $message);
+
+            $ok = \App\Helpers\AuthorRequestHelper::createRequest($uid, $message, [
+                'full_name' => $fullName,
+                'father_name' => $fatherName,
+                'mother_name' => $motherName,
+                'date_of_birth' => $dateOfBirth,
+                'gender' => $gender,
+                'nid_number' => $nidNumber,
+                'nid_document_url' => $nidDocUrl,
+                'photo_url' => $photoUrl,
+                'present_address' => $presentAddress,
+                'permanent_address' => $permanentAddr,
+                'education' => $education,
+                'institution' => $institution,
+                'profession' => $profession,
+                'workplace' => $workplace,
+                'writing_experience' => $experience,
+                'sample_links' => $sampleLinks,
+                'verification_note' => $note,
+                'phone_verified' => !empty($_POST['phone_verified']),
+                'email_verified' => !empty($_POST['email_verified']),
+                'nid_verified' => 1,
+                'doc_verified' => 1,
+            ]);
         } catch (\Throwable $e) {
             $ok = false;
         }

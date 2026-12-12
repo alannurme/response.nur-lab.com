@@ -723,6 +723,78 @@ class Home extends Controller {
         exit;
     }
 
+    public function author($slug = '') {
+        $slug = trim((string)$slug);
+        if ($slug === '') {
+            header('Location: ' . URLROOT);
+            exit;
+        }
+
+        $db = \Config\Database::pdoConnect();
+        $st = $db->prepare("SELECT * FROM customer_users WHERE author_slug = ? AND is_author = 1 LIMIT 1");
+        $st->execute([$slug]);
+        $author = $st->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$author) {
+            try { $this->response->setStatusCode(404); } catch (\Throwable $e) { http_response_code(404); }
+            $adminModel = $this->model('AdminModel');
+            $data = [
+                'title' => 'লেখক খুঁজে পাওয়া যায়নি',
+                'author' => null,
+                'author_request' => null,
+                'author_posts' => [],
+                'settings' => $adminModel->getSettings(),
+                'menus' => $adminModel->getMenus(),
+                'sub_menus' => $adminModel->getSubMenus(),
+                'breaking_news' => $adminModel->getBreakingNews(),
+                'prayer_times' => $adminModel->getPrayerTimes()
+            ];
+            $this->view('home/author', $data);
+            return;
+        }
+
+        $posts = [];
+        try {
+            $ps = $db->prepare(
+                "SELECT p.id, p.title, p.slug, p.excerpt, p.featured_image, p.created_at, p.views,
+                        c.name AS category_name, c.slug AS category_slug
+                 FROM posts p
+                 LEFT JOIN categories c ON c.id = p.category_id
+                 WHERE p.author_user_id = ? AND p.status = 'published'
+                 ORDER BY p.created_at DESC
+                 LIMIT 60"
+            );
+            $ps->execute([(int)$author['id']]);
+            $posts = $ps->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {
+            error_log('Home::author posts error: ' . $e->getMessage());
+        }
+
+        // Latest approved author request carries the extra public details (education, profession, etc.)
+        $req = null;
+        try {
+            $rs = $db->prepare("SELECT * FROM author_requests WHERE user_id = ? AND status = 'approved' ORDER BY reviewed_at DESC, id DESC LIMIT 1");
+            $rs->execute([(int)$author['id']]);
+            $req = $rs->fetch(\PDO::FETCH_ASSOC) ?: null;
+        } catch (\Throwable $e) {
+            error_log('Home::author request error: ' . $e->getMessage());
+        }
+
+        $adminModel = $this->model('AdminModel');
+        $data = [
+            'title' => (string)($author['name'] ?? 'লেখক'),
+            'author' => $author,
+            'author_request' => $req,
+            'author_posts' => $posts,
+            'settings' => $adminModel->getSettings(),
+            'menus' => $adminModel->getMenus(),
+            'sub_menus' => $adminModel->getSubMenus(),
+            'breaking_news' => $adminModel->getBreakingNews(),
+            'prayer_times' => $adminModel->getPrayerTimes()
+        ];
+        $this->view('home/author', $data);
+    }
+
     public function about() {
         $adminModel = $this->model('AdminModel');
         $data = [

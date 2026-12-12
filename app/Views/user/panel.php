@@ -14,6 +14,8 @@ $questionCategories = $data['question_categories'] ?? [];
 $activeTab = $data['active_tab'] ?? 'overview';
 $authorRequest = $data['author_request'] ?? null;
 $isAuthor = !empty($data['is_author']);
+$authorSlug = (string)($data['author_slug'] ?? '');
+$authorPublicUrl = $authorSlug !== '' ? URLROOT . '/author/' . rawurlencode($authorSlug) : '';
 $authorMsg = (string)($_SESSION['author_request_msg'] ?? '');
 if ($authorMsg !== '') { unset($_SESSION['author_request_msg']); $activeTab = 'author'; }
 $authorPostMsg = (string)($_SESSION['author_post_msg'] ?? '');
@@ -45,7 +47,7 @@ require_once APPROOT . '/Views/inc/header.php';
 
 <style>
     .up-wrap { min-height: 85vh; background: #f8fafc; padding: 28px 18px 60px; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; }
-    .up-wrap-inner { width: 100%; max-width: 1600px; margin: 0 auto; }
+    .up-wrap-inner { width: 100%; max-width: none; margin: 0 auto; }
     .user-panel-layout { display: flex; gap: 22px; align-items: flex-start; }
     .user-panel-sidebar { width: 275px; flex-shrink: 0; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; position: sticky; top: 90px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
     .user-panel-main { flex: 1; min-width: 0; }
@@ -69,8 +71,57 @@ require_once APPROOT . '/Views/inc/header.php';
     .up-btn-primary:hover { background: #059669; color: #ffffff; }
     .up-btn-ghost { display: inline-block; background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 10px 18px; border-radius: 9px; font-weight: 700; font-size: 0.9rem; text-decoration: none; }
     .up-field-label { font-size: 0.85rem; color: #334155; display: block; margin-bottom: 5px; font-weight: 700; }
+    /* ---------- Profile form ---------- */
+    .up-prof-sec { border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 14px; background: #f8fafc; }
+    .up-prof-sec-title { margin: 0 0 12px; font-size: 0.96rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .up-prof-sec-title i { color: #10b981; }
+    .up-prof-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+    .up-prof-full { grid-column: 1 / -1; }
+    .up-prof-label { display: block; font-size: 0.85rem; font-weight: 700; color: #334155; margin-bottom: 5px; }
+    .up-prof-label .opt { color: #94a3b8; font-weight: 600; font-size: 0.76rem; margin-left: 4px; }
+    .up-prof-label .req { color: #dc2626; }
+    .up-prof-input, .up-prof-area { width: 100%; padding: 9px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.92rem; box-sizing: border-box; }
+    .up-prof-input:focus, .up-prof-area:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+    .up-prof-area { resize: vertical; min-height: 96px; line-height: 1.75; }
+    .up-prof-help { display: block; margin-top: 4px; font-size: 0.76rem; color: #64748b; }
+    .up-file-input { padding: 7px 10px; font-size: 0.84rem; cursor: pointer; }
+    .up-file-input::file-selector-button { font-family: 'Hind Siliguri', sans-serif; font-weight: 700; font-size: 0.82rem; background: #ecfdf5; color: #065f46; border: 1px solid #10b981; border-radius: 7px; padding: 5px 10px; margin-right: 10px; cursor: pointer; }
+    .up-prof-icon-wrap { position: relative; }
+    .up-prof-icon-wrap > i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: #94a3b8; font-size: 0.9rem; pointer-events: none; }
+    .up-prof-icon-wrap .up-prof-input { padding-left: 34px; }
+    .up-prof-count { float: right; font-size: 0.74rem; color: #94a3b8; font-weight: 600; }
+    .up-prof-pass-wrap { position: relative; }
+    .up-prof-pass-wrap .up-prof-input { padding-right: 42px; }
+    .up-prof-pass-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); border: none; background: #f1f5f9; color: #475569; width: 30px; height: 30px; border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+    .up-prof-pass-toggle:hover { background: #e2e8f0; color: #0f172a; }
+    @media (max-width: 820px) {
+        .up-prof-grid { grid-template-columns: minmax(0, 1fr); }
+        .up-prof-sec { padding: 14px; }
+    }
     .up-textarea { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.92rem; box-sizing: border-box; resize: vertical; }
     .up-textarea:focus { outline: none; border-color: #10b981; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15); }
+    /* ---------- Author public link card ---------- */
+    .up-link-card { background: #ffffff; border: 1px solid #d1fae5; border-radius: 14px; padding: 18px; margin: 0 0 18px; }
+    .up-link-title { margin: 0 0 6px; font-size: 1.02rem; font-weight: 800; color: #065f46; display: flex; align-items: center; gap: 8px; }
+    .up-link-sub { margin: 0 0 14px; font-size: 0.86rem; color: #64748b; line-height: 1.7; }
+    .up-link-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .up-link-input { flex: 1; min-width: 220px; padding: 10px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #f8fafc; color: #0f172a; font-size: 0.9rem; font-family: 'Hind Siliguri', sans-serif; box-sizing: border-box; }
+    .up-link-btn { display: inline-flex; align-items: center; gap: 7px; padding: 10px 16px; border-radius: 9px; border: none; font-weight: 800; font-size: 0.88rem; cursor: pointer; text-decoration: none; font-family: 'Hind Siliguri', sans-serif; }
+    .up-link-btn-primary { background: #10b981; color: #ffffff; }
+    .up-link-btn-primary:hover { background: #059669; }
+    .up-link-btn-ghost { background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
+    .up-link-btn-ghost:hover { background: #e2e8f0; }
+    .up-link-slug-form { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #d1fae5; }
+    .up-link-prefix { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+    .up-link-prefix-text { padding: 10px 12px; background: #f1f5f9; border: 1px solid #cbd5e1; border-right: none; border-radius: 9px 0 0 9px; color: #475569; font-size: 0.86rem; white-space: nowrap; }
+    .up-link-prefix .up-link-input { border-radius: 0 9px 9px 0; min-width: 160px; }
+    html.up-dark .up-link-card { background: #131f33 !important; border-color: #1f4d3f !important; }
+    html.up-dark .up-link-title { color: #6ee7b7 !important; }
+    html.up-dark .up-link-sub { color: #a7b7cb !important; }
+    html.up-dark .up-link-input { background: #0f1a2b !important; border-color: #2b3d57 !important; color: #e8f0fa !important; }
+    html.up-dark .up-link-prefix-text { background: #1a2740 !important; border-color: #2b3d57 !important; color: #c6d3e4 !important; }
+    html.up-dark .up-link-btn-ghost { background: #1a2740 !important; color: #c6d3e4 !important; border-color: #2b3d57 !important; }
+    html.up-dark .up-link-slug-form { border-top-color: #24344d !important; }
     /* ---------- Author writing experience (inside user panel) ---------- */
     #up-sec-author .up-card.up-card-ok { max-width: none; }
     .up-author-write-wrap { display: block; margin-top: 6px; }
@@ -133,23 +184,25 @@ require_once APPROOT . '/Views/inc/header.php';
         .user-panel-sidebar {
             width: 100%;
             box-sizing: border-box;
-            position: sticky;
-            top: 52px;
-            z-index: 30;
+            position: static;
+            z-index: auto;
             display: flex;
             flex-direction: row;
+            flex-wrap: nowrap;
             align-items: center;
             gap: 8px;
             padding: 10px 12px;
-            border-radius: 0 0 14px 14px;
+            border-radius: 12px;
             overflow-x: auto;
             overflow-y: hidden;
             white-space: nowrap;
             -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
         }
-        .user-panel-sidebar > div:first-child { display: none; }
-        .user-panel-sidebar > div:last-child { display: flex; flex-direction: row; gap: 8px; border: 0; margin: 0; padding: 0; }
-        .user-panel-sidebar > div:last-child a { white-space: nowrap; }
+        .user-panel-sidebar::-webkit-scrollbar { display: none; height: 0; }
+        .user-panel-sidebar .up-side-user { display: none !important; }
+        .user-panel-sidebar .up-side-actions { display: none !important; }
         .user-panel-sidebar .up-nav-btn { width: auto; flex: 0 0 auto; margin-bottom: 0; padding: 8px 14px; border-radius: 999px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 0.88rem; }
         .user-panel-sidebar .up-nav-btn.active { border-color: #10b981; background: #ecfdf5; }
         .user-panel-main { width: 100%; }
@@ -161,8 +214,6 @@ require_once APPROOT . '/Views/inc/header.php';
     }
     @media (max-width: 640px) {
         .up-wrap { font-size: 0.95rem; }
-        .user-panel-sidebar { top: 48px; }
-        .user-panel-sidebar > div:last-child { display: none; }
         #up-sec-overview > div:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
         .up-ap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
@@ -172,10 +223,143 @@ require_once APPROOT . '/Views/inc/header.php';
         .up-card, .up-aw-panel, .up-ap-card { padding: 14px; }
     }
 
+    /* ---------- Theme toggle bar ---------- */
+    .up-mode-bar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .up-mode-toggle {
+        display: inline-flex; align-items: center; gap: 9px;
+        padding: 8px 16px; border-radius: 999px;
+        border: 1px solid #e2e8f0; background: #ffffff; color: #334155;
+        font-family: 'Hind Siliguri', sans-serif; font-size: 0.86rem; font-weight: 800;
+        cursor: pointer; transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    }
+    .up-mode-toggle:hover { border-color: #10b981; color: #065f46; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.16); }
+    .up-mode-toggle i { font-size: 0.95rem; color: #10b981; }
+    .up-mode-track { position: relative; width: 38px; height: 20px; border-radius: 999px; background: #cbd5e1; flex-shrink: 0; transition: background 0.25s; }
+    .up-mode-knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #ffffff; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3); transition: transform 0.25s; }
+    html.up-dark .up-mode-toggle { background: #131f33; border-color: #24344d; color: #dbe6f3; }
+    html.up-dark .up-mode-toggle:hover { border-color: #10b981; color: #6ee7b7; }
+    html.up-dark .up-mode-track { background: #10b981; }
+    html.up-dark .up-mode-knob { transform: translateX(18px); }
+
+    /* ---------- Dark mode ---------- */
+    html.up-dark, html.up-dark body { background: #0b1220 !important; background-color: #0b1220 !important; color: #dbe6f3 !important; }
+    html.up-dark .up-wrap { background: #0b1220 !important; color: #dbe6f3 !important; }
+    /* Surfaces declared with inline styles */
+    html.up-dark [style*="background: #ffffff"],
+    html.up-dark [style*="background:#ffffff"],
+    html.up-dark [style*="background: white"] { background: #131f33 !important; }
+    html.up-dark [style*="background: #f8fafc"],
+    html.up-dark [style*="background:#f8fafc"] { background: #0f1a2b !important; }
+    html.up-dark [style*="background: #f1f5f9"] { background: #1a2740 !important; }
+    html.up-dark [style*="background: #ecfdf5"] { background: rgba(16, 185, 129, 0.14) !important; }
+    html.up-dark [style*="background: #eff6ff"] { background: rgba(59, 130, 246, 0.16) !important; }
+    html.up-dark [style*="background: #fffbeb"] { background: rgba(245, 158, 11, 0.16) !important; }
+    html.up-dark [style*="background: #fef2f2"] { background: rgba(239, 68, 68, 0.16) !important; }
+    html.up-dark [style*="border: 1px solid #e2e8f0"] { border-color: #24344d !important; }
+    html.up-dark [style*="border: 1px solid #cbd5e1"] { border-color: #2b3d57 !important; }
+    html.up-dark [style*="border: 1px solid #f1f5f9"] { border-color: #1e2b42 !important; }
+    html.up-dark [style*="border-bottom: 1px solid #e2e8f0"] { border-bottom-color: #24344d !important; }
+    html.up-dark [style*="border-top: 1px solid #e2e8f0"] { border-top-color: #24344d !important; }
+    /* Text declared with inline styles */
+    html.up-dark [style*="color: #0f172a"] { color: #e8f0fa !important; }
+    html.up-dark [style*="color:#0f172a"] { color: #e8f0fa !important; }
+    html.up-dark [style*="color: #334155"] { color: #c6d3e4 !important; }
+    html.up-dark [style*="color: #475569"] { color: #a7b7cb !important; }
+    html.up-dark [style*="color: #64748b"] { color: #93a5bb !important; }
+    html.up-dark [style*="color: #94a3b8"] { color: #8496ad !important; }
+    html.up-dark [style*="color: #065f46"] { color: #6ee7b7 !important; }
+    html.up-dark [style*="color: #0f766e"] { color: #5eead4 !important; }
+    html.up-dark [style*="color: #059669"] { color: #34d399 !important; }
+    html.up-dark [style*="color: #92400e"] { color: #fcd34d !important; }
+    html.up-dark [style*="color: #b45309"] { color: #fbbf24 !important; }
+    html.up-dark [style*="color: #991b1b"] { color: #fca5a5 !important; }
+    html.up-dark [style*="color: #1d4ed8"] { color: #93c5fd !important; }
+    html.up-dark [style*="color: #be185d"] { color: #f9a8d4 !important; }
+    /* Class-based components */
+    html.up-dark .user-panel-sidebar { background: #131f33 !important; border-color: #24344d !important; box-shadow: none !important; }
+    html.up-dark .up-nav-btn { color: #b8c7da !important; }
+    html.up-dark .up-nav-btn:hover { background: #1a2740 !important; color: #e8f0fa !important; }
+    html.up-dark .up-nav-btn.active { background: rgba(16, 185, 129, 0.16) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
+    html.up-dark .up-badge { background: #1a2740 !important; border-color: #2b3d57 !important; color: #c6d3e4 !important; }
+    html.up-dark .up-badge-pending { background: rgba(245, 158, 11, 0.18) !important; border-color: #b45309 !important; color: #fcd34d !important; }
+    html.up-dark .up-card,
+    html.up-dark .up-aw-panel,
+    html.up-dark .up-ap-card,
+    html.up-dark .up-prof-sec { background: #131f33 !important; border-color: #24344d !important; box-shadow: none !important; }
+    html.up-dark .up-card:hover { box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important; }
+    html.up-dark .up-card-ok { background: rgba(16, 185, 129, 0.12) !important; border-color: #10b981 !important; }
+    html.up-dark .up-card-pending { background: rgba(245, 158, 11, 0.12) !important; border-color: #f59e0b !important; }
+    html.up-dark .up-card-rejected { background: rgba(239, 68, 68, 0.12) !important; border-color: #ef4444 !important; }
+    html.up-dark .up-alert-ok { background: rgba(16, 185, 129, 0.14) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
+    html.up-dark .up-alert-warn { background: rgba(245, 158, 11, 0.14) !important; border-color: #f59e0b !important; color: #fcd34d !important; }
+    html.up-dark .up-alert-error { background: rgba(239, 68, 68, 0.14) !important; border-color: #ef4444 !important; color: #fca5a5 !important; }
+    html.up-dark .up-prof-sec-title,
+    html.up-dark .up-aw-title { color: #e8f0fa !important; }
+    html.up-dark .up-prof-label,
+    html.up-dark .up-aw-label,
+    html.up-dark .up-field-label,
+    html.up-dark .up-aw-help,
+    html.up-dark .up-prof-help { color: #a7b7cb !important; }
+    html.up-dark .up-prof-input,
+    html.up-dark .up-prof-area,
+    html.up-dark .up-aw-input,
+    html.up-dark .up-aw-select,
+    html.up-dark .up-aw-textarea,
+    html.up-dark .up-textarea { background: #0f1a2b !important; border-color: #2b3d57 !important; color: #e8f0fa !important; }
+    html.up-dark .up-prof-input::placeholder,
+    html.up-dark .up-aw-input::placeholder,
+    html.up-dark .up-aw-textarea::placeholder,
+    html.up-dark .up-prof-area::placeholder { color: #64748b !important; }
+    html.up-dark select.up-prof-input,
+    html.up-dark input[type="date"].up-prof-input { color-scheme: dark; }
+    html.up-dark select.up-prof-input option { background: #0f1a2b; color: #e8f0fa; }
+    html.up-dark .up-prof-pass-toggle { background: #1a2740 !important; color: #c6d3e4 !important; }
+    html.up-dark .up-prof-pass-toggle:hover { background: #24344d !important; color: #e8f0fa !important; }
+    html.up-dark .up-aw-notice { background: rgba(16, 185, 129, 0.14) !important; border-color: rgba(16, 185, 129, 0.45) !important; color: #6ee7b7 !important; }
+    html.up-dark .up-ap-stat { background: #0f1a2b !important; border-color: #24344d !important; }
+    html.up-dark .up-ap-stat-num { color: #e8f0fa !important; }
+    html.up-dark .up-ap-stat-label { color: #93a5bb !important; }
+    html.up-dark .up-ap-table th { color: #93a5bb !important; border-bottom-color: #24344d !important; }
+    html.up-dark .up-ap-table td { color: #c6d3e4 !important; border-bottom-color: #1e2b42 !important; }
+    html.up-dark .up-ap-post-title { color: #e8f0fa !important; }
+    html.up-dark .up-ap-post-title:hover { color: #5eead4 !important; }
+    html.up-dark .up-ap-empty { background: #0f1a2b !important; border-color: #2b3d57 !important; color: #93a5bb !important; }
+    html.up-dark .up-ap-link { background: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.5) !important; color: #6ee7b7 !important; }
+    html.up-dark .up-ap-del { background: rgba(239, 68, 68, 0.16) !important; border-color: rgba(239, 68, 68, 0.45) !important; color: #fca5a5 !important; }
+    html.up-dark .up-ap-status-pending { background: rgba(245, 158, 11, 0.16) !important; border-color: #b45309 !important; color: #fcd34d !important; }
+    html.up-dark .up-ap-status-published { background: rgba(16, 185, 129, 0.16) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
+    html.up-dark .up-ap-status-rejected { background: rgba(239, 68, 68, 0.16) !important; border-color: #ef4444 !important; color: #fca5a5 !important; }
+    html.up-dark .up-section table th { color: #93a5bb !important; }
+    /* Author part editor */
+    html.up-dark .aup-part-card { background: #131f33 !important; border-color: #24344d !important; }
+    html.up-dark .aup-part-editor { background: #0f1a2b !important; color: #e8f0fa !important; }
+    html.up-dark .aup-part-editor .ql-editor { color: #e8f0fa !important; }
+    html.up-dark .aup-part-editor .ql-snow .ql-picker-options { background: #131f33 !important; border-color: #24344d !important; }
+    html.up-dark .aup-part-tools button { background: #1a2740 !important; color: #c6d3e4 !important; border-color: #2b3d57 !important; }
+    /* Quill editor */
+    html.up-dark .up-author-write-wrap .ql-toolbar.ql-snow { background: #0f1a2b !important; border-color: #24344d !important; }
+    html.up-dark .up-author-write-wrap .ql-container.ql-snow { background: #0f1a2b !important; border-color: #24344d !important; }
+    html.up-dark .up-author-write-wrap .ql-editor { color: #e8f0fa !important; }
+    html.up-dark .up-author-write-wrap .ql-snow .ql-stroke { stroke: #c6d3e4 !important; }
+    html.up-dark .up-author-write-wrap .ql-snow .ql-fill { fill: #c6d3e4 !important; }
+    html.up-dark .up-author-write-wrap .ql-snow .ql-picker { color: #c6d3e4 !important; }
+    html.up-dark .up-author-write-wrap .ql-snow .ql-picker-options { background: #131f33 !important; border-color: #24344d !important; }
+    /* Public footer/header accents inside panel pages */
+    html.up-dark .top-menu-bar { box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+
 </style>
 
 <div class="up-wrap">
     <div class="up-wrap-inner">
+
+        <div class="up-mode-bar">
+            <button type="button" id="up-theme-toggle" class="up-mode-toggle" aria-pressed="false" title="ডার্ক / লাইট মোড পরিবর্তন করুন">
+                <i class="fas fa-sun"></i>
+                <span class="up-mode-track"><span class="up-mode-knob"></span></span>
+                <span class="up-mode-text">লাইট মোড</span>
+            </button>
+        </div>
 
         <?php if ($isPreview): ?>
         <div style="background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; padding: 12px 18px; border-radius: 12px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
@@ -211,7 +395,7 @@ require_once APPROOT . '/Views/inc/header.php';
         <div class="user-panel-layout">
             <!-- Left Sidebar -->
             <aside class="user-panel-sidebar">
-                <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
+                <div class="up-side-user" style="display: flex; align-items: center; gap: 12px; padding-bottom: 16px; margin-bottom: 14px; border-bottom: 1px solid #e2e8f0;">
                     <div style="width: 46px; height: 46px; border-radius: 12px; background: #ecfdf5; border: 1.5px solid #10b981; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 1.3rem; flex-shrink: 0;">
                         <i class="fas fa-user"></i>
                     </div>
@@ -264,7 +448,7 @@ require_once APPROOT . '/Views/inc/header.php';
                 </a>
                 <?php endif; ?>
 
-                <div style="border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
+                <div class="up-side-actions" style="border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
                     <?php if (!$isPreview && !empty($u['id'])): ?>
                     <a href="<?= URLROOT ?>/user/questions" style="background: #db2777; color: #fff; padding: 9px 12px; border-radius: 9px; font-weight: 800; font-size: 0.86rem; text-decoration: none; text-align: center;"><i class="fas fa-pen-to-square"></i> নতুন প্রশ্ন করুন</a>
                     <?php endif; ?>
@@ -553,44 +737,193 @@ require_once APPROOT . '/Views/inc/header.php';
                         <form method="POST">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="update_profile">
-                            <div style="margin-bottom: 16px; display: flex; align-items: center; gap: 14px;">
-                                <?php
-                                $upAvatar = trim((string)($u['avatar'] ?? ''));
-                                if ($upAvatar === '') { $upAvatar = trim((string)($_SESSION['user_avatar'] ?? '')); }
-                                ?>
-                                <img id="up-avatar-preview"
-                                     src="<?= $upAvatar !== '' ? htmlspecialchars($upAvatar) : 'https://ui-avatars.com/api/?name=' . urlencode($u['name'] ?? 'User') . '&background=10b981&color=ffffff' ?>"
-                                     alt="প্রোফাইল ছবি"
-                                     style="width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid #a7f3d0; background: #ffffff; flex-shrink: 0;"
-                                     onerror="this.src='https://ui-avatars.com/api/?name=<?= urlencode($u['name'] ?? 'User') ?>&background=10b981&color=ffffff'">
-                                <div style="font-size: 0.8rem; color: #475569; line-height: 1.6;">
-                                    প্রোফাইল ছবি<br>
-                                    <span style="color: #0f766e;">নিচে ছবির লিঙ্ক (URL) দিন</span>
+
+                            <?php $upAvatar = trim((string)($u['avatar'] ?? '')); if ($upAvatar === '') { $upAvatar = trim((string)($_SESSION['user_avatar'] ?? '')); } ?>
+
+                            <!-- প্রোফাইল ছবি -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-image"></i> প্রোফাইল ছবি</h3>
+                                <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+                                    <img id="up-avatar-preview"
+                                         src="<?= $upAvatar !== '' ? htmlspecialchars($upAvatar) : 'https://ui-avatars.com/api/?name=' . urlencode($u['name'] ?? 'User') . '&background=10b981&color=ffffff' ?>"
+                                         alt="প্রোফাইল ছবি"
+                                         style="width: 72px; height: 72px; border-radius: 50%; object-fit: cover; border: 2px solid #a7f3d0; background: #ffffff; flex-shrink: 0;"
+                                         onerror="this.src='https://ui-avatars.com/api/?name=<?= urlencode($u['name'] ?? 'User') ?>&background=10b981&color=ffffff'">
+                                    <div style="flex: 1; min-width: 230px;">
+                                        <label class="up-prof-label" for="up-avatar-input">ছবির লিঙ্ক (URL)</label>
+                                        <input type="text" name="avatar" id="up-avatar-input"
+                                               value="<?= htmlspecialchars($upAvatar) ?>"
+                                               placeholder="https://example.com/my-photo.jpg"
+                                               class="up-prof-input"
+                                               oninput="var i=document.getElementById('up-avatar-preview'); if(this.value.trim()!==''){i.src=this.value.trim();}">
+                                        <small class="up-prof-help"><i class="fas fa-info-circle"></i> ছবির সম্পূর্ণ ওয়েব লিঙ্ক দিন। খালি রাখলে নামের অক্ষর দিয়ে তৈরি ছবি দেখাবে।</small>
+                                    </div>
                                 </div>
                             </div>
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 5px;">প্রোফাইল ছবির লিঙ্ক (URL)</label>
-                                <input type="text" name="avatar" id="up-avatar-input"
-                                       value="<?= htmlspecialchars($upAvatar) ?>"
-                                       placeholder="https://example.com/my-photo.jpg"
-                                       style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box;"
-                                       oninput="var i=document.getElementById('up-avatar-preview'); if(this.value.trim()!==''){i.src=this.value.trim();}">
-                                <small style="font-size: 0.78rem; color: #0f766e; display: block; margin-top: 5px;"><i class="fas fa-info-circle"></i> ছবির সম্পূর্ণ ওয়েব লিঙ্ক দিন। খালি রাখলে নামের অক্ষর দিয়ে তৈরি ছবি দেখাবে।</small>
+
+                            <!-- মৌলিক তথ্য -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-id-card"></i> মৌলিক তথ্য</h3>
+                                <div class="up-prof-grid">
+                                    <div>
+                                        <label class="up-prof-label" for="up-name">নাম <span class="req">*</span></label>
+                                        <input type="text" name="name" id="up-name" value="<?= htmlspecialchars($u['name'] ?? '') ?>" required maxlength="100" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-phone">মোবাইল নম্বর <span class="req">*</span></label>
+                                        <input type="text" name="phone" id="up-phone" value="<?= htmlspecialchars($u['phone'] ?? '') ?>" required maxlength="20" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-email">ইমেইল <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="email" name="email" id="up-email" value="<?= htmlspecialchars($u['email'] ?? '') ?>" maxlength="150" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-occupation">পেশা <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="occupation" id="up-occupation" value="<?= htmlspecialchars($u['occupation'] ?? '') ?>" maxlength="150" placeholder="যেমন: শিক্ষক, ছাত্র, গবেষক" class="up-prof-input">
+                                    </div>
+                                </div>
                             </div>
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 5px;">নাম</label>
-                                <input type="text" name="name" value="<?= htmlspecialchars($u['name'] ?? '') ?>" required style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box;">
+
+                            <!-- শিক্ষা, পরিচয় ও দক্ষতা -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-graduation-cap"></i> শিক্ষা, পরিচয় ও দক্ষতা</h3>
+                                <div class="up-prof-grid">
+                                    <div>
+                                        <label class="up-prof-label" for="up-education">শিক্ষাগত যোগ্যতা <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="education" id="up-education" value="<?= htmlspecialchars($u['education'] ?? '') ?>" maxlength="200" placeholder="যেমন: স্নাতকোত্তর (আল-হাদিস)" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-institution">শিক্ষা প্রতিষ্ঠান <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="institution" id="up-institution" value="<?= htmlspecialchars($u['institution'] ?? '') ?>" maxlength="200" placeholder="যেমন: ঢাকা বিশ্ববিদ্যালয়" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-dob">জন্মতারিখ <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="date" name="date_of_birth" id="up-dob" value="<?= htmlspecialchars((string)($u['date_of_birth'] ?? '')) ?>" class="up-prof-input">
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-gender">লিঙ্গ <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <select name="gender" id="up-gender" class="up-prof-input">
+                                            <option value="">নির্বাচন করুন</option>
+                                            <?php $upGender = (string)($u['gender'] ?? ''); ?>
+                                            <option value="পুরুষ" <?= $upGender === 'পুরুষ' ? 'selected' : '' ?>>পুরুষ</option>
+                                            <option value="মহিলা" <?= $upGender === 'মহিলা' ? 'selected' : '' ?>>মহিলা</option>
+                                            <option value="অন্যান্য" <?= $upGender === 'অন্যান্য' ? 'selected' : '' ?>>অন্যান্য</option>
+                                        </select>
+                                    </div>
+                                    <div class="up-prof-full">
+                                        <label class="up-prof-label" for="up-nid">এনআইডি নম্বর <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="nid_number" id="up-nid" value="<?= htmlspecialchars($u['nid_number'] ?? '') ?>" maxlength="50" placeholder="জাতীয় পরিচয়পত্রের ১০–১৭ সংখ্যার নম্বর" class="up-prof-input">
+                                        <small class="up-prof-help"><i class="fas fa-lock"></i> এই নম্বর শুধু আপনার নিজের প্রোফাইলে দেখা যাবে, পাবলিক পেজে কখনো দেখানো হবে না।</small>
+                                    </div>
+                                    <div class="up-prof-full">
+                                        <label class="up-prof-label" for="up-skills">দক্ষতা / বিষয়ভিত্তিক আগ্রহ <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="skills" id="up-skills" value="<?= htmlspecialchars($u['skills'] ?? '') ?>" maxlength="255" placeholder="যেমন: তাফসির, ফিকহ, সীরাত, আরবি সাহিত্য" class="up-prof-input">
+                                        <small class="up-prof-help">একাধিক বিষয় কমা (,) দিয়ে আলাদা করে লিখুন।</small>
+                                    </div>
+                                </div>
                             </div>
-                            <div style="margin-bottom: 12px;">
-                                <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 5px;">ইমেইল</label>
-                                <input type="email" name="email" value="<?= htmlspecialchars($u['email'] ?? '') ?>" style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box;">
+
+                            <!-- পরিচিতি ও ঠিকানা -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-align-left"></i> পরিচিতি ও ঠিকানা</h3>
+                                <div class="up-prof-grid">
+                                    <div class="up-prof-full">
+                                        <label class="up-prof-label" for="up-bio">
+                                            সংক্ষিপ্ত পরিচিতি / বায়ো <span class="opt">(ঐচ্ছিক)</span>
+                                            <span class="up-prof-count"><span id="up-bio-count">0</span>/২০০০</span>
+                                        </label>
+                                        <textarea name="bio" id="up-bio" maxlength="2000" class="up-prof-area" placeholder="নিজের সম্পর্কে কিছু লিখুন — আপনার আগ্রহ, পড়াশোনা বা কাজের ক্ষেত্র।"><?= htmlspecialchars($u['bio'] ?? '') ?></textarea>
+                                        <small class="up-prof-help">এই পরিচিতি আপনার প্রোফাইলে দেখা যাবে (সর্বোচ্চ ২০০০ অক্ষর)।</small>
+                                    </div>
+                                    <div class="up-prof-full">
+                                        <label class="up-prof-label" for="up-address">ঠিকানা <span class="opt">(ঐচ্ছিক)</span></label>
+                                        <input type="text" name="address" id="up-address" value="<?= htmlspecialchars($u['address'] ?? '') ?>" maxlength="255" placeholder="যেমন: গ্রাম/এলাকা, উপজেলা, জেলা" class="up-prof-input">
+                                    </div>
+                                </div>
                             </div>
-                            <div style="margin-bottom: 16px;">
-                                <label style="font-size: 0.85rem; color: #475569; display: block; margin-bottom: 5px;">নতুন পাসওয়ার্ড (পরিবর্তন না চাইলে খালি রাখুন)</label>
-                                <input type="password" name="password" placeholder="••••••" style="width: 100%; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box;">
+
+                            <!-- সোশ্যাল মিডিয়া -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-share-nodes"></i> সোশ্যাল মিডিয়া ও ওয়েবসাইট</h3>
+                                <small class="up-prof-help" style="margin-bottom: 10px; display: block;">সব ঘর ঐচ্ছিক — শুধু পূর্ণ লিঙ্ক দিন (যেমন https://facebook.com/yourname)।</small>
+                                <div class="up-prof-grid">
+                                    <div>
+                                        <label class="up-prof-label" for="up-fb">ফেসবুক</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-facebook"></i>
+                                            <input type="text" name="facebook_url" id="up-fb" value="<?= htmlspecialchars($u['facebook_url'] ?? '') ?>" maxlength="255" placeholder="https://facebook.com/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-tw">টুইটার / X</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-x-twitter"></i>
+                                            <input type="text" name="twitter_url" id="up-tw" value="<?= htmlspecialchars($u['twitter_url'] ?? '') ?>" maxlength="255" placeholder="https://x.com/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-yt">ইউটিউব</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-youtube"></i>
+                                            <input type="text" name="youtube_url" id="up-yt" value="<?= htmlspecialchars($u['youtube_url'] ?? '') ?>" maxlength="255" placeholder="https://youtube.com/@..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-li">লিংকডইন</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-linkedin"></i>
+                                            <input type="text" name="linkedin_url" id="up-li" value="<?= htmlspecialchars($u['linkedin_url'] ?? '') ?>" maxlength="255" placeholder="https://linkedin.com/in/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-ig">ইন্সটাগ্রাম</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-instagram"></i>
+                                            <input type="text" name="instagram_url" id="up-ig" value="<?= htmlspecialchars($u['instagram_url'] ?? '') ?>" maxlength="255" placeholder="https://instagram.com/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="up-prof-label" for="up-tg">টেলিগ্রাম</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fab fa-telegram"></i>
+                                            <input type="text" name="telegram_url" id="up-tg" value="<?= htmlspecialchars($u['telegram_url'] ?? '') ?>" maxlength="255" placeholder="https://t.me/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                    <div class="up-prof-full">
+                                        <label class="up-prof-label" for="up-web">নিজের ওয়েবসাইট / ব্লগ</label>
+                                        <div class="up-prof-icon-wrap">
+                                            <i class="fas fa-globe"></i>
+                                            <input type="text" name="website_url" id="up-web" value="<?= htmlspecialchars($u['website_url'] ?? '') ?>" maxlength="255" placeholder="https://your-website.com" class="up-prof-input">
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
-                            <button type="submit" style="background: #10b981; color: #fff; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer;">তথ্য সেভ করুন</button>
+
+                            <!-- পাসওয়ার্ড -->
+                            <div class="up-prof-sec">
+                                <h3 class="up-prof-sec-title"><i class="fas fa-lock"></i> পাসওয়ার্ড</h3>
+                                <div class="up-prof-pass-wrap">
+                                    <input type="password" name="password" id="up-pass" placeholder="নতুন পাসওয়ার্ড (পরিবর্তন না চাইলে খালি রাখুন)" class="up-prof-input">
+                                    <button type="button" class="up-prof-pass-toggle" onclick="var f=document.getElementById('up-pass'); f.type = (f.type === 'password' ? 'text' : 'password'); this.innerHTML = (f.type === 'password' ? '<i class=&quot;fas fa-eye&quot;></i>' : '<i class=&quot;fas fa-eye-slash&quot;></i>');" aria-label="পাসওয়ার্ড দেখুন"><i class="fas fa-eye"></i></button>
+                                </div>
+                                <small class="up-prof-help">নিরাপত্তার জন্য কমপক্ষে ৮ অক্ষরের পাসওয়ার্ড দিন।</small>
+                            </div>
+
+                            <button type="submit" style="background: #10b981; color: #fff; border: none; padding: 11px 24px; border-radius: 9px; font-weight: 800; font-size: 0.94rem; cursor: pointer;">তথ্য সেভ করুন</button>
                         </form>
+                        <script>
+                        (function () {
+                            var bio = document.getElementById('up-bio');
+                            var count = document.getElementById('up-bio-count');
+                            if (bio && count) {
+                                var bn = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+                                var toBn = function (n) { return String(n).replace(/\d/g, function (d) { return bn[+d]; }); };
+                                var sync = function () { count.textContent = toBn(bio.value.length); };
+                                bio.addEventListener('input', sync);
+                                sync();
+                            }
+                        })();
+                        </script>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -621,12 +954,64 @@ require_once APPROOT . '/Views/inc/header.php';
                             <p style="margin: 0 0 18px; color: #475569; font-size: 0.9rem;">
                                 এখন আপনি লেখা জমা দিতে পারবেন। জমা দেওয়া প্রতিটি লেখা অ্যাডমিন পর্যালোচনা করার পর প্রকাশিত হবে।
                             </p>
+                            <!-- পাবলিক প্রোফাইল লিংক -->
+                            <div class="up-link-card">
+                                <h3 class="up-link-title"><i class="fas fa-link"></i> আপনার পাবলিক প্রোফাইল লিংক</h3>
+                                <p class="up-link-sub">
+                                    এই লিংকটি আপনার নিজস্ব — এখানে আপনার পরিচিতি ও প্রকাশিত সব লেখা দেখা যাবে। লিংকটি কপি করে যেকোনো জায়গায় শেয়ার বা মার্কেটিং করতে পারবেন।
+                                </p>
+                                <?php if ($authorPublicUrl !== ''): ?>
+                                <div class="up-link-row">
+                                    <input type="text" id="up-public-link" class="up-link-input" value="<?= htmlspecialchars($authorPublicUrl) ?>" readonly onclick="this.select();">
+                                    <button type="button" id="up-copy-link" class="up-link-btn up-link-btn-primary"><i class="fas fa-copy"></i> <span>কপি করুন</span></button>
+                                    <a href="<?= htmlspecialchars($authorPublicUrl) ?>" target="_blank" rel="noopener" class="up-link-btn up-link-btn-ghost"><i class="fas fa-arrow-up-right-from-square"></i> দেখুন</a>
+                                </div>
+                                <?php else: ?>
+                                <p class="up-link-sub" style="color:#b45309; margin-bottom: 12px;"><i class="fas fa-triangle-exclamation"></i> আপনার ইউজারনেম এখনো তৈরি হয়নি — নিচে একটি ইউজারনেম দিয়ে সেভ করুন।</p>
+                                <?php endif; ?>
+
+                                <form method="POST" action="<?= URLROOT ?>/user/author" class="up-link-slug-form">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="update_author_slug">
+                                    <label class="up-prof-label" for="up-author-slug">আপনার ইউজারনেম (লিংকের শেষ অংশ)</label>
+                                    <div class="up-link-prefix">
+                                        <span class="up-link-prefix-text"><?= htmlspecialchars(URLROOT) ?>/author/</span>
+                                        <input type="text" name="author_slug" id="up-author-slug" class="up-link-input"
+                                               value="<?= htmlspecialchars($authorSlug) ?>"
+                                               placeholder="যেমন: alannur-khan" maxlength="40"
+                                               oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9\-_]+/g, '-');">
+                                    </div>
+                                    <small class="up-prof-help"><i class="fas fa-info-circle"></i> শুধু ইংরেজি ছোট হাতের অক্ষর (a-z), সংখ্যা (0-9), হাইফেন (-) ও আন্ডারস্কোর (_) ব্যবহার করুন — ৩ থেকে ৪০ অক্ষর।</small>
+                                    <button type="submit" class="up-link-btn up-link-btn-primary" style="margin-top: 10px;"><i class="fas fa-floppy-disk"></i> ইউজারনেম সেভ করুন</button>
+                                </form>
+                            </div>
+                            <script>
+                            (function () {
+                                var btn = document.getElementById('up-copy-link');
+                                var field = document.getElementById('up-public-link');
+                                if (!btn || !field) return;
+                                btn.addEventListener('click', function () {
+                                    var done = function () {
+                                        btn.innerHTML = '<i class="fas fa-check"></i> <span>কপি হয়েছে</span>';
+                                        setTimeout(function () { btn.innerHTML = '<i class="fas fa-copy"></i> <span>কপি করুন</span>'; }, 1800);
+                                    };
+                                    var text = field.value;
+                                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                                        navigator.clipboard.writeText(text).then(done).catch(function () {
+                                            field.select(); document.execCommand('copy'); done();
+                                        });
+                                    } else {
+                                        field.select(); document.execCommand('copy'); done();
+                                    }
+                                });
+                            })();
+                            </script>
+
                             <div class="up-author-write-wrap">
                                 <?php require_once APPROOT . '/Views/user/inc/author_write.php'; ?>
                             </div>
                         </div>
-                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>
-                        <div class="up-card up-card-pending">
+                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>                        <div class="up-card up-card-pending">
                             <h2 style="margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; color: #0f172a;">
                                 <i class="fas fa-hourglass-half" style="color: #fbbf24;"></i> আপনার লেখক হওয়ার রিকোয়েস্ট অপেক্ষমাণ আছে
                             </h2>
@@ -662,16 +1047,149 @@ require_once APPROOT . '/Views/inc/header.php';
                                 অনুমোদিত লেখকগণ এখান থেকে প্রবন্ধ, নিবন্ধ ও ইসলামী বিষয়ক লেখা জমা দিতে পারেন।
                                 আপনার জমা দেওয়া প্রতিটি লেখা প্রকাশের আগে অ্যাডমিন কর্তৃক পর্যালোচনা করা হয়।
                             </p>
-                            <p style="margin: 0 0 18px; color: #475569; font-size: 0.88rem;">
-                                লেখক হতে চাইলে নিচের ফর্মে রিকোয়েস্ট পাঠান। অনুমোদনের পর আপনার জন্য লেখক প্যানেল খুলে যাবে।
-                            </p>
-                            <form method="POST" action="<?= URLROOT ?>/user/author_request">
+                            <div class="up-aw-notice" style="margin-bottom: 18px;">
+                                <strong>যাচাইকরণ প্রয়োজন:</strong> অনুমোদনের জন্য নিচের সব তথ্য সঠিকভাবে পূরণ করুন এবং এনআইডি/পরিচয়পত্রের ছবি ও নিজের ছবি আপলোড করুন। অ্যাডমিন এই নথি যাচাই করে অনুমোদন দেবেন।
+                            </div>
+
+                            <form method="POST" action="<?= URLROOT ?>/user/author_request" enctype="multipart/form-data" class="up-verify-form">
                                 <?= csrf_field() ?>
-                                <div style="margin-bottom: 16px;">
-                                    <label class="up-field-label">আপনার বার্তা</label>
-                                    <textarea name="message" class="up-textarea" rows="5" maxlength="1000" placeholder="কেন আপনি লিখতে চান / আপনার অভিজ্ঞতা সম্পর্কে সংক্ষেপে লিখুন (ঐচ্ছিক)"></textarea>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-id-card"></i> ব্যক্তিগত তথ্য</h3>
+                                    <div class="up-prof-grid">
+                                        <div>
+                                            <label class="up-prof-label" for="av-full_name">পূর্ণ নাম (এনআইডি অনুযায়ী) <span class="req">*</span></label>
+                                            <input type="text" name="full_name" id="av-full_name" required maxlength="150" value="<?= htmlspecialchars($u['name'] ?? '') ?>" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-father_name">পিতার নাম <span class="req">*</span></label>
+                                            <input type="text" name="father_name" id="av-father_name" required maxlength="150" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-mother_name">মাতার নাম <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="text" name="mother_name" id="av-mother_name" maxlength="150" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-dob">জন্ম তারিখ <span class="req">*</span></label>
+                                            <input type="date" name="date_of_birth" id="av-dob" required class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-gender">লিঙ্গ <span class="req">*</span></label>
+                                            <select name="gender" id="av-gender" required class="up-prof-input">
+                                                <option value="">নির্বাচন করুন</option>
+                                                <option value="পুরুষ">পুরুষ</option>
+                                                <option value="মহিলা">মহিলা</option>
+                                                <option value="অন্যান্য">অন্যান্য</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-phone">মোবাইল নম্বর</label>
+                                            <input type="text" id="av-phone" value="<?= htmlspecialchars($u['phone'] ?? '') ?>" class="up-prof-input" readonly>
+                                        </div>
+                                    </div>
                                 </div>
-                                <button type="submit" class="up-btn-primary"><i class="fas fa-paper-plane"></i> লেখক হওয়ার রিকোয়েস্ট পাঠান</button>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-fingerprint"></i> পরিচয় যাচাই (এনআইডি)</h3>
+                                    <div class="up-prof-grid">
+                                        <div>
+                                            <label class="up-prof-label" for="av-nid">জাতীয় পরিচয়পত্র (এনআইডি) নম্বর <span class="req">*</span></label>
+                                            <input type="text" name="nid_number" id="av-nid" required maxlength="50" inputmode="numeric" placeholder="১০-১৭ সংখ্যার এনআইডি নম্বর" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-nid_file">এনআইডি / পরিচয়পত্রের ছবি <span class="req">*</span></label>
+                                            <input type="file" name="nid_file" id="av-nid_file" accept="image/*,application/pdf" class="up-prof-input up-file-input">
+                                            <small class="up-prof-help">JPG, PNG, WEBP বা PDF — সর্বোচ্চ ৫ মেগাবাইট।</small>
+                                        </div>
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-nid_document_url">অথবা এনআইডি ছবির লিঙ্ক</label>
+                                            <input type="text" name="nid_document_url" id="av-nid_document_url" maxlength="500" placeholder="https://drive.google.com/..." class="up-prof-input">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-camera"></i> নিজের ছবি</h3>
+                                    <div class="up-prof-grid">
+                                        <div>
+                                            <label class="up-prof-label" for="av-photo_file">পাসপোর্ট সাইজের ছবি <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="file" name="photo_file" id="av-photo_file" accept="image/*" class="up-prof-input up-file-input">
+                                            <small class="up-prof-help">পরিষ্কার মুখমণ্ডলসহ সাম্প্রতিক ছবি।</small>
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-photo_url">অথবা ছবির লিঙ্ক</label>
+                                            <input type="text" name="photo_url" id="av-photo_url" maxlength="500" placeholder="https://example.com/photo.jpg" class="up-prof-input">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-location-dot"></i> ঠিকানা</h3>
+                                    <div class="up-prof-grid">
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-present">বর্তমান ঠিকানা <span class="req">*</span></label>
+                                            <input type="text" name="present_address" id="av-present" required maxlength="255" placeholder="গ্রাম/এলাকা, উপজেলা, জেলা" class="up-prof-input">
+                                        </div>
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-permanent">স্থায়ী ঠিকানা <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="text" name="permanent_address" id="av-permanent" maxlength="255" class="up-prof-input">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-graduation-cap"></i> শিক্ষা ও পেশা</h3>
+                                    <div class="up-prof-grid">
+                                        <div>
+                                            <label class="up-prof-label" for="av-education">শিক্ষাগত যোগ্যতা <span class="req">*</span></label>
+                                            <input type="text" name="education" id="av-education" required maxlength="200" placeholder="যেমন: স্নাতকোত্তর (আল-কুরআন ও ইসলামিক স্টাডিজ)" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-institution">প্রতিষ্ঠানের নাম <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="text" name="institution" id="av-institution" maxlength="200" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-profession">পেশা <span class="req">*</span></label>
+                                            <input type="text" name="profession" id="av-profession" required maxlength="150" value="<?= htmlspecialchars($u['occupation'] ?? '') ?>" class="up-prof-input">
+                                        </div>
+                                        <div>
+                                            <label class="up-prof-label" for="av-workplace">কর্মস্থল <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="text" name="workplace" id="av-workplace" maxlength="200" class="up-prof-input">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-feather-pointed"></i> লেখালেখির অভিজ্ঞতা</h3>
+                                    <div class="up-prof-grid">
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-experience">লেখালেখির অভিজ্ঞতা <span class="req">*</span></label>
+                                            <textarea name="writing_experience" id="av-experience" required maxlength="2000" class="up-prof-area" placeholder="আপনি কী বিষয়ে লিখেন, কত দিন ধরে লিখছেন, কোথায় প্রকাশিত হয়েছে — সংক্ষেপে লিখুন। নতুন হলে 'নতুন' লিখুন।"></textarea>
+                                        </div>
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-samples">প্রকাশিত লেখার নমুনা লিঙ্ক <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <textarea name="sample_links" id="av-samples" maxlength="1500" class="up-prof-area" style="min-height: 74px;" placeholder="প্রতি লাইনে একটি লিঙ্ক — ব্লগ, ফেসবুক পোস্ট বা পত্রিকার লেখা"></textarea>
+                                        </div>
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-message">অতিরিক্ত বার্তা <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <textarea name="message" id="av-message" maxlength="1000" class="up-prof-area" style="min-height: 74px;" placeholder="কেন আপনি নূর-ল্যাবের লেখক হতে চান"></textarea>
+                                        </div>
+                                        <div class="up-prof-full">
+                                            <label class="up-prof-label" for="av-note">অ্যাডমিনের জন্য নোট <span class="opt">(ঐচ্ছিক)</span></label>
+                                            <input type="text" name="verification_note" id="av-note" maxlength="2000" class="up-prof-input" placeholder="যাচাই সংক্রান্ত কোনো বিশেষ তথ্য থাকলে লিখুন">
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="up-prof-sec">
+                                    <h3 class="up-prof-sec-title"><i class="fas fa-shield-halved"></i> সম্মতি</h3>
+                                    <label style="display: flex; align-items: flex-start; gap: 9px; font-size: 0.88rem; color: #334155; line-height: 1.7; cursor: pointer;">
+                                        <input type="checkbox" name="agree_terms" value="1" required style="margin-top: 4px; width: 16px; height: 16px; flex-shrink: 0;">
+                                        <span>আমি নিশ্চিত করছি যে উপরের সব তথ্য সত্য, এবং আমি নূর-ল্যাবের লেখক নীতিমালা ও শর্তাবলী মেনে চলতে সম্মত।</span>
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="up-btn-primary"><i class="fas fa-paper-plane"></i> ভেরিফিকেশনসহ রিকোয়েস্ট পাঠান</button>
                             </form>
                         </div>
                     <?php endif; ?>
@@ -715,5 +1233,32 @@ require_once APPROOT . '/Views/inc/header.php';
     </div>
 </div>
 
+
+<script>
+(function () {
+    var root = document.documentElement;
+    var btn = document.getElementById('up-theme-toggle');
+    if (!btn) { return; }
+    var label = btn.querySelector('.up-mode-text');
+    var icon = btn.querySelector('i');
+
+    function paint(isDark) {
+        if (isDark) { root.classList.add('up-dark'); } else { root.classList.remove('up-dark'); }
+        btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+        if (label) { label.textContent = isDark ? 'ডার্ক মোড' : 'লাইট মোড'; }
+        if (icon) { icon.className = isDark ? 'fas fa-moon' : 'fas fa-sun'; }
+    }
+
+    var stored = 'light';
+    try { stored = localStorage.getItem('up_theme') || 'light'; } catch (e) {}
+    paint(stored === 'dark');
+
+    btn.addEventListener('click', function () {
+        var next = !root.classList.contains('up-dark');
+        try { localStorage.setItem('up_theme', next ? 'dark' : 'light'); } catch (e) {}
+        paint(next);
+    });
+})();
+</script>
 
 <?php require_once APPROOT . '/Views/inc/footer.php'; ?>

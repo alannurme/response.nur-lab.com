@@ -132,8 +132,8 @@ class Admin extends Controller {
         try {
             $db = \Config\Database::pdoConnect();
 
-            $stmt = $db->query("SELECT r.id, r.user_id, r.message, r.status, r.admin_note, r.created_at, r.reviewed_at,
-                                       u.name AS user_name, u.email AS user_email, u.phone AS user_phone
+            $stmt = $db->query("SELECT r.*,
+                                       u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.author_slug
                                 FROM author_requests r
                                 LEFT JOIN customer_users u ON u.id = r.user_id
                                 ORDER BY FIELD(r.status, 'pending', 'approved', 'rejected'), r.created_at DESC");
@@ -188,8 +188,19 @@ class Admin extends Controller {
 
                 $db->prepare("UPDATE customer_users SET is_author=1 WHERE id = (SELECT user_id FROM author_requests WHERE id=:id)")
                    ->execute([':id' => $requestId]);
+
+                // Every approved author gets their own public profile link
+                try {
+                    $stReq = $db->prepare("SELECT user_id, full_name FROM author_requests WHERE id = :id LIMIT 1");
+                    $stReq->execute([':id' => $requestId]);
+                    $reqRow = $stReq->fetch(\PDO::FETCH_ASSOC);
+                    if ($reqRow && !empty($reqRow['user_id'])) {
+                        \App\Helpers\AuthorRequestHelper::ensureAuthorSlug((int)$reqRow['user_id'], (string)($reqRow['full_name'] ?? ''));
+                    }
+                } catch (\Throwable $eSlug) {
+                }
             }
-            $_SESSION['author_request_flash'] = 'রিকোয়েস্ট অনুমোদিত হয়েছে। ব্যবহারকারী এখন লেখক হিসেবে লেখা জমা দিতে পারবেন।';
+            $_SESSION['author_request_flash'] = 'রিকোয়েস্ট অনুমোদিত হয়েছে। ব্যবহারকারী এখন লেখক হিসেবে লেখা জমা দিতে পারবেন এবং নিজস্ব পাবলিক লেখক লিঙ্ক পাবেন।';
         } catch (\Throwable $e) {
             $_SESSION['author_request_flash'] = 'দুঃখিত, রিকোয়েস্টটি অনুমোদন করা যায়নি। আবার চেষ্টা করুন।';
         }
@@ -229,6 +240,30 @@ class Admin extends Controller {
             $_SESSION['author_request_flash'] = 'রিকোয়েস্ট বাতিল করা হয়েছে।';
         } catch (\Throwable $e) {
             $_SESSION['author_request_flash'] = 'দুঃখিত, রিকোয়েস্টটি বাতিল করা যায়নি। আবার চেষ্টা করুন।';
+        }
+
+        header('Location: ' . base_url('admin/author_requests'));
+        exit;
+    }
+
+    public function set_author_slug($userId = null) {
+        $userId = (int)$userId;
+        $rawSlug = trim((string)($_POST['author_slug'] ?? ''));
+
+        try {
+            if ($userId > 0) {
+                if (file_exists(APPPATH . 'Helpers/AuthorRequestHelper.php')) {
+                    require_once APPPATH . 'Helpers/AuthorRequestHelper.php';
+                }
+                $result = \App\Helpers\AuthorRequestHelper::setAuthorSlug($userId, $rawSlug);
+                if (!empty($result['ok'])) {
+                    $_SESSION['author_request_flash'] = 'লেখকের ইউজারনেম সংরক্ষণ করা হয়েছে: ' . $result['slug'] . ' — পাবলিক লিংক: ' . base_url('author/' . $result['slug']);
+                } else {
+                    $_SESSION['author_request_flash'] = 'ইউজারনেম সংরক্ষণ ব্যর্থ: ' . ($result['error'] ?? 'অজানা ত্রুটি');
+                }
+            }
+        } catch (\Throwable $e) {
+            $_SESSION['author_request_flash'] = 'ইউজারনেম সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।';
         }
 
         header('Location: ' . base_url('admin/author_requests'));
