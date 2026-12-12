@@ -786,6 +786,20 @@
     .preview-oasis-theme .card-btn {
         color: #eab308;
     }
+
+    /* ---------- Mobile Responsive ---------- */
+    @media (max-width: 900px) {
+        .theme-settings-layout,
+        .mini-bento-grid,
+        .mini-cards-grid {
+            grid-template-columns: 1fr !important;
+            gap: 18px !important;
+        }
+    }
+
+    @media (max-width: 600px) {
+        .mini-card { min-height: 120px !important; }
+    }
 </style>
 
 <script>

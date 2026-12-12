@@ -42,9 +42,6 @@
                     <input type="text" id="pageAyahSearchInput" oninput="filterPageAyahs()" placeholder="আয়াত খুঁজুন (নম্বর/শব্দ)..." style="width: 100%; padding: 8px 12px 8px 34px; background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); border-radius: 10px; color: #ffffff; outline: none; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; box-sizing: border-box;" title="আয়াত নম্বর (যেমন: ২৫৫) বা আরবি/বাংলা/ইংরেজি শব্দ দিয়ে খুঁজুন">
                 </div>
 
-                <a href="<?= URLROOT ?>/user/panel" style="background: rgba(245,158,11,0.22); border: 1px solid rgba(251,191,36,0.5); color: #fef08a; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="ইউজার প্যানেল ও বুকমার্ক">
-                    <i class="fas fa-user-circle"></i> <?= (!empty($_SESSION['site_user_id']) || (!empty($_SESSION['user_id']) && empty($_SESSION['admin_id']))) ? htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'প্রোফাইল', 0, 12)) : 'ইউজার প্যানেল' ?>
-                </a>
                 <a href="<?= URLROOT ?>/api-docs" target="_blank" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন">
                     <i class="fas fa-code"></i> পাবলিক API
                 </a>

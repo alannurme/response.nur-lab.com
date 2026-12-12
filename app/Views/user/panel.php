@@ -7,6 +7,12 @@ $qNotes = $qState['notes'] ?? [];
 $qHifz = $qState['hifz'] ?? [];
 $qLastRead = $qState['last_read'] ?? null;
 $hBookmarks = $data['hadith_bookmarks'] ?? [];
+$postBookmarks = $data['post_bookmarks'] ?? [];
+$postHighlights = $data['post_highlights'] ?? [];
+$postBookmarkCount = count($postBookmarks);
+$postHighlightCount = count($postHighlights);
+$notifications = $data['notifications'] ?? [];
+$notifUnread = (int)($data['notification_unread'] ?? 0);
 $qaCount = (int)($data['qa_bookmark_count'] ?? 0);
 $myQuestions = $data['my_questions'] ?? [];
 $bookmarkedQuestions = $data['bookmarked_questions'] ?? [];
@@ -36,6 +42,9 @@ $panelTitleMap = [
     'quran-notes'      => 'আয়াত নোট',
     'quran-hifz'       => 'হিফয অগ্রগতি',
     'hadith-bookmarks' => 'হাদিস বুকমার্ক',
+    'saved-posts'      => 'আর্টিকেল বুকমার্ক',
+    'highlights'       => 'মার্ক করা অংশ',
+    'notifications'    => 'নোটিফিকেশন',
     'qa'               => 'প্রশ্নোত্তর',
     'profile'          => 'প্রোফাইল',
     'author'           => 'লেখক প্যানেল',
@@ -49,6 +58,9 @@ $panelIconMap = [
     'quran-notes'      => 'fa-sticky-note',
     'quran-hifz'       => 'fa-brain',
     'hadith-bookmarks' => 'fa-bookmark',
+    'saved-posts'      => 'fa-bookmark',
+    'highlights'       => 'fa-highlighter',
+    'notifications'    => 'fa-bell',
     'qa'               => 'fa-circle-question',
     'profile'          => 'fa-user-edit',
     'author'           => 'fa-pen-nib',
@@ -398,8 +410,9 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-nav-btn:hover { background: #f8fafc; color: #0f172a; }
     .up-nav-btn.active { background: #f0f4f9; border-color: transparent; color: #0f172a; font-weight: 700; box-shadow: none; }
     .up-badge { font-size: 0.7rem; padding: 0 7px; line-height: 18px; }
-    .up-side-actions { margin: 10px 4px 0; padding-top: 10px; gap: 6px; }
-    .up-side-actions a { padding: 7px 10px !important; font-size: 0.82rem !important; }
+    .up-side-actions { margin: 10px 4px 0; padding-top: 10px; gap: 0; }
+    .up-side-actions .up-nav-btn { justify-content: flex-start; }
+    .up-side-actions .up-nav-btn > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
     html.up-dark .up-pagehead { border-color: #24344d; }
     html.up-dark .up-pagehead-title { color: #e8f0fa; }
     html.up-dark .up-pagehead-sub { color: #93a4bb; }
@@ -427,6 +440,153 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
         .user-panel-main { width: 100%; }
         .up-pagehead { margin-bottom: 16px; padding-bottom: 12px; }
         .up-pagehead-title { font-size: 1.15rem; }
+    }
+
+    /* ---------- Article bookmarks & highlights ---------- */
+    .up-art-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; }
+    .up-art-title { margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .up-art-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 12px;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+    }
+    .up-art-row-main { min-width: 0; flex: 1; }
+    .up-art-link { color: #0f766e; font-weight: 800; text-decoration: none; font-size: 0.96rem; display: block; overflow-wrap: anywhere; }
+    .up-art-link:hover { text-decoration: underline; }
+    .up-art-excerpt { margin-top: 5px; font-size: 0.86rem; color: #475569; line-height: 1.6; }
+    .up-art-meta { margin-top: 6px; font-size: 0.76rem; color: #64748b; display: flex; align-items: center; gap: 5px; }
+    .up-art-quote {
+        margin: 8px 0 0;
+        padding: 9px 12px;
+        border-left: 3px solid #a78bfa;
+        background: #faf5ff;
+        border-radius: 8px;
+        color: #334155;
+        font-size: 0.9rem;
+        line-height: 1.7;
+        overflow-wrap: anywhere;
+    }
+    .up-art-del {
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+        font-size: 0.78rem;
+        font-family: 'Hind Siliguri', sans-serif;
+        white-space: nowrap;
+    }
+    html.up-dark .up-art-card { background: #16233a !important; border-color: #24344d !important; }
+    html.up-dark .up-art-row { background: #1a2740 !important; border-color: #2b3d57 !important; }
+    html.up-dark .up-art-link { color: #6ee7b7 !important; }
+    html.up-dark .up-art-excerpt,
+    html.up-dark .up-art-quote { color: #c6d3e4 !important; }
+    html.up-dark .up-art-quote { background: #1f2b45 !important; border-left-color: #8b5cf6 !important; }
+
+    @media (max-width: 560px) {
+        .up-art-card { padding: 16px; border-radius: 12px; }
+        .up-art-title { font-size: 1.05rem; }
+        .up-art-row { flex-direction: column; align-items: stretch; gap: 8px; }
+        .up-art-row form { align-self: flex-end; }
+    }
+
+    /* ── Notifications (bell + dropdown + cards) ── */
+    .up-notif-wrap { position: relative; display: inline-flex; }
+    .up-notif-btn {
+        position: relative; display: inline-flex; align-items: center; justify-content: center;
+        width: 38px; height: 38px; border-radius: 50%; border: 1px solid #e2e8f0; background: #ffffff;
+        color: #334155; cursor: pointer; transition: 0.2s; font-size: 1rem;
+    }
+    .up-notif-btn:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .up-notif-btn.has-unread { color: #b45309; border-color: #fcd34d; background: #fffbeb; }
+    .up-notif-badge {
+        position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px;
+        border-radius: 9px; background: #ef4444; color: #fff; font-size: 0.68rem; font-weight: 800;
+        display: inline-flex; align-items: center; justify-content: center; line-height: 1; border: 2px solid #fff;
+    }
+    .up-notif-panel {
+        display: none; position: absolute; top: 48px; right: 0; width: 340px; max-width: calc(100vw - 32px);
+        background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 18px 45px rgba(15,23,42,0.16);
+        z-index: 60; overflow: hidden;
+    }
+    .up-notif-panel.open { display: block; }
+    .up-notif-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; font-size: 0.9rem; color: #0f172a;
+    }
+    .up-notif-all { font-size: 0.8rem; font-weight: 700; color: #0f766e; text-decoration: none; }
+    .up-notif-all:hover { text-decoration: underline; }
+    .up-notif-list { max-height: 360px; overflow-y: auto; }
+    .up-notif-item {
+        display: flex; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f1f5f9;
+        text-decoration: none; color: inherit; transition: background 0.15s;
+    }
+    .up-notif-item:last-child { border-bottom: none; }
+    .up-notif-item:hover { background: #f8fafc; }
+    .up-notif-item.unread { background: #fffbeb; }
+    .up-notif-ic {
+        flex-shrink: 0; width: 30px; height: 30px; border-radius: 50%; background: #ecfdf5;
+        color: #059669; display: inline-flex; align-items: center; justify-content: center; font-size: 0.82rem;
+    }
+    .up-notif-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .up-notif-title { font-size: 0.86rem; font-weight: 800; color: #0f172a; }
+    .up-notif-msg {
+        font-size: 0.8rem; color: #475569; display: -webkit-box; -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .up-notif-time { font-size: 0.72rem; color: #94a3b8; }
+    .up-notif-empty { padding: 26px 14px; text-align: center; color: #64748b; font-size: 0.88rem; }
+
+    .up-notif-cards { display: flex; flex-direction: column; gap: 12px; }
+    .up-notif-card {
+        display: flex; gap: 14px; align-items: flex-start; background: #ffffff; border: 1px solid #e2e8f0;
+        border-radius: 14px; padding: 16px 18px;
+    }
+    .up-notif-card.unread { border-left: 4px solid #f59e0b; background: #fffdf5; }
+    .up-notif-card-ic {
+        flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%; background: #ecfdf5; color: #059669;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 1rem;
+    }
+    .up-notif-card-body { flex: 1; min-width: 0; }
+    .up-notif-card-title { font-size: 0.98rem; font-weight: 800; color: #0f172a; }
+    .up-notif-card-msg { font-size: 0.88rem; color: #475569; margin-top: 4px; line-height: 1.6; }
+    .up-notif-card-meta {
+        display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 8px;
+        font-size: 0.78rem; color: #94a3b8;
+    }
+    .up-notif-card-link { color: #0f766e; font-weight: 800; text-decoration: none; }
+    .up-notif-card-link:hover { text-decoration: underline; }
+    .up-notif-card-del {
+        flex-shrink: 0; background: transparent; border: none; color: #cbd5e1; cursor: pointer;
+        font-size: 0.9rem; padding: 6px; border-radius: 8px; transition: 0.2s;
+    }
+    .up-notif-card-del:hover { color: #ef4444; background: #fef2f2; }
+
+    html.up-dark .up-notif-btn { background: #1a2740; border-color: #2b3d57; color: #c6d3e4; }
+    html.up-dark .up-notif-btn.has-unread { background: #3b2f14; border-color: #a16207; color: #fcd34d; }
+    html.up-dark .up-notif-badge { border-color: #0f172a; }
+    html.up-dark .up-notif-panel { background: #16233a; border-color: #24344d; }
+    html.up-dark .up-notif-head { background: #1a2740; border-color: #24344d; color: #e2e8f0; }
+    html.up-dark .up-notif-item { border-color: #22304a; }
+    html.up-dark .up-notif-item:hover { background: #1a2740; }
+    html.up-dark .up-notif-item.unread { background: #2b2410; }
+    html.up-dark .up-notif-title { color: #e2e8f0; }
+    html.up-dark .up-notif-msg { color: #a9b8cc; }
+    html.up-dark .up-notif-card { background: #16233a; border-color: #24344d; }
+    html.up-dark .up-notif-card.unread { background: #221f10; border-left-color: #f59e0b; }
+    html.up-dark .up-notif-card-title { color: #e2e8f0; }
+    html.up-dark .up-notif-card-msg { color: #a9b8cc; }
+
+    @media (max-width: 560px) {
+        .up-notif-panel { right: auto; left: 0; width: calc(100vw - 44px); }
+        .up-notif-card { flex-wrap: wrap; }
     }
 
 </style>
@@ -482,6 +642,12 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                 <a href="<?= URLROOT ?>/user/panel" class="up-nav-btn <?= $activeTab === 'overview' ? 'active' : '' ?>">
                     <span><i class="fas fa-th-large" style="width: 18px; color: #059669;"></i> ড্যাশবোর্ড</span>
                 </a>
+                <a href="<?= URLROOT ?>/quran" class="up-nav-btn"><span><i class="fas fa-quran" style="width: 18px; color: #059669;"></i> কুরআন পড়ুন</span></a>
+                <a href="<?= URLROOT ?>/hadith/ben-bukhari/1" class="up-nav-btn"><span><i class="fas fa-book" style="width: 18px; color: #1d4ed8;"></i> হাদিস পড়ুন</span></a>
+                <a href="<?= URLROOT ?>/user/notifications" class="up-nav-btn <?= $activeTab === 'notifications' ? 'active' : '' ?>">
+                    <span><i class="fas fa-bell" style="width: 18px; color: #b45309;"></i> নোটিফিকেশন</span>
+                    <?php if ($notifUnread > 0): ?><span class="up-badge" style="background: #ef4444; color: #fff;"><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span><?php endif; ?>
+                </a>
                 <div class="up-nav-label">কুরআন ও হাদিস</div>
                 <a href="<?= URLROOT ?>/user/bookmarks" class="up-nav-btn <?= $activeTab === 'quran-bookmarks' ? 'active' : '' ?>">
                     <span><i class="fas fa-star" style="width: 18px; color: #b45309;"></i> কুরআন বুকমার্ক</span>
@@ -498,6 +664,15 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                 <a href="<?= URLROOT ?>/user/hadith_bookmarks" class="up-nav-btn <?= $activeTab === 'hadith-bookmarks' ? 'active' : '' ?>">
                     <span><i class="fas fa-bookmark" style="width: 18px; color: #1d4ed8;"></i> হাদিস বুকমার্ক</span>
                     <span class="up-badge"><?= count($hBookmarks) ?></span>
+                </a>
+                <div class="up-nav-label">আর্টিকেল</div>
+                <a href="<?= URLROOT ?>/user/saved_posts" class="up-nav-btn <?= $activeTab === 'saved-posts' ? 'active' : '' ?>">
+                    <span><i class="fas fa-bookmark" style="width: 18px; color: #b45309;"></i> আর্টিকেল বুকমার্ক</span>
+                    <span class="up-badge"><?= (int)$postBookmarkCount ?></span>
+                </a>
+                <a href="<?= URLROOT ?>/user/highlights" class="up-nav-btn <?= $activeTab === 'highlights' ? 'active' : '' ?>">
+                    <span><i class="fas fa-highlighter" style="width: 18px; color: #7c3aed;"></i> মার্ক করা অংশ</span>
+                    <span class="up-badge"><?= (int)$postHighlightCount ?></span>
                 </a>
                 <div class="up-nav-label">প্রশ্নোত্তর</div>
                 <a href="<?= URLROOT ?>/user/questions" class="up-nav-btn <?= $activeTab === 'qa' ? 'active' : '' ?>">
@@ -529,14 +704,9 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                 <?php endif; ?>
                 <?php endif; ?>
 
-                <div class="up-side-actions" style="border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
-                    <?php if (!$isPreview && !empty($u['id'])): ?>
-                    <a href="<?= URLROOT ?>/user/questions" style="background: #db2777; color: #fff; padding: 9px 12px; border-radius: 9px; font-weight: 800; font-size: 0.86rem; text-decoration: none; text-align: center;"><i class="fas fa-pen-to-square"></i> নতুন প্রশ্ন করুন</a>
-                    <?php endif; ?>
-                    <a href="<?= URLROOT ?>/quran" style="background: #10b981; color: #fff; padding: 8px 12px; border-radius: 9px; font-weight: 700; text-decoration: none; font-size: 0.86rem; text-align: center;"><i class="fas fa-quran"></i> কুরআন পড়ুন</a>
-                    <a href="<?= URLROOT ?>/hadith/ben-bukhari/1" style="background: #eff6ff; border: 1px solid #93c5fd; color: #1d4ed8; padding: 8px 12px; border-radius: 9px; font-weight: 700; text-decoration: none; font-size: 0.86rem; text-align: center;"><i class="fas fa-book"></i> হাদিস পড়ুন</a>
+                <div class="up-side-actions" style="border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 10px; display: flex; flex-direction: column; gap: 0;">
                     <?php if (!$isPreview): ?>
-                    <a href="<?= URLROOT ?>/user/logout" style="background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; padding: 8px 12px; border-radius: 9px; font-weight: 700; text-decoration: none; font-size: 0.86rem; text-align: center;"><i class="fas fa-sign-out-alt"></i> লগআউট</a>
+                    <a href="<?= URLROOT ?>/user/logout" class="up-nav-btn"><span><i class="fas fa-right-from-bracket" style="width: 18px; color: #dc2626;"></i> লগআউট</span></a>
                     <?php endif; ?>
                 </div>
             </aside>
@@ -550,6 +720,34 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                         <p class="up-pagehead-sub"><?= htmlspecialchars($panelSub) ?></p>
                     </div>
                     <div class="up-pagehead-actions">
+                        <div class="up-notif-wrap" id="up-notif-wrap">
+                            <button type="button" class="up-notif-btn<?= $notifUnread > 0 ? ' has-unread' : '' ?>" id="up-notif-btn" aria-expanded="false" aria-label="নোটিফিকেশন">
+                                <i class="fas fa-bell"></i>
+                                <span class="up-notif-badge" id="up-notif-badge" style="<?= $notifUnread > 0 ? '' : 'display:none;' ?>"><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span>
+                            </button>
+                            <div class="up-notif-panel" id="up-notif-panel">
+                                <div class="up-notif-head">
+                                    <strong><i class="fas fa-bell"></i> নোটিফিকেশন</strong>
+                                    <a href="<?= URLROOT ?>/user/notifications" class="up-notif-all">সব দেখুন</a>
+                                </div>
+                                <div class="up-notif-list" id="up-notif-list">
+                                    <?php if (empty($notifications)): ?>
+                                        <div class="up-notif-empty">এখনও কোনো নোটিফিকেশন নেই।</div>
+                                    <?php else: ?>
+                                        <?php foreach (array_slice($notifications, 0, 8) as $n): ?>
+                                            <a class="up-notif-item<?= empty($n['is_read']) ? ' unread' : '' ?>" href="<?= htmlspecialchars($n['link'] ?: (URLROOT . '/user/notifications')) ?>">
+                                                <span class="up-notif-ic"><i class="fas <?= ($n['type'] ?? '') === 'question_answered' ? 'fa-circle-check' : 'fa-bell' ?>"></i></span>
+                                                <span class="up-notif-body">
+                                                    <span class="up-notif-title"><?= htmlspecialchars($n['title']) ?></span>
+                                                    <?php if (!empty($n['message'])): ?><span class="up-notif-msg"><?= htmlspecialchars($n['message']) ?></span><?php endif; ?>
+                                                    <span class="up-notif-time"><?= htmlspecialchars(date('d M, Y h:i A', strtotime($n['created_at']))) ?></span>
+                                                </span>
+                                            </a>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                        </div>
                         <button type="button" id="up-theme-toggle" class="up-mode-toggle" aria-pressed="false" title="ডার্ক / লাইট মোড পরিবর্তন করুন">
                             <i class="fas fa-sun"></i>
                             <span class="up-mode-track"><span class="up-mode-knob"></span></span>
@@ -755,6 +953,116 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                             </div>
                         <?php endforeach; endif; ?>
                     </div>
+                </div>
+
+                <!-- Article bookmarks -->
+                <div id="up-sec-saved-posts" class="up-section <?= $activeTab === 'saved-posts' ? 'active' : '' ?>">
+                    <div class="up-art-card">
+                        <h2 class="up-art-title" style="color: #b45309;"><i class="fas fa-bookmark"></i> বুকমার্ক করা আর্টিকেল (<?= count($postBookmarks) ?>টি)</h2>
+                        <?php if (empty($postBookmarks)): ?>
+                            <p style="color: #64748b; margin: 0;">এখনো কোনো আর্টিকেল বুকমার্ক করা হয়নি। আর্টিকেল পড়ার সময় উপরের <strong>বুকমার্ক</strong> বাটনে চাপ দিলে সেটি এখানে জমা হবে।</p>
+                        <?php else: foreach ($postBookmarks as $pb): ?>
+                            <div class="up-art-row">
+                                <div class="up-art-row-main">
+                                    <a class="up-art-link" href="<?= URLROOT ?>/p/<?= (int)$pb['post_id'] ?>"><?= htmlspecialchars($pb['title']) ?></a>
+                                    <?php if (!empty($pb['excerpt'])): ?>
+                                    <div class="up-art-excerpt"><?= htmlspecialchars(mb_substr(strip_tags($pb['excerpt']), 0, 180)) ?><?= mb_strlen(strip_tags($pb['excerpt'])) > 180 ? '…' : '' ?></div>
+                                    <?php endif; ?>
+                                    <div class="up-art-meta"><i class="fas fa-clock"></i> <?= htmlspecialchars(date('d M, Y', strtotime($pb['bookmarked_at']))) ?> তারিখে সেভ করা</div>
+                                </div>
+                                <?php if (!$isPreview): ?>
+                                <form method="POST" style="margin:0;">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="delete_post_bm">
+                                    <input type="hidden" name="post_id" value="<?= (int)$pb['post_id'] ?>">
+                                    <button type="submit" class="up-art-del">মুছুন</button>
+                                </form>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; endif; ?>
+                    </div>
+                </div>
+
+                <!-- Saved text highlights -->
+                <div id="up-sec-highlights" class="up-section <?= $activeTab === 'highlights' ? 'active' : '' ?>">
+                    <div class="up-art-card">
+                        <h2 class="up-art-title" style="color: #7c3aed;"><i class="fas fa-highlighter"></i> মার্ক করা অংশ (<?= count($postHighlights) ?>টি)</h2>
+                        <p style="color: #64748b; font-size: 0.88rem; margin: 0 0 14px;">আর্টিকেলের ভেতরে লেখা সিলেক্ট করে “এই অংশ মার্ক করুন” চাপলে সেই লাইনগুলো এখানে জমা থাকে। পোস্ট থেকে ওই লেখা মুছে গেলে মার্কটি স্বয়ংক্রিয়ভাবে বাদ পড়ে যায়।</p>
+                        <?php if (empty($postHighlights)): ?>
+                            <p style="color: #64748b; margin: 0;">এখনো কোনো অংশ মার্ক করা হয়নি।</p>
+                        <?php else: foreach ($postHighlights as $hl): ?>
+                            <div class="up-art-row">
+                                <div class="up-art-row-main">
+                                    <a class="up-art-link" href="<?= URLROOT ?>/p/<?= (int)$hl['post_id'] ?>"><?= htmlspecialchars($hl['title']) ?></a>
+                                    <blockquote class="up-art-quote"><?= nl2br(htmlspecialchars($hl['quote'])) ?></blockquote>
+                                    <div class="up-art-meta"><i class="fas fa-clock"></i> <?= htmlspecialchars(date('d M, Y', strtotime($hl['created_at']))) ?></div>
+                                </div>
+                                <?php if (!$isPreview): ?>
+                                <form method="POST" style="margin:0;">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="action" value="delete_post_highlight">
+                                    <input type="hidden" name="id" value="<?= (int)$hl['id'] ?>">
+                                    <button type="submit" class="up-art-del">মুছুন</button>
+                                </form>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; endif; ?>
+                    </div>
+                </div>
+
+                <!-- 5b. Notifications Section -->
+                <div id="up-sec-notifications" class="up-section <?= $activeTab === 'notifications' ? 'active' : '' ?>">
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <div>
+                            <h2 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #b45309;"><i class="fas fa-bell"></i> আপনার নোটিফিকেশন</h2>
+                            <p style="margin: 4px 0 0; font-size: 0.86rem; color: #64748b;">
+                                <?= $notifUnread > 0 ? ($notifUnread . 'টি অপঠিত নোটিফিকেশন আছে') : 'সব নোটিফিকেশন পঠিত' ?>
+                            </p>
+                        </div>
+                        <?php if ($notifUnread > 0): ?>
+                        <form action="<?= URLROOT ?>/user/notifications" method="POST" style="margin: 0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="mark_notifications_read">
+                            <button type="submit" style="background: #0f766e; color: #fff; border: none; padding: 9px 16px; border-radius: 10px; font-weight: 700; font-size: 0.86rem; cursor: pointer; font-family: 'Hind Siliguri', sans-serif;">
+                                <i class="fas fa-check-double"></i> সব পঠিত করুন
+                            </button>
+                        </form>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if (empty($notifications)): ?>
+                        <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 40px 20px; text-align: center; color: #64748b;">
+                            <i class="fas fa-bell-slash" style="font-size: 2rem; color: #cbd5e1;"></i>
+                            <p style="margin: 12px 0 0; font-weight: 700;">এখনও কোনো নোটিফিকেশন নেই।</p>
+                            <p style="margin: 4px 0 0; font-size: 0.88rem;">প্রশ্নের উত্তর এলে এখানে নোটিফিকেশন দেখতে পাবেন।</p>
+                        </div>
+                    <?php else: ?>
+                        <div class="up-notif-cards">
+                            <?php foreach ($notifications as $n): ?>
+                                <div class="up-notif-card<?= empty($n['is_read']) ? ' unread' : '' ?>">
+                                    <div class="up-notif-card-ic"><i class="fas <?= ($n['type'] ?? '') === 'question_answered' ? 'fa-circle-check' : 'fa-bell' ?>"></i></div>
+                                    <div class="up-notif-card-body">
+                                        <div class="up-notif-card-title"><?= htmlspecialchars($n['title']) ?></div>
+                                        <?php if (!empty($n['message'])): ?>
+                                            <div class="up-notif-card-msg"><?= htmlspecialchars($n['message']) ?></div>
+                                        <?php endif; ?>
+                                        <div class="up-notif-card-meta">
+                                            <span><i class="far fa-clock"></i> <?= htmlspecialchars(date('d M, Y h:i A', strtotime($n['created_at']))) ?></span>
+                                            <?php if (!empty($n['link'])): ?>
+                                                <a href="<?= htmlspecialchars($n['link']) ?>" class="up-notif-card-link">দেখুন <i class="fas fa-arrow-right"></i></a>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                    <form action="<?= URLROOT ?>/user/notifications" method="POST" style="margin: 0;" onsubmit="return confirm('এই নোটিফিকেশনটি মুছে ফেলতে চান?');">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="delete_notification">
+                                        <input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
+                                        <button type="submit" class="up-notif-card-del" title="মুছুন"><i class="fas fa-trash"></i></button>
+                                    </form>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
 
                 <!-- 6. Q&A Section (Ask Question, My Questions & Answers, Bookmarked Q&A) -->
@@ -1343,6 +1651,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     window.addEventListener('resize', syncHeadHeight);
 })();
 </script>
+
 <script>
 (function () {
     var root = document.documentElement;
@@ -1366,6 +1675,46 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
         var next = !root.classList.contains('up-dark');
         try { localStorage.setItem('up_theme', next ? 'dark' : 'light'); } catch (e) {}
         paint(next);
+    });
+})();
+</script>
+
+<script>
+(function () {
+    var wrap = document.getElementById('up-notif-wrap');
+    if (!wrap) { return; }
+    var btn   = document.getElementById('up-notif-btn');
+    var panel = document.getElementById('up-notif-panel');
+    var badge = document.getElementById('up-notif-badge');
+    var marked = false;
+
+    function close() {
+        panel.classList.remove('open');
+        btn.setAttribute('aria-expanded', 'false');
+    }
+
+    btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = panel.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        if (open && !marked) {
+            marked = true;
+            fetch('<?= URLROOT ?>/api/user/notifications/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+                .then(function (r) { return r.json(); })
+                .then(function () {
+                    if (badge) { badge.style.display = 'none'; }
+                    btn.classList.remove('has-unread');
+                    document.querySelectorAll('.up-notif-item.unread').forEach(function (el) { el.classList.remove('unread'); });
+                })
+                .catch(function () {});
+        }
+    });
+
+    document.addEventListener('click', function (e) {
+        if (!wrap.contains(e.target)) { close(); }
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { close(); }
     });
 })();
 </script>

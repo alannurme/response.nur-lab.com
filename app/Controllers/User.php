@@ -100,6 +100,10 @@ class User extends Controller {
             exit;
         }
         $this->ensureCustomerTable();
+        require_once APPPATH . 'Helpers/EmailVerifyHelper.php';
+        require_once APPPATH . 'Helpers/Mailer.php';
+        $settings = $this->model('AdminModel')->getSettings();
+        $verifyOn = \App\Helpers\EmailVerifyHelper::isEnabled($settings);
         $error = '';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -110,38 +114,163 @@ class User extends Controller {
 
             if ($name === '' || $phone === '' || strlen($password) < 4) {
                 $error = 'নাম, মোবাইল নম্বর এবং কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।';
+            } elseif ($verifyOn && ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+                $error = 'ইমেইল ভেরিফিকেশন চালু আছে — অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন।';
             } else {
                 $client_ip = $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? null;
                 if ($client_ip && strpos($client_ip, ',') !== false) {
                     $client_ip = trim(explode(',', $client_ip)[0]);
                 }
                 $db = \Config\Database::pdoConnect();
-                try {
-                    $st = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?)");
-                    $st->execute([
-                        $name,
-                        $phone,
-                        $email !== '' ? $email : null,
-                        password_hash($password, PASSWORD_DEFAULT),
-                        $client_ip,
-                    ]);
-                    $newId = (int)$db->lastInsertId();
-                    $_SESSION['site_user_id'] = $newId;
-                    $_SESSION['user_id']      = $newId;
-                    $_SESSION['user_name']    = $name;
-                    $_SESSION['user_phone']   = $phone;
-                    $_SESSION['user_email']   = $email;
-                    header('Location: ' . URLROOT . '/user/panel');
-                    exit;
-                } catch (\PDOException $e) {
-                    $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
+
+                if ($verifyOn) {
+                    // Email verification required: hold the registration until the code is confirmed.
+                    $stChk = $db->prepare("SELECT id FROM customer_users WHERE phone = ? OR (email IS NOT NULL AND email = ?) LIMIT 1");
+                    $stChk->execute([$phone, $email]);
+                    if ($stChk->fetchColumn()) {
+                        $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
+                    } else {
+                        try {
+                            $code = \App\Helpers\EmailVerifyHelper::createCode($email, $name, $phone, password_hash($password, PASSWORD_DEFAULT));
+                            $_SESSION['pending_reg_email'] = $email;
+                            $_SESSION['pending_reg_name']  = $name;
+                            $subject = 'আপনার ভেরিফিকেশন কোড — ' . ($settings['site_title'] ?? 'RESPONSE WITH NUR-LAB');
+                            $body    = \App\Helpers\EmailVerifyHelper::buildMessage($name, $code, $settings);
+                            $sent    = false;
+                            try {
+                                $sent = \App\Helpers\Mailer::send($email, $subject, $body, $settings);
+                            } catch (\Throwable $e) {
+                                $sent = false;
+                            }
+                            if ($sent) {
+                                header('Location: ' . URLROOT . '/user/verify');
+                                exit;
+                            }
+                            $error = 'ভেরিফিকেশন ইমেইল পাঠানো সম্ভব হয়নি। অ্যাডমিন প্যানেলের SMTP সেটিংস যাচাই করুন।';
+                        } catch (\Throwable $e) {
+                            $error = 'ভেরিফিকেশন কোড তৈরি করা সম্ভব হয়নি, আবার চেষ্টা করুন।';
+                        }
+                    }
+                } else {
+                    try {
+                        $st = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?)");
+                        $st->execute([
+                            $name,
+                            $phone,
+                            $email !== '' ? $email : null,
+                            password_hash($password, PASSWORD_DEFAULT),
+                            $client_ip,
+                        ]);
+                        $newId = (int)$db->lastInsertId();
+                        $_SESSION['site_user_id'] = $newId;
+                        $_SESSION['user_id']      = $newId;
+                        $_SESSION['user_name']    = $name;
+                        $_SESSION['user_phone']   = $phone;
+                        $_SESSION['user_email']   = $email;
+                        header('Location: ' . URLROOT . '/user/panel');
+                        exit;
+                    } catch (\PDOException $e) {
+                        $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
+                    }
                 }
             }
         }
 
         $data = $this->baseLayoutData('নতুন অ্যাকাউন্ট তৈরি | Register');
         $data['error'] = $error;
+        $data['verify_on'] = $verifyOn;
         $this->view('user/register', $data);
+    }
+
+    public function verify() {
+        if ($this->getLoggedInUserId() > 0) {
+            header('Location: ' . URLROOT . '/user/panel');
+            exit;
+        }
+        $this->ensureCustomerTable();
+        require_once APPPATH . 'Helpers/EmailVerifyHelper.php';
+
+        $email = trim((string)($_SESSION['pending_reg_email'] ?? ''));
+        if ($email === '') {
+            header('Location: ' . URLROOT . '/user/register');
+            exit;
+        }
+
+        $error = '';
+        $success = (string)($_SESSION['verify_success'] ?? '');
+        if ($error === '' && !empty($_SESSION['verify_error'])) { $error = (string)$_SESSION['verify_error']; }
+        unset($_SESSION['verify_success'], $_SESSION['verify_error']);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $code = preg_replace('/\D/', '', (string)($_POST['code'] ?? ''));
+            if (strlen($code) !== 6) {
+                $error = 'অনুগ্রহ করে ৬ সংখ্যার ভেরিফিকেশন কোডটি দিন।';
+            } else {
+                $res = \App\Helpers\EmailVerifyHelper::check($email, $code);
+                if (!empty($res['ok'])) {
+                    $row = $res['row'];
+                    $db = \Config\Database::pdoConnect();
+                    try {
+                        $client_ip = $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? null;
+                        if ($client_ip && strpos($client_ip, ',') !== false) {
+                            $client_ip = trim(explode(',', $client_ip)[0]);
+                        }
+                        $st = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?)");
+                        $st->execute([$row['name'], $row['phone'], $row['email'], $row['password_hash'], $client_ip]);
+                        $newId = (int)$db->lastInsertId();
+                        \App\Helpers\EmailVerifyHelper::clear($email);
+                        unset($_SESSION['pending_reg_email'], $_SESSION['pending_reg_name']);
+                        $_SESSION['site_user_id'] = $newId;
+                        $_SESSION['user_id']      = $newId;
+                        $_SESSION['user_name']    = $row['name'];
+                        $_SESSION['user_phone']   = $row['phone'];
+                        $_SESSION['user_email']   = $row['email'];
+                        $_SESSION['user_panel_flash_success'] = 'আপনার ইমেইল সফলভাবে ভেরিফাই হয়েছে এবং অ্যাকাউন্ট তৈরি হয়েছে।';
+                        header('Location: ' . URLROOT . '/user/panel');
+                        exit;
+                    } catch (\PDOException $e) {
+                        $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
+                    }
+                } else {
+                    $error = $res['error'];
+                }
+            }
+        }
+
+        $data = $this->baseLayoutData('ইমেইল ভেরিফিকেশন | Verify Email');
+        $data['error'] = $error;
+        $data['success'] = $success;
+        $data['email'] = $email;
+        $data['name'] = (string)($_SESSION['pending_reg_name'] ?? '');
+        $this->view('user/verify', $data);
+    }
+
+    public function resend_code() {
+        require_once APPPATH . 'Helpers/EmailVerifyHelper.php';
+        require_once APPPATH . 'Helpers/Mailer.php';
+        $email = trim((string)($_SESSION['pending_reg_email'] ?? ''));
+        if ($email === '' || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+            header('Location: ' . URLROOT . '/user/register');
+            exit;
+        }
+        $settings = $this->model('AdminModel')->getSettings();
+        $code = \App\Helpers\EmailVerifyHelper::resend($email);
+        if ($code === '') {
+            $_SESSION['verify_error'] = 'কোনো অপেক্ষমাণ রেজিস্ট্রেশন পাওয়া যায়নি। আবার রেজিস্টার করুন।';
+            header('Location: ' . URLROOT . '/user/register');
+            exit;
+        }
+        $name = (string)($_SESSION['pending_reg_name'] ?? '');
+        $subject = 'আপনার নতুন ভেরিফিকেশন কোড — ' . ($settings['site_title'] ?? 'RESPONSE WITH NUR-LAB');
+        $body = \App\Helpers\EmailVerifyHelper::buildMessage($name, $code, $settings);
+        try {
+            \App\Helpers\Mailer::send($email, $subject, $body, $settings);
+            $_SESSION['verify_success'] = 'নতুন ভেরিফিকেশন কোড পাঠানো হয়েছে।';
+        } catch (\Throwable $e) {
+            $_SESSION['verify_error'] = 'কোড পাঠানো সম্ভব হয়নি। SMTP সেটিংস যাচাই করুন।';
+        }
+        header('Location: ' . URLROOT . '/user/verify');
+        exit;
     }
 
     public function logout() {
@@ -326,6 +455,23 @@ class User extends Controller {
                 $id = (int)($_POST['id'] ?? 0);
                 $db->prepare("DELETE FROM user_hadith_bookmarks WHERE user_id = ? AND id = ?")->execute([$targetUserId, $id]);
                 $flashSuccess = 'হাদিস বুকমার্ক মুছে ফেলা হয়েছে।';
+            } elseif ($action === 'delete_post_bm') {
+                $pid = (int)($_POST['post_id'] ?? 0);
+                $db->prepare("DELETE FROM user_post_bookmarks WHERE user_id = ? AND post_id = ?")->execute([$targetUserId, $pid]);
+                $flashSuccess = 'আর্টিকেল বুকমার্ক মুছে ফেলা হয়েছে।';
+            } elseif ($action === 'delete_post_highlight') {
+                $hid = (int)($_POST['id'] ?? 0);
+                require_once APPPATH . 'Helpers/UserSyncHelper.php';
+                \App\Helpers\UserSyncHelper::deletePostHighlight($targetUserId, $hid);
+                $flashSuccess = 'মার্ক করা অংশটি মুছে ফেলা হয়েছে।';
+            } elseif ($action === 'mark_notifications_read') {
+                require_once APPPATH . 'Helpers/NotifyHelper.php';
+                \App\Helpers\NotifyHelper::markAllRead($targetUserId);
+                $flashSuccess = 'সব নোটিফিকেশন পঠিত হিসেবে চিহ্নিত করা হয়েছে।';
+            } elseif ($action === 'delete_notification') {
+                require_once APPPATH . 'Helpers/NotifyHelper.php';
+                \App\Helpers\NotifyHelper::delete($targetUserId, (int)($_POST['id'] ?? 0));
+                $flashSuccess = 'নোটিফিকেশনটি মুছে ফেলা হয়েছে।';
             } elseif ($action === 'ask_question') {
                 $qText = trim((string)($_POST['question'] ?? ''));
                 $catId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
@@ -387,6 +533,21 @@ class User extends Controller {
         $data['qa_bookmark_count'] = count($qaBookmarkIds);
         $data['my_questions'] = $myQuestions;
         $data['bookmarked_questions'] = $bookmarkedQuestions;
+
+        // Article bookmarks & saved text highlights
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        $postBookmarks  = $targetUserId > 0 ? \App\Helpers\UserSyncHelper::getPostBookmarks($targetUserId) : [];
+        $postHighlights = $targetUserId > 0 ? \App\Helpers\UserSyncHelper::getPostHighlights($targetUserId) : [];
+        $data['post_bookmarks']      = $postBookmarks;
+        $data['post_highlights']     = $postHighlights;
+        $data['post_bookmark_count'] = count($postBookmarks);
+        $data['post_highlight_count'] = count($postHighlights);
+
+        // In-panel notifications
+        require_once APPPATH . 'Helpers/NotifyHelper.php';
+        $notifications = $targetUserId > 0 ? \App\Helpers\NotifyHelper::forUser($targetUserId, 40) : [];
+        $data['notifications']        = $notifications;
+        $data['notification_unread']  = $targetUserId > 0 ? \App\Helpers\NotifyHelper::unreadCount($targetUserId) : 0;
         $data['question_categories'] = $this->model('AdminModel')->getQuestionCategories();
         if (!empty($_SESSION['user_panel_flash_success'])) {
             $flashSuccess = $_SESSION['user_panel_flash_success'];
@@ -406,6 +567,9 @@ class User extends Controller {
                 'user/notes'            => 'quran-notes',
                 'user/hifz'             => 'quran-hifz',
                 'user/hadith_bookmarks' => 'hadith-bookmarks',
+                'user/saved_posts'      => 'saved-posts',
+                'user/highlights'       => 'highlights',
+                'user/notifications'    => 'notifications',
                 'user/questions'        => 'qa',
                 'user/profile'          => 'profile',
                 'user/author'           => 'author',
@@ -824,6 +988,102 @@ class User extends Controller {
                 ->execute([$userId, $bookKey, $bookName, $hadithNum, $snippet]);
             echo json_encode(['success' => true, 'bookmarked' => true]);
         }
+        exit;
+    }
+
+    /* ==================================================================
+     | Article (post) bookmarks + text highlights
+     * ================================================================== */
+
+    public function api_post_bookmark() {
+        header('Content-Type: application/json; charset=utf-8');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in']);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        $payload = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($payload)) $payload = $_POST;
+
+        $postId = (int)($payload['post_id'] ?? 0);
+        if ($postId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'invalid_post']);
+            exit;
+        }
+        $db = \Config\Database::pdoConnect();
+        $st = $db->prepare("SELECT id FROM posts WHERE id = ? AND status = 'published' LIMIT 1");
+        $st->execute([$postId]);
+        if (!$st->fetch(\PDO::FETCH_ASSOC)) {
+            echo json_encode(['success' => false, 'error' => 'post_not_found']);
+            exit;
+        }
+
+        $nowBookmarked = \App\Helpers\UserSyncHelper::togglePostBookmark($userId, $postId);
+        echo json_encode(['success' => true, 'bookmarked' => $nowBookmarked]);
+        exit;
+    }
+
+    public function api_post_highlights() {
+        header('Content-Type: application/json; charset=utf-8');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['logged_in' => false, 'items' => []]);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        $postId = (int)($_GET['post_id'] ?? 0);
+        $items  = \App\Helpers\UserSyncHelper::getPostHighlights($userId, $postId);
+        echo json_encode(['logged_in' => true, 'items' => $items], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_post_highlight() {
+        header('Content-Type: application/json; charset=utf-8');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in']);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/UserSyncHelper.php';
+        $payload = json_decode(file_get_contents('php://input'), true);
+        if (!is_array($payload)) $payload = $_POST;
+
+        $postId = (int)($payload['post_id'] ?? 0);
+        $quote  = trim((string)($payload['quote'] ?? ''));
+        if ($postId <= 0 || $quote === '') {
+            echo json_encode(['success' => false, 'error' => 'invalid_highlight']);
+            exit;
+        }
+
+        $db = \Config\Database::pdoConnect();
+        $st = $db->prepare("SELECT content FROM posts WHERE id = ? AND status = 'published' LIMIT 1");
+        $st->execute([$postId]);
+        $row = $st->fetch(\PDO::FETCH_ASSOC);
+        if (!$row) {
+            echo json_encode(['success' => false, 'error' => 'post_not_found']);
+            exit;
+        }
+        if (!\App\Helpers\UserSyncHelper::highlightStillExists($quote, $row['content'])) {
+            echo json_encode(['success' => false, 'error' => 'quote_not_found']);
+            exit;
+        }
+
+        $id = \App\Helpers\UserSyncHelper::addPostHighlight($userId, $postId, $quote);
+        echo json_encode(['success' => true, 'id' => $id, 'already' => $id === 0], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    public function api_notifications_read() {
+        header('Content-Type: application/json; charset=utf-8');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in']);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/NotifyHelper.php';
+        $marked = \App\Helpers\NotifyHelper::markAllRead($userId);
+        echo json_encode(['success' => true, 'marked' => $marked, 'unread' => 0], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }

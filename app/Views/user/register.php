@@ -27,8 +27,11 @@
                 <input type="text" name="phone" required placeholder="017XXXXXXXX" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
             </div>
             <div style="margin-bottom: 13px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">ইমেইল (ঐচ্ছিক)</label>
-                <input type="email" name="email" placeholder="email@example.com" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">ইমেইল <?= !empty($data['verify_on']) ? '*' : '(ঐচ্ছিক)' ?></label>
+                <input type="email" name="email" <?= !empty($data['verify_on']) ? 'required' : '' ?> placeholder="email@example.com" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <?php if (!empty($data['verify_on'])): ?>
+                    <div style="font-size: 0.8rem; color: #6ee7b7; margin-top: 5px;"><i class="fas fa-envelope-circle-check"></i> এই ইমেইলে একটি ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হবে। কোড ছাড়া রেজিস্ট্রেশন সম্পন্ন হবে না।</div>
+                <?php endif; ?>
             </div>
             <div style="margin-bottom: 20px;">
                 <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *</label>

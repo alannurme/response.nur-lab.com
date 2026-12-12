@@ -460,6 +460,65 @@
                 transform: translateY(0);
             }
         }
+
+        /* ---------- Mobile / Tablet Responsive ---------- */
+        @media (max-width: 768px) {
+            .top-brand {
+                top: 1.25rem;
+                left: 1.25rem;
+                font-size: 1.05rem;
+            }
+            .login-wrapper {
+                max-width: 100%;
+                padding: 1rem;
+            }
+            .login-card {
+                padding: 2.25rem 1.5rem;
+                border-radius: 26px;
+            }
+            .sky-aura {
+                width: 460px;
+                height: 460px;
+            }
+            .crescent-orb {
+                width: 96px;
+                height: 96px;
+                right: 6%;
+            }
+            .crescent-orb-glow {
+                width: 170px;
+                height: 170px;
+                right: 4%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .top-brand {
+                top: .9rem;
+                left: .9rem;
+                font-size: .95rem;
+                gap: 8px;
+            }
+            .top-brand-icon {
+                width: 30px;
+                height: 30px;
+            }
+            .login-wrapper { padding: .75rem; }
+            .login-card {
+                padding: 1.75rem 1.15rem;
+                border-radius: 22px;
+            }
+            .icon-box {
+                min-height: 54px;
+                padding: 8px 16px;
+                margin-bottom: 1.1rem;
+            }
+            .icon-box img { max-height: 38px; max-width: 190px; }
+            .sky-aura { display: none; }
+            .crescent-orb, .crescent-orb-glow { display: none; }
+            .quick-actions { gap: 10px; }
+            .action-btn { padding: .65rem; font-size: 1rem; }
+        }
     </style>
 </head>
 <body>

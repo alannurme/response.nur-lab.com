@@ -6886,7 +6886,22 @@ class Admin extends Controller {
                     'status'      => $status,
                     'answered_at' => $answered_at
                 ]);
+                $newQId = (int)$pdo->lastInsertId();
                 \App\Helpers\Cache::clear();
+
+                if ($status === 'answered' && !empty($answer) && $newQId > 0) {
+                    try {
+                        require_once APPPATH . 'Helpers/NotifyHelper.php';
+                        \App\Helpers\NotifyHelper::notifyQuestionAnswered(
+                            ['id' => $newQId, 'name' => $name, 'email' => $email, 'question' => $question],
+                            $answer,
+                            $this->siteSettings
+                        );
+                    } catch (\Throwable $e) {
+                        error_log('add_question notification error: ' . $e->getMessage());
+                    }
+                }
+
                 header('Location: ' . URLROOT . '/admin/questions?msg=added');
                 exit;
             }
@@ -6950,6 +6965,24 @@ class Admin extends Controller {
                     \App\Helpers\Mailer::sendAsync($question['email'], $subject, $message, $this->siteSettings);
                 } catch (\Exception $e) {
                     // Ignore mail error on local environment
+                }
+
+                // In-panel notification for the logged-in asker
+                try {
+                    require_once APPPATH . 'Helpers/NotifyHelper.php';
+                    $nUserId = \App\Helpers\NotifyHelper::resolveUserId($question);
+                    if ($nUserId > 0) {
+                        $preview = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$answer)));
+                        \App\Helpers\NotifyHelper::add(
+                            $nUserId,
+                            'আপনার প্রশ্নের উত্তর দেওয়া হয়েছে',
+                            mb_substr($preview, 0, 220),
+                            URLROOT . '/question/' . (int)$id,
+                            'question_answered'
+                        );
+                    }
+                } catch (\Throwable $e) {
+                    error_log('Answer notification error: ' . $e->getMessage());
                 }
 
                 header('Location: ' . URLROOT . '/admin/questions?msg=answered');
@@ -7121,6 +7154,24 @@ class Admin extends Controller {
             } catch (\Exception $e) {
                 // Ignore mail error
             }
+
+            // In-panel notification for the logged-in asker
+            try {
+                require_once APPPATH . 'Helpers/NotifyHelper.php';
+                $nUserId = \App\Helpers\NotifyHelper::resolveUserId($question);
+                if ($nUserId > 0) {
+                    $preview = trim(preg_replace('/\s+/u', ' ', strip_tags((string)$answer['answer'])));
+                    \App\Helpers\NotifyHelper::add(
+                        $nUserId,
+                        'আপনার প্রশ্নে একটি নতুন উত্তর অনুমোদিত হয়েছে',
+                        mb_substr($preview, 0, 220),
+                        URLROOT . '/question/' . (int)$question['id'],
+                        'question_answered'
+                    );
+                }
+            } catch (\Throwable $e) {
+                error_log('Approve answer notification error: ' . $e->getMessage());
+            }
         }
 
         $redirect = isset($_GET['redirect']) ? $_GET['redirect'] : 'answer_question/' . $answer['question_id'];
@@ -7169,9 +7220,29 @@ class Admin extends Controller {
 
     public function send_test_email() {
         header('Content-Type: application/json');
+
+        if (empty($_SESSION['admin_id']) && empty($_COOKIE['admin_remember'])) {
+            echo json_encode(['success' => false, 'message' => 'অননুমোদিত অনুরোধ। আগে অ্যাডমিন হিসেবে লগইন করুন।']);
+            exit;
+        }
         
         $json = file_get_contents('php://input');
-        $data = json_decode($json, true);
+        $data = json_decode((string)$json, true);
+        if (!is_array($data) || empty($data)) {
+            $data = $_POST;
+        }
+        if (!is_array($data)) { $data = []; }
+
+        // Some setups consume the raw body before the controller runs; fall back to CI's parsed input.
+        if (empty($data['test_email'])) {
+            try {
+                $req = service('request');
+                $fromReq = $req->getJSON(true);
+                if (is_array($fromReq) && !empty($fromReq['test_email'])) {
+                    $data = $fromReq;
+                }
+            } catch (\Throwable $e) {}
+        }
         
         $to = trim($data['test_email'] ?? '');
         

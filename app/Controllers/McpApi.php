@@ -842,6 +842,19 @@ class McpApi extends Controller {
 
             \App\Helpers\Cache::clear();
 
+            if ($status === 'answered' && !empty($answer) && $newId) {
+                try {
+                    require_once APPPATH . 'Helpers/NotifyHelper.php';
+                    $settings = [];
+                    try { $settings = (new \App\Models\AdminModel())->getSettings(); } catch (\Throwable $e) {}
+                    \App\Helpers\NotifyHelper::notifyQuestionAnswered(
+                        ['id' => $newId, 'name' => $userName, 'email' => $email, 'question' => $question],
+                        $answer,
+                        $settings
+                    );
+                } catch (\Throwable $e) {}
+            }
+
             echo json_encode([
                 'status' => 'success',
                 'message' => 'Question added successfully!',
@@ -879,6 +892,21 @@ class McpApi extends Controller {
                 $stmt2 = $db->prepare("UPDATE questions SET answer = :ans, status = 'answered', updated_at = NOW() WHERE id = :id");
                 $stmt2->execute(['ans' => $answer, 'id' => $id]);
             } catch (\Throwable $e2) {}
+
+            // Notify the asker: user-panel notification + email
+            try {
+                require_once APPPATH . 'Helpers/NotifyHelper.php';
+                $stQ = $db->prepare("SELECT id, user_id, name, email, question FROM user_questions WHERE id = ? LIMIT 1");
+                $stQ->execute([$id]);
+                $qRow = $stQ->fetch(\PDO::FETCH_ASSOC);
+                if ($qRow) {
+                    $settings = [];
+                    try { $settings = (new \App\Models\AdminModel())->getSettings(); } catch (\Throwable $e) {}
+                    \App\Helpers\NotifyHelper::notifyQuestionAnswered($qRow, $answer, $settings);
+                }
+            } catch (\Throwable $e3) {
+                error_log('McpApi answer notification error: ' . $e3->getMessage());
+            }
 
             \App\Helpers\Cache::clear();
 

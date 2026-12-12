@@ -755,6 +755,182 @@ if (empty($current_page)) {
             background: #f8fafc;
             color: var(--primary);
         }
+
+        /* ============================================================
+           RESPONSIVE LAYER — mobile / tablet support
+           ============================================================ */
+        @media (max-width: 992px) {
+            /* Data visible rakhbe — column lukiye na fele table scroll korbe */
+            .data-table th:nth-child(2), .data-table td:nth-child(2),
+            .data-table th:nth-child(3), .data-table td:nth-child(3),
+            .data-table th:nth-child(4), .data-table td:nth-child(4) {
+                display: table-cell !important;
+            }
+            .data-table-container, .table-responsive, .vt-table-wrap {
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            .main-content { padding: 14px !important; }
+            .admin-header {
+                gap: 14px !important;
+                margin-bottom: 20px !important;
+                padding-bottom: 14px !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 58px 12px 24px 12px !important;
+            }
+            .mobile-nav-toggle {
+                top: .75rem !important;
+                right: .75rem !important;
+                width: 42px !important;
+                height: 42px !important;
+            }
+            .top-navbar { padding: 8px 0 !important; margin-bottom: 14px !important; }
+            .admin-header {
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 12px !important;
+                margin-bottom: 16px !important;
+                padding-bottom: 12px !important;
+            }
+            .admin-header-title-section { gap: .5rem !important; }
+            .admin-header h1, .main-content > h1, .main-content > h2,
+            .page-title, .page-header h1, .card-title {
+                font-size: 1.2rem !important;
+                line-height: 1.4 !important;
+                word-break: break-word;
+            }
+            .admin-card { padding: 14px !important; border-radius: 12px !important; }
+            .btn-visit-site { width: 100% !important; justify-content: center !important; }
+            .user-profile { padding: .4rem .7rem !important; gap: .6rem !important; }
+
+            /* Inline fixed multi-column grids → ek column */
+            [style*="grid-template-columns: 1fr 1fr"],
+            [style*="grid-template-columns:1fr 1fr"],
+            [style*="grid-template-columns: 2fr 1fr"],
+            [style*="grid-template-columns:2fr 1fr"],
+            [style*="grid-template-columns: 1.15fr 0.85fr"],
+            [style*="grid-template-columns: 1fr 340px"],
+            [style*="grid-template-columns:1fr 340px"],
+            [style*="grid-template-columns: 1fr 380px"],
+            [style*="grid-template-columns: 380px 1fr"],
+            [style*="grid-template-columns: 360px 1fr"],
+            [style*="grid-template-columns: 1fr 1fr 1fr"],
+            [style*="grid-template-columns: 1fr 1fr 1fr 1fr"],
+            [style*="grid-template-columns: repeat(2, 1fr)"],
+            [style*="grid-template-columns:repeat(2, 1fr)"],
+            [style*="grid-template-columns: repeat(2,1fr)"],
+            [style*="grid-template-columns:repeat(2,1fr)"],
+            [style*="grid-template-columns: repeat(2, minmax(0,1fr))"],
+            [style*="grid-template-columns: 1.5fr 1fr"],
+            [style*="grid-template-columns:1.5fr 1fr"] {
+                grid-template-columns: 1fr !important;
+            }
+            [style*="grid-template-columns: repeat(6, 1fr)"],
+            [style*="grid-template-columns:repeat(6, 1fr)"],
+            [style*="grid-template-columns: repeat(5, 1fr)"],
+            [style*="grid-template-columns:repeat(5, 1fr)"] {
+                grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+            }
+            [style*="grid-template-columns: repeat(4, 1fr)"],
+            [style*="grid-template-columns:repeat(4, 1fr)"],
+            [style*="grid-template-columns: repeat(4,1fr)"],
+            [style*="grid-template-columns:repeat(4,1fr)"],
+            [style*="grid-template-columns: repeat(3, 1fr)"],
+            [style*="grid-template-columns:repeat(3, 1fr)"],
+            [style*="grid-template-columns: repeat(3,1fr)"] {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+
+            /* Generic safety net */
+            .main-content img,
+            .main-content video,
+            .main-content iframe,
+            .admin-card img,
+            .admin-card iframe,
+            .admin-card video {
+                max-width: 100% !important;
+            }
+            .main-content pre, .admin-card pre {
+                overflow-x: auto !important;
+                max-width: 100%;
+            }
+            .main-content iframe[src*="youtube"],
+            #yt-preview iframe { width: 100% !important; height: 200px !important; }
+
+            /* Table gulo — nijer vitore horizontal scroll */
+            .main-content table {
+                display: block !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                overflow-x: auto !important;
+                -webkit-overflow-scrolling: touch;
+            }
+            .main-content table th { white-space: nowrap; }
+
+            /* Modal / popup */
+            .modal, .modal-dialog, .modal-content,
+            [class*="modal-content"], [class*="popup-box"] {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                border-radius: 12px !important;
+            }
+            .modal-dialog { max-height: 92vh; overflow-y: auto; }
+
+            .form-grid, .form-grid-2, .form-row, .odb-form-grid,
+            .odb-form-grid-bottom, .odb-fields-column,
+            .theme-settings-layout, .mini-bento-grid, .mini-cards-grid,
+            .storage-option-group, .authors-grid-layout, .qc-grid, .yt-cat-layout {
+                grid-template-columns: 1fr !important;
+                gap: 14px !important;
+            }
+            .media-picker-content {
+                width: 96% !important;
+                max-width: 100% !important;
+                max-height: 92vh !important;
+                border-radius: 14px !important;
+            }
+            .full-width { grid-column: span 1 !important; }
+
+            .admin-header-actions, .header-actions, .page-actions, .btn-row {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                gap: 8px !important;
+                width: 100% !important;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .main-content { padding: 54px 10px 20px 10px !important; }
+            .mobile-nav-toggle {
+                top: .55rem !important;
+                right: .55rem !important;
+                width: 40px !important;
+                height: 40px !important;
+                border-radius: 10px !important;
+            }
+            .admin-card { padding: 12px !important; border-radius: 10px !important; }
+            .admin-header h1, .main-content > h1, .main-content > h2,
+            .page-title, .page-header h1 { font-size: 1.1rem !important; }
+            .admin-card h2, .admin-card h3 { font-size: 1.02rem !important; }
+            .main-content table th,
+            .main-content table td {
+                font-size: .78rem !important;
+                padding: 8px 7px !important;
+            }
+            .btn, .btn-primary, .btn-secondary, .btn-danger, .btn-success,
+            .btn-visit-site, button.btn, a.btn {
+                width: 100% !important;
+                justify-content: center !important;
+                text-align: center !important;
+            }
+            .user-profile .avatar { width: 30px !important; height: 30px !important; }
+            .nav-item { font-size: .95rem !important; }
+        }
     </style>
 
     <script>
@@ -909,9 +1085,6 @@ if (empty($current_page)) {
                 <a href="<?= URLROOT ?>/admin/add_post" class="nav-item <?= $current_page == 'add_post' ? 'active' : '' ?>">
                     <i class="fas fa-plus-circle"></i><span>Add New Post</span>
                 </a>
-                <a href="<?= URLROOT ?>/admin/authors" class="nav-item <?= $current_page == 'authors' ? 'active' : '' ?>">
-                    <i class="fas fa-user-pen"></i><span>Authors</span>
-                </a>
 
                 <a href="<?= URLROOT ?>/admin/media" class="nav-item <?= $current_page == 'media' ? 'active' : '' ?>">
                     <i class="fas fa-photo-video"></i><span>Media Library</span>
@@ -968,13 +1141,16 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
-                <?php $author_active = in_array($current_page ?? '', ['author_requests', 'author_posts']); ?>
+                <?php $author_active = in_array($current_page ?? '', ['authors', 'add_author', 'edit_author', 'author_requests', 'author_posts']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $author_active ? 'active' : '' ?>">
                         <i class="fas fa-user-check" style="color:#f59e0b;"></i><span>Author Management</span>
                         <i class="fas fa-chevron-down dropdown-arrow"></i>
                     </div>
                     <div class="dropdown-content" <?= $author_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/authors" class="<?= in_array($current_page ?? '', ['authors', 'add_author', 'edit_author']) ? 'active-sub' : '' ?>">
+                            <i class="fas fa-user-pen"></i> Authors
+                        </a>
                         <a href="<?= URLROOT ?>/admin/author_requests" class="<?= ($current_page ?? '') == 'author_requests' ? 'active-sub' : '' ?>">
                             <i class="fas fa-user-plus"></i> Author Requests
                         </a>

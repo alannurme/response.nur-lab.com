@@ -162,6 +162,25 @@ $favicon_url = !empty($data['settings']['site_favicon']) ? resolve_setting_image
                 </div>
             </div>
 
+            <!-- Email Verification Toggle for new registrations -->
+            <div style="margin-bottom: 28px; padding: 16px 20px; border: 2px solid <?= !empty($data['settings']['user_email_verify']) ? '#10b981' : '#e2e8f0' ?>; border-radius: 12px; background: <?= !empty($data['settings']['user_email_verify']) ? '#ecfdf5' : '#f8fafc' ?>; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                <div style="flex: 1; min-width: 240px;">
+                    <strong style="display: block; font-size: 0.95rem; color: var(--text-main); font-family: 'Hind Siliguri', sans-serif;">
+                        <i class="fas fa-envelope-circle-check" style="color: #10b981; margin-right: 6px;"></i> ইমেইল ভেরিফিকেশন (নতুন রেজিস্ট্রেশন)
+                    </strong>
+                    <small style="display: block; color: var(--text-muted); font-size: 0.83rem; margin-top: 4px; font-family: 'Hind Siliguri', sans-serif; line-height: 1.6;">
+                        চালু থাকলে নতুন ব্যবহারকারীকে ইমেইলে পাঠানো ৬ সংখ্যার কোড দিয়ে ভেরিফাই করতে হবে — কোড ছাড়া রেজিস্ট্রেশন সম্পন্ন হবে না। বন্ধ থাকলে সরাসরি রেজিস্ট্রেশন হবে।
+                    </small>
+                </div>
+                <label style="display: inline-flex; align-items: center; gap: 10px; cursor: pointer; flex-shrink: 0;">
+                    <input type="hidden" name="settings[user_email_verify]" value="0">
+                    <input type="checkbox" name="settings[user_email_verify]" value="1" <?= !empty($data['settings']['user_email_verify']) ? 'checked' : '' ?> style="width: 20px; height: 20px; accent-color: #10b981; cursor: pointer;">
+                    <span style="font-weight: 800; font-size: 0.9rem; color: <?= !empty($data['settings']['user_email_verify']) ? '#047857' : '#64748b' ?>; font-family: 'Hind Siliguri', sans-serif;">
+                        <?= !empty($data['settings']['user_email_verify']) ? 'চালু' : 'বন্ধ' ?>
+                    </span>
+                </label>
+            </div>
+
             <!-- Sendmail fields (shown when sendmail selected) -->
             <div id="sendmail-fields" style="<?= ($data['settings']['mail_method'] ?? 'smtp') === 'sendmail' ? '' : 'display:none;' ?>">
                 <div class="form-grid">

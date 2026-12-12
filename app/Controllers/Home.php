@@ -232,6 +232,22 @@ class Home extends Controller {
         $postModel->incrementViews($data['post']['id']);
         $data['post']['views'] = $postModel->getPostViews($data['post']['id']);
 
+        // Per-user bookmark / highlight state (kept outside the page cache)
+        $data['post_is_bookmarked'] = false;
+        $data['post_user_highlights'] = [];
+        try { session(); } catch (\Throwable $e) {}
+        $uid = (int)($_SESSION['user_id'] ?? $_SESSION['site_user_id'] ?? 0);
+        if ($uid > 0) {
+            try {
+                require_once APPPATH . 'Helpers/UserSyncHelper.php';
+                $bmIds = \App\Helpers\UserSyncHelper::getPostBookmarkIds($uid);
+                $data['post_is_bookmarked'] = isset($bmIds[(int)$data['post']['id']]);
+                $data['post_user_highlights'] = \App\Helpers\UserSyncHelper::getPostHighlights($uid, (int)$data['post']['id']);
+            } catch (\Throwable $e) {
+                error_log('Home::post user bookmark state error: ' . $e->getMessage());
+            }
+        }
+
         $this->view('home/post', $data);
     }
 
@@ -2306,6 +2322,22 @@ class Home extends Controller {
                 'recent_questions' => $adminModel->getUserQuestions(5, 'answered'),
                 'recent_posts' => $postModel->getAllPosts(5)
             ];
+
+            // Per-user bookmark / highlight state for the direct-slug route
+            $data['post_is_bookmarked'] = false;
+            $data['post_user_highlights'] = [];
+            try { session(); } catch (\Throwable $e) {}
+            $uid = (int)($_SESSION['user_id'] ?? $_SESSION['site_user_id'] ?? 0);
+            if ($uid > 0) {
+                try {
+                    require_once APPPATH . 'Helpers/UserSyncHelper.php';
+                    $bmIds = \App\Helpers\UserSyncHelper::getPostBookmarkIds($uid);
+                    $data['post_is_bookmarked'] = isset($bmIds[(int)$post['id']]);
+                    $data['post_user_highlights'] = \App\Helpers\UserSyncHelper::getPostHighlights($uid, (int)$post['id']);
+                } catch (\Throwable $e) {
+                    error_log('Home::_remap user bookmark state error: ' . $e->getMessage());
+                }
+            }
 
             return $this->view('home/post', $data);
         }

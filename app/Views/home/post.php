@@ -717,6 +717,81 @@ if (!function_exists('resolve_blog_image')) {
             margin-top: 0 !important;
         }
     }
+
+    /* ---------- Article bookmark & text highlight ---------- */
+    .post-bm-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155 !important;
+        padding: 5px 12px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+        text-decoration: none;
+        font-family: 'Hind Siliguri', sans-serif;
+        transition: all 0.18s ease;
+        line-height: 1.5;
+    }
+    .post-bm-btn:hover { border-color: #94a3b8; background: #f8fafc; }
+    .post-bm-btn.is-saved {
+        background: #ecfdf5;
+        border-color: #10b981;
+        color: #065f46 !important;
+    }
+    .post-bm-btn.is-saved i { color: #059669; }
+
+    mark.up-hl {
+        background: #fef08a;
+        color: inherit;
+        padding: 1px 2px;
+        border-radius: 3px;
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+    }
+
+    #up-hl-bar {
+        position: fixed;
+        z-index: 9999;
+        display: none;
+        align-items: center;
+        gap: 6px;
+        background: #0f172a;
+        color: #ffffff;
+        border-radius: 10px;
+        padding: 6px 8px;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+        font-family: 'Hind Siliguri', sans-serif;
+        font-size: 0.84rem;
+    }
+    #up-hl-bar button {
+        background: #10b981;
+        border: none;
+        color: #ffffff;
+        padding: 6px 12px;
+        border-radius: 7px;
+        font-weight: 700;
+        font-size: 0.82rem;
+        cursor: pointer;
+        font-family: inherit;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    #up-hl-bar button:hover { background: #059669; }
+    #up-hl-bar .up-hl-close {
+        background: transparent;
+        color: #cbd5e1;
+        padding: 4px 6px;
+    }
+    #up-hl-bar .up-hl-close:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+    @media (max-width: 600px) {
+        .post-bm-btn { font-size: 0.78rem; padding: 4px 10px; }
+    }
 </style>
 
 <div class="container container-post">
@@ -760,11 +835,6 @@ if (!function_exists('resolve_blog_image')) {
 
                         <span><i class="fas fa-eye"></i> <?= number_format($data['post']['views']) ?> বার পঠিত</span>
 
-                        <?php if (!empty($_SESSION['admin_id']) || !empty($_SESSION['user_id']) || !empty($_COOKIE['admin_remember'])): ?>
-                            <a href="<?= URLROOT ?>/admin/edit_post/<?= $data['post']['id'] ?>" target="_blank" class="admin-edit-pill" style="display: inline-flex; align-items: center; gap: 5px; background: #2563eb; color: #ffffff !important; padding: 3px 10px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; text-decoration: none; margin-left: 6px; box-shadow: 0 1px 3px rgba(37,99,235,0.3); transition: 0.2s;" onmouseover="this.style.background='#1d4ed8';" onmouseout="this.style.background='#2563eb';" title="অ্যাডমিন প্যানেলে এডিট করুন">
-                                <i class="fas fa-edit"></i> এডিট পোস্ট
-                            </a>
-                        <?php endif; ?>
                     </div>
                     <?php
                     $postSlugEncoded = rawurlencode($data['post']['slug']);
@@ -776,11 +846,16 @@ if (!function_exists('resolve_blog_image')) {
                     $waShareText = urlencode($shareTitle . ' ' . $shortUrl);
                     ?>
                     <div class="post-meta-share">
-                        <?php if (!empty($_SESSION['admin_id']) || !empty($_SESSION['user_id']) || !empty($_COOKIE['admin_remember'])): ?>
-                            <a href="<?= URLROOT ?>/admin/edit_post/<?= $data['post']['id'] ?>" target="_blank" class="share-btn" style="background: #2563eb; color: #ffffff !important; text-decoration: none;" title="এই পোস্টটি সরাসরি এডিট করুন">
-                                <i class="fas fa-edit"></i>
-                            </a>
-                        <?php endif; ?>
+                        <button type="button"
+                                id="post-bm-btn"
+                                class="post-bm-btn <?= !empty($data['post_is_bookmarked']) ? 'is-saved' : '' ?>"
+                                data-post-id="<?= (int)$data['post']['id'] ?>"
+                                data-logged-in="<?= !empty($_SESSION['user_id']) ? '1' : '0' ?>"
+                                data-login-url="<?= URLROOT ?>/user/login?redirect=<?= urlencode('p/' . (int)$data['post']['id']) ?>"
+                                title="<?= !empty($data['post_is_bookmarked']) ? 'বুকমার্ক থেকে সরান' : 'এই আর্টিকেলটি বুকমার্ক করুন' ?>">
+                            <i class="<?= !empty($data['post_is_bookmarked']) ? 'fas' : 'far' ?> fa-bookmark"></i>
+                            <span><?= !empty($data['post_is_bookmarked']) ? 'বুকমার্ক করা' : 'বুকমার্ক' ?></span>
+                        </button>
                         <span style="font-size: 0.85rem; color: var(--text-muted); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; font-family: 'Hind Siliguri', sans-serif;"><i class="fas fa-share-alt"></i> শেয়ার:</span>
                         <button onclick="copyPostLink('<?= $shortUrl ?>', this);" class="share-btn copy" title="শর্ট লিংক কপি করুন">
                             <i class="fas fa-link"></i>
@@ -1558,5 +1633,177 @@ function copyPostLink(url, btn) {
         }, 2000);
     });
 }</script>
+
+<!-- ================= Article bookmark & text highlight ================= -->
+<div id="up-hl-bar">
+    <button type="button" id="up-hl-save"><i class="fas fa-highlighter"></i> এই অংশ মার্ক করুন</button>
+    <button type="button" class="up-hl-close" id="up-hl-close" title="বন্ধ করুন"><i class="fas fa-xmark"></i></button>
+</div>
+
+<script>
+(function () {
+    var isLoggedIn = <?= !empty($_SESSION['user_id']) ? 'true' : 'false' ?>;
+    var postId     = <?= (int)$data['post']['id'] ?>;
+    var loginUrl   = <?= json_encode(URLROOT . '/user/login?redirect=' . rawurlencode('p/' . (int)$data['post']['id'])) ?>;
+    var savedQuotes = <?= json_encode(array_values(array_column($data['post_user_highlights'] ?? [], 'quote')), JSON_UNESCAPED_UNICODE) ?>;
+
+    /* ---------- 1. Bookmark button ---------- */
+    var bmBtn = document.getElementById('post-bm-btn');
+    if (bmBtn) {
+        bmBtn.addEventListener('click', function () {
+            if (!isLoggedIn) {
+                window.location.href = loginUrl;
+                return;
+            }
+            bmBtn.disabled = true;
+            fetch(<?= json_encode(URLROOT . '/api/user/post/bookmark') ?>, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ post_id: postId })
+            }).then(function (r) { return r.json(); }).then(function (res) {
+                bmBtn.disabled = false;
+                if (!res.success) {
+                    if (res.error === 'not_logged_in') { window.location.href = loginUrl; }
+                    return;
+                }
+                var icon = bmBtn.querySelector('i');
+                var txt  = bmBtn.querySelector('span');
+                if (res.bookmarked) {
+                    bmBtn.classList.add('is-saved');
+                    icon.className = 'fas fa-bookmark';
+                    txt.textContent = 'বুকমার্ক করা';
+                } else {
+                    bmBtn.classList.remove('is-saved');
+                    icon.className = 'far fa-bookmark';
+                    txt.textContent = 'বুকমার্ক';
+                }
+            }).catch(function () { bmBtn.disabled = false; });
+        });
+    }
+
+    /* ---------- 2. Paint already-saved highlights ---------- */
+    var body = document.querySelector('.post-body');
+    if (!body) { return; }
+
+    function paintQuote(quote) {
+        var needle = quote.replace(/\s+/g, ' ').trim();
+        if (!needle) { return; }
+        var walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (n) {
+                if (!n.nodeValue || !n.nodeValue.trim()) { return NodeFilter.FILTER_REJECT; }
+                var p = n.parentNode;
+                if (p && (p.tagName === 'MARK' || p.tagName === 'SCRIPT' || p.tagName === 'STYLE')) {
+                    return NodeFilter.FILTER_REJECT;
+                }
+                return NodeFilter.FILTER_ACCEPT;
+            }
+        });
+        var nodes = [], n;
+        while ((n = walker.nextNode())) { nodes.push(n); }
+
+        for (var i = 0; i < nodes.length; i++) {
+            var node = nodes[i];
+            var hay  = node.nodeValue;
+            var pos  = hay.toLowerCase().indexOf(needle.toLowerCase());
+            if (pos < 0) { continue; }
+            var range = document.createRange();
+            range.setStart(node, pos);
+            range.setEnd(node, pos + needle.length);
+            var mark = document.createElement('mark');
+            mark.className = 'up-hl';
+            try {
+                range.surroundContents(mark);
+                return;
+            } catch (e) {
+                // selection spans several inline elements — skip painting, keep record
+                return;
+            }
+        }
+    }
+    (savedQuotes || []).forEach(paintQuote);
+
+    /* ---------- 3. Selection bar ---------- */
+    var bar     = document.getElementById('up-hl-bar');
+    var saveBtn = document.getElementById('up-hl-save');
+    var closeBtn = document.getElementById('up-hl-close');
+    var pending = '';
+
+    function hideBar() { bar.style.display = 'none'; pending = ''; }
+
+    document.addEventListener('mouseup', function (e) {
+        if (bar.contains(e.target)) { return; }
+        setTimeout(function () {
+            var sel = window.getSelection();
+            if (!sel || sel.isCollapsed) { hideBar(); return; }
+            var text = sel.toString().replace(/\s+/g, ' ').trim();
+            if (text.length < 4) { hideBar(); return; }
+            if (!body.contains(sel.anchorNode) || !body.contains(sel.focusNode)) { hideBar(); return; }
+
+            pending = text;
+            var rect = sel.getRangeAt(0).getBoundingClientRect();
+            bar.style.display = 'flex';
+            var barW = bar.offsetWidth || 240;
+            var left = rect.left + (rect.width / 2) - (barW / 2);
+            left = Math.max(8, Math.min(left, window.innerWidth - barW - 8));
+            var top  = rect.top - (bar.offsetHeight || 44) - 8;
+            if (top < 8) { top = rect.bottom + 8; }
+            bar.style.left = left + 'px';
+            bar.style.top  = (top + window.scrollY) + 'px';
+        }, 10);
+    });
+
+    document.addEventListener('touchend', function (e) {
+        if (bar.contains(e.target)) { return; }
+        setTimeout(function () {
+            var sel = window.getSelection();
+            if (!sel || sel.isCollapsed) { hideBar(); return; }
+            var text = sel.toString().replace(/\s+/g, ' ').trim();
+            if (text.length < 4) { hideBar(); return; }
+            if (!body.contains(sel.anchorNode) || !body.contains(sel.focusNode)) { hideBar(); return; }
+            pending = text;
+            var rect = sel.getRangeAt(0).getBoundingClientRect();
+            bar.style.display = 'flex';
+            var barW = bar.offsetWidth || 240;
+            var left = Math.max(8, Math.min(rect.left + (rect.width / 2) - (barW / 2), window.innerWidth - barW - 8));
+            var top  = rect.top - (bar.offsetHeight || 44) - 8;
+            if (top < 8) { top = rect.bottom + 8; }
+            bar.style.left = left + 'px';
+            bar.style.top  = (top + window.scrollY) + 'px';
+        }, 10);
+    });
+
+    closeBtn.addEventListener('click', hideBar);
+
+    saveBtn.addEventListener('click', function () {
+        if (!isLoggedIn) {
+            window.location.href = loginUrl;
+            return;
+        }
+        if (!pending) { return; }
+        saveBtn.disabled = true;
+        fetch(<?= json_encode(URLROOT . '/api/user/post/highlight') ?>, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ post_id: postId, quote: pending })
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            saveBtn.disabled = false;
+            if (res.success) {
+                paintQuote(pending);
+                hideBar();
+                var sel = window.getSelection();
+                if (sel) { sel.removeAllRanges(); }
+            } else if (res.error === 'not_logged_in') {
+                window.location.href = loginUrl;
+            } else {
+                hideBar();
+            }
+        }).catch(function () { saveBtn.disabled = false; });
+    });
+
+    window.addEventListener('scroll', function () {
+        if (bar.style.display === 'flex') { hideBar(); }
+    }, { passive: true });
+})();
+</script>
 
 <?php require APPROOT . '/Views/inc/footer.php'; ?>
