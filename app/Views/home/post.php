@@ -1730,46 +1730,51 @@ function copyPostLink(url, btn) {
 
     function hideBar() { bar.style.display = 'none'; pending = ''; }
 
+    function showBarForSelection() {
+        var sel = window.getSelection();
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) { hideBar(); return; }
+        var text = sel.toString().replace(/\s+/g, ' ').trim();
+        if (text.length < 4) { hideBar(); return; }
+        var nodeA = sel.anchorNode, nodeF = sel.focusNode;
+        if (!nodeA || !nodeF) { hideBar(); return; }
+        if (!body.contains(nodeA) || !body.contains(nodeF)) { hideBar(); return; }
+
+        pending = text;
+        var rect = sel.getRangeAt(0).getBoundingClientRect();
+        if ((!rect.width && !rect.height) || (!rect.top && !rect.bottom)) {
+            var firstRect = sel.getRangeAt(0).getClientRects()[0];
+            if (firstRect) { rect = firstRect; }
+        }
+
+        bar.style.display = 'flex';
+        bar.style.visibility = 'hidden';
+        var barW = bar.offsetWidth  || 240;
+        var barH = bar.offsetHeight || 44;
+        bar.style.visibility = '';
+
+        var left = rect.left + (rect.width / 2) - (barW / 2);
+        left = Math.max(8, Math.min(left, window.innerWidth - barW - 8));
+
+        var top = rect.top - barH - 10;
+        if (top < 8) { top = rect.bottom + 10; }
+        top = Math.max(8, Math.min(top, window.innerHeight - barH - 8));
+
+        bar.style.left = left + 'px';
+        bar.style.top  = top + 'px';   /* bar is position:fixed -> viewport coords */
+    }
+
+    /* keep the text selection alive when pressing the bar */
+    bar.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    bar.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+
     document.addEventListener('mouseup', function (e) {
         if (bar.contains(e.target)) { return; }
-        setTimeout(function () {
-            var sel = window.getSelection();
-            if (!sel || sel.isCollapsed) { hideBar(); return; }
-            var text = sel.toString().replace(/\s+/g, ' ').trim();
-            if (text.length < 4) { hideBar(); return; }
-            if (!body.contains(sel.anchorNode) || !body.contains(sel.focusNode)) { hideBar(); return; }
-
-            pending = text;
-            var rect = sel.getRangeAt(0).getBoundingClientRect();
-            bar.style.display = 'flex';
-            var barW = bar.offsetWidth || 240;
-            var left = rect.left + (rect.width / 2) - (barW / 2);
-            left = Math.max(8, Math.min(left, window.innerWidth - barW - 8));
-            var top  = rect.top - (bar.offsetHeight || 44) - 8;
-            if (top < 8) { top = rect.bottom + 8; }
-            bar.style.left = left + 'px';
-            bar.style.top  = (top + window.scrollY) + 'px';
-        }, 10);
+        setTimeout(showBarForSelection, 10);
     });
 
     document.addEventListener('touchend', function (e) {
         if (bar.contains(e.target)) { return; }
-        setTimeout(function () {
-            var sel = window.getSelection();
-            if (!sel || sel.isCollapsed) { hideBar(); return; }
-            var text = sel.toString().replace(/\s+/g, ' ').trim();
-            if (text.length < 4) { hideBar(); return; }
-            if (!body.contains(sel.anchorNode) || !body.contains(sel.focusNode)) { hideBar(); return; }
-            pending = text;
-            var rect = sel.getRangeAt(0).getBoundingClientRect();
-            bar.style.display = 'flex';
-            var barW = bar.offsetWidth || 240;
-            var left = Math.max(8, Math.min(rect.left + (rect.width / 2) - (barW / 2), window.innerWidth - barW - 8));
-            var top  = rect.top - (bar.offsetHeight || 44) - 8;
-            if (top < 8) { top = rect.bottom + 8; }
-            bar.style.left = left + 'px';
-            bar.style.top  = (top + window.scrollY) + 'px';
-        }, 10);
+        setTimeout(showBarForSelection, 60);
     });
 
     closeBtn.addEventListener('click', hideBar);
