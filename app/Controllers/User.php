@@ -410,6 +410,7 @@ class User extends Controller {
                 'user/profile'          => 'profile',
                 'user/author'           => 'author',
                 'user/my_posts'         => 'my_posts',
+                'user/public_profile'   => 'public_profile',
             ];
             $data['active_tab'] = $tabMap[$path] ?? 'overview';
         }

@@ -72,6 +72,8 @@ $routes->get('user/author', 'User::panel');
 $routes->post('user/author', 'User::panel');
 $routes->get('user/my_posts', 'User::panel');
 $routes->post('user/my_posts', 'User::panel');
+$routes->get('user/public_profile', 'User::panel');
+$routes->post('user/public_profile', 'User::panel');
 $routes->match(['GET', 'POST'], 'user/author_request', 'User::author_request');
 $routes->post('user/author_post_save', 'User::author_post_save');
 $routes->get('user/author_post_delete/(:num)', 'User::author_post_delete/$1');

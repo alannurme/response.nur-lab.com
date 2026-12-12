@@ -11,20 +11,15 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
 ?>
 
 <div class="up-aw-block" style="width: 100%;">
+    <?php if ($awIsEdit): ?>
     <div class="up-aw-head">
         <h2 class="up-aw-title">
             <i class="fas fa-pen-nib" style="color: #0f766e;"></i>
-            <?= $awIsEdit ? 'লেখা সম্পাদনা করুন' : 'নতুন লেখা জমা দিন' ?>
+            লেখা সম্পাদনা করুন
         </h2>
-        <?php if ($awIsEdit): ?>
-            <a class="up-aw-cancel" href="<?= URLROOT ?>/user/panel"><i class="fas fa-plus"></i> নতুন লেখা</a>
-        <?php endif; ?>
+        <a class="up-aw-cancel" href="<?= URLROOT ?>/user/panel"><i class="fas fa-plus"></i> নতুন লেখা</a>
     </div>
-
-    <div class="up-aw-notice">
-        <i class="fas fa-shield-halved"></i>
-        জমা দেওয়া প্রতিটি লেখা <strong>“অপেক্ষমাণ”</strong> হিসেবে সংরক্ষিত হয়। অ্যাডমিন অনুমোদনের পরেই লেখাটি ওয়েবসাইটে প্রকাশিত হবে।
-    </div>
+    <?php endif; ?>
 
     <form id="author-write-form" method="POST" action="<?= URLROOT ?>/user/author_post_save" onsubmit="return prepareUserAuthorSubmit();">
         <?= csrf_field() ?>

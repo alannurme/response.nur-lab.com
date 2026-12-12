@@ -40,6 +40,7 @@ $panelTitleMap = [
     'profile'          => 'প্রোফাইল',
     'author'           => 'লেখক প্যানেল',
     'my_posts'         => 'আমার লেখা',
+    'public_profile'   => 'পাবলিক প্রোফাইল',
 ];
 $panelTitle = $panelTitleMap[$activeTab] ?? 'ইউজার প্যানেল';
 require_once APPROOT . '/Views/inc/header.php';
@@ -446,6 +447,11 @@ require_once APPROOT . '/Views/inc/header.php';
                     <span><i class="fas fa-file-lines" style="width: 18px; color: #10b981;"></i> আমার লেখা</span>
                     <?php if ($isAuthor): ?><span class="up-badge"><?= count($authorMyPosts) ?></span><?php endif; ?>
                 </a>
+                <?php if ($isAuthor): ?>
+                <a href="<?= URLROOT ?>/user/public_profile" class="up-nav-btn <?= $activeTab === 'public_profile' ? 'active' : '' ?>">
+                    <span><i class="fas fa-id-card-clip" style="width: 18px; color: #2563eb;"></i> পাবলিক প্রোফাইল</span>
+                </a>
+                <?php endif; ?>
                 <?php endif; ?>
 
                 <div class="up-side-actions" style="border-top: 1px solid #e2e8f0; margin-top: 14px; padding-top: 14px; display: flex; flex-direction: column; gap: 8px;">
@@ -945,73 +951,12 @@ require_once APPROOT . '/Views/inc/header.php';
 
                     <?php if ($isAuthor): ?>
                         <div class="up-card up-card-ok">
-                            <h2 style="margin: 0 0 10px; font-size: 1.2rem; font-weight: 800; color: #0f172a;">
-                                <i class="fas fa-circle-check" style="color: #059669;"></i> আপনি অনুমোদিত লেখক
-                            </h2>
-                            <p style="margin: 0 0 6px; color: #475569;">
-                                অভিনন্দন, <strong style="color: #0f172a;"><?= htmlspecialchars($u['name'] ?? 'লেখক') ?></strong>! আপনার লেখক অ্যাকাউন্টটি অনুমোদিত হয়েছে।
-                            </p>
-                            <p style="margin: 0 0 18px; color: #475569; font-size: 0.9rem;">
-                                এখন আপনি লেখা জমা দিতে পারবেন। জমা দেওয়া প্রতিটি লেখা অ্যাডমিন পর্যালোচনা করার পর প্রকাশিত হবে।
-                            </p>
-                            <!-- পাবলিক প্রোফাইল লিংক -->
-                            <div class="up-link-card">
-                                <h3 class="up-link-title"><i class="fas fa-link"></i> আপনার পাবলিক প্রোফাইল লিংক</h3>
-                                <p class="up-link-sub">
-                                    এই লিংকটি আপনার নিজস্ব — এখানে আপনার পরিচিতি ও প্রকাশিত সব লেখা দেখা যাবে। লিংকটি কপি করে যেকোনো জায়গায় শেয়ার বা মার্কেটিং করতে পারবেন।
-                                </p>
-                                <?php if ($authorPublicUrl !== ''): ?>
-                                <div class="up-link-row">
-                                    <input type="text" id="up-public-link" class="up-link-input" value="<?= htmlspecialchars($authorPublicUrl) ?>" readonly onclick="this.select();">
-                                    <button type="button" id="up-copy-link" class="up-link-btn up-link-btn-primary"><i class="fas fa-copy"></i> <span>কপি করুন</span></button>
-                                    <a href="<?= htmlspecialchars($authorPublicUrl) ?>" target="_blank" rel="noopener" class="up-link-btn up-link-btn-ghost"><i class="fas fa-arrow-up-right-from-square"></i> দেখুন</a>
-                                </div>
-                                <?php else: ?>
-                                <p class="up-link-sub" style="color:#b45309; margin-bottom: 12px;"><i class="fas fa-triangle-exclamation"></i> আপনার ইউজারনেম এখনো তৈরি হয়নি — নিচে একটি ইউজারনেম দিয়ে সেভ করুন।</p>
-                                <?php endif; ?>
-
-                                <form method="POST" action="<?= URLROOT ?>/user/author" class="up-link-slug-form">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="action" value="update_author_slug">
-                                    <label class="up-prof-label" for="up-author-slug">আপনার ইউজারনেম (লিংকের শেষ অংশ)</label>
-                                    <div class="up-link-prefix">
-                                        <span class="up-link-prefix-text"><?= htmlspecialchars(URLROOT) ?>/author/</span>
-                                        <input type="text" name="author_slug" id="up-author-slug" class="up-link-input"
-                                               value="<?= htmlspecialchars($authorSlug) ?>"
-                                               placeholder="যেমন: alannur-khan" maxlength="40"
-                                               oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9\-_]+/g, '-');">
-                                    </div>
-                                    <small class="up-prof-help"><i class="fas fa-info-circle"></i> শুধু ইংরেজি ছোট হাতের অক্ষর (a-z), সংখ্যা (0-9), হাইফেন (-) ও আন্ডারস্কোর (_) ব্যবহার করুন — ৩ থেকে ৪০ অক্ষর।</small>
-                                    <button type="submit" class="up-link-btn up-link-btn-primary" style="margin-top: 10px;"><i class="fas fa-floppy-disk"></i> ইউজারনেম সেভ করুন</button>
-                                </form>
-                            </div>
-                            <script>
-                            (function () {
-                                var btn = document.getElementById('up-copy-link');
-                                var field = document.getElementById('up-public-link');
-                                if (!btn || !field) return;
-                                btn.addEventListener('click', function () {
-                                    var done = function () {
-                                        btn.innerHTML = '<i class="fas fa-check"></i> <span>কপি হয়েছে</span>';
-                                        setTimeout(function () { btn.innerHTML = '<i class="fas fa-copy"></i> <span>কপি করুন</span>'; }, 1800);
-                                    };
-                                    var text = field.value;
-                                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                                        navigator.clipboard.writeText(text).then(done).catch(function () {
-                                            field.select(); document.execCommand('copy'); done();
-                                        });
-                                    } else {
-                                        field.select(); document.execCommand('copy'); done();
-                                    }
-                                });
-                            })();
-                            </script>
-
                             <div class="up-author-write-wrap">
                                 <?php require_once APPROOT . '/Views/user/inc/author_write.php'; ?>
                             </div>
                         </div>
-                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>                        <div class="up-card up-card-pending">
+                    <?php elseif (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending'): ?>                        
+                        <div class="up-card up-card-pending">
                             <h2 style="margin: 0 0 12px; font-size: 1.2rem; font-weight: 800; color: #0f172a;">
                                 <i class="fas fa-hourglass-half" style="color: #fbbf24;"></i> আপনার লেখক হওয়ার রিকোয়েস্ট অপেক্ষমাণ আছে
                             </h2>
@@ -1193,6 +1138,63 @@ require_once APPROOT . '/Views/inc/header.php';
                             </form>
                         </div>
                     <?php endif; ?>
+                </div>
+                <?php endif; ?>
+
+                <!-- Public Profile Link Section -->
+                <?php if (!$isPreview && !empty($u['id']) && $isAuthor): ?>
+                <div id="up-sec-public_profile" class="up-section <?= $activeTab === 'public_profile' ? 'active' : '' ?>">
+                    <div class="up-link-card" style="margin-bottom: 0;">
+                        <h3 class="up-link-title"><i class="fas fa-link"></i> আপনার পাবলিক প্রোফাইল লিংক</h3>
+                        <p class="up-link-sub">
+                            এই লিংকটি আপনার নিজস্ব — এখানে আপনার পরিচিতি ও প্রকাশিত সব লেখা দেখা যাবে। লিংকটি কপি করে যেকোনো জায়গায় শেয়ার বা মার্কেটিং করতে পারবেন।
+                        </p>
+                        <?php if ($authorPublicUrl !== ''): ?>
+                        <div class="up-link-row">
+                            <input type="text" id="up-public-link" class="up-link-input" value="<?= htmlspecialchars($authorPublicUrl) ?>" readonly onclick="this.select();">
+                            <button type="button" id="up-copy-link" class="up-link-btn up-link-btn-primary"><i class="fas fa-copy"></i> <span>কপি করুন</span></button>
+                            <a href="<?= htmlspecialchars($authorPublicUrl) ?>" target="_blank" rel="noopener" class="up-link-btn up-link-btn-ghost"><i class="fas fa-arrow-up-right-from-square"></i> দেখুন</a>
+                        </div>
+                        <?php else: ?>
+                        <p class="up-link-sub" style="color:#b45309; margin-bottom: 12px;"><i class="fas fa-triangle-exclamation"></i> আপনার ইউজারনেম এখনো তৈরি হয়নি — নিচে একটি ইউজারনেম দিয়ে সেভ করুন।</p>
+                        <?php endif; ?>
+
+                        <form method="POST" action="<?= URLROOT ?>/user/public_profile" class="up-link-slug-form">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="update_author_slug">
+                            <label class="up-prof-label" for="up-author-slug">আপনার ইউজারনেম (লিংকের শেষ অংশ)</label>
+                            <div class="up-link-prefix">
+                                <span class="up-link-prefix-text"><?= htmlspecialchars(URLROOT) ?>/author/</span>
+                                <input type="text" name="author_slug" id="up-author-slug" class="up-link-input"
+                                       value="<?= htmlspecialchars($authorSlug) ?>"
+                                       placeholder="যেমন: alannur-khan" maxlength="40"
+                                       oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9\-_]+/g, '-');">
+                            </div>
+                            <small class="up-prof-help"><i class="fas fa-info-circle"></i> শুধু ইংরেজি ছোট হাতের অক্ষর (a-z), সংখ্যা (0-9), হাইফেন (-) ও আন্ডারস্কোর (_) ব্যবহার করুন — ৩ থেকে ৪০ অক্ষর।</small>
+                            <button type="submit" class="up-link-btn up-link-btn-primary" style="margin-top: 10px;"><i class="fas fa-floppy-disk"></i> ইউজারনেম সেভ করুন</button>
+                        </form>
+                    </div>
+                    <script>
+                    (function () {
+                        var btn = document.getElementById('up-copy-link');
+                        var field = document.getElementById('up-public-link');
+                        if (!btn || !field) return;
+                        btn.addEventListener('click', function () {
+                            var done = function () {
+                                btn.innerHTML = '<i class="fas fa-check"></i> <span>কপি হয়েছে</span>';
+                                setTimeout(function () { btn.innerHTML = '<i class="fas fa-copy"></i> <span>কপি করুন</span>'; }, 1800);
+                            };
+                            var text = field.value;
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(text).then(done).catch(function () {
+                                    field.select(); document.execCommand('copy'); done();
+                                });
+                            } else {
+                                field.select(); document.execCommand('copy'); done();
+                            }
+                        });
+                    })();
+                    </script>
                 </div>
                 <?php endif; ?>
 
