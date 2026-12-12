@@ -609,7 +609,10 @@ class User extends Controller {
         $seoDesc       = trim((string)($_POST['seo_description'] ?? ''));
         $seoKeywords   = trim((string)($_POST['seo_keywords'] ?? ''));
 
-        if ($title === '' || trim(strip_tags($content)) === '') {
+        $saveAction = (string)($_POST['save_action'] ?? 'submit');
+        $isDraft = ($saveAction === 'draft');
+
+        if (!$isDraft && ($title === '' || trim(strip_tags($content)) === '')) {
             $_SESSION['author_post_msg'] = 'শিরোনাম এবং মূল লেখা অবশ্যই পূরণ করতে হবে।';
             $_SESSION['author_post_msg_tab'] = 'author';
             header('Location: ' . URLROOT . '/user/author');
@@ -617,9 +620,12 @@ class User extends Controller {
         }
 
         $slugSource = $slugInput !== '' ? $slugInput : $title;
-        $slug = trim(preg_replace('~[^\p{L}\p{N}\p{M}]+~u', '-', mb_strtolower($slugSource, 'UTF-8')), '-');
+        $slug = '';
+        if ($slugSource !== '') {
+            $slug = trim(preg_replace('~[^\p{L}\p{N}\p{M}]+~u', '-', mb_strtolower($slugSource, 'UTF-8')), '-');
+        }
         if ($slug === '') {
-            $slug = trim(preg_replace('~[^\p{L}\p{N}\p{M}]+~u', '-', mb_strtolower($title, 'UTF-8')), '-');
+            $slug = 'draft-' . (int)$userId . '-' . time();
         }
 
         $postData = [
@@ -632,16 +638,19 @@ class User extends Controller {
             'seo_title'       => $seoTitle,
             'seo_description' => $seoDesc,
             'seo_keywords'    => $seoKeywords,
+            'status'          => $isDraft ? 'draft' : 'pending',
         ];
 
         $ok = false;
         $isUpdate = false;
+        $savedId = 0;
         try {
             $authorModel = $this->model('AuthorModel');
             $postId = (int)($_POST['post_id'] ?? 0);
             if ($postId > 0 && $authorModel->getPostByIdForAuthor($postId, $userId)) {
                 $isUpdate = true;
                 $ok = (bool)$authorModel->updatePost($postId, $userId, $postData);
+                $savedId = $ok ? $postId : 0;
             } else {
                 $authorName = trim((string)($_SESSION['user_name'] ?? ''));
                 if ($authorName === '') {
@@ -654,7 +663,8 @@ class User extends Controller {
                 }
                 $postData['author'] = $authorName;
                 $postData['author_user_id'] = $userId;
-                $ok = (bool)$authorModel->createPost($postData);
+                $savedId = (int)$authorModel->createPost($postData);
+                $ok = $savedId > 0;
             }
         } catch (\Throwable $e) {
             error_log('User::author_post_save error: ' . $e->getMessage());
@@ -662,6 +672,12 @@ class User extends Controller {
         }
 
         if ($ok) {
+            if ($isDraft) {
+                $_SESSION['author_post_msg'] = 'খসড়া সংরক্ষিত হয়েছে। আপনি যেকোনো সময় ফিরে এসে লেখাটি সম্পূর্ণ করে জমা দিতে পারবেন।';
+                $_SESSION['author_post_msg_tab'] = 'author';
+                header('Location: ' . URLROOT . '/user/author?edit=' . (int)$savedId);
+                exit;
+            }
             $_SESSION['author_post_msg'] = $isUpdate
                 ? 'লেখা আপডেট হয়েছে। অ্যাডমিন অনুমোদনের পরে তা প্রকাশিত হবে।'
                 : 'লেখা জমা হয়েছে। অ্যাডমিন অনুমোদনের পরে তা প্রকাশিত হবে।';

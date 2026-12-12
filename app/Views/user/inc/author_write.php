@@ -21,7 +21,7 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
     </div>
     <?php endif; ?>
 
-    <form id="author-write-form" method="POST" action="<?= URLROOT ?>/user/author_post_save" onsubmit="return prepareUserAuthorSubmit();">
+    <form id="author-write-form" method="POST" action="<?= URLROOT ?>/user/author_post_save" onsubmit="return prepareUserAuthorSubmit(event);">
         <?= csrf_field() ?>
         <?php if ($awIsEdit): ?>
             <input type="hidden" name="post_id" value="<?= (int)($awEdit['id'] ?? 0) ?>">
@@ -119,14 +119,20 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
                                   placeholder="লেখার সংক্ষিপ্ত সারাংশ (লিস্টিং পেজে দেখানো হবে)..."><?= htmlspecialchars((string)($awEdit['excerpt'] ?? '')) ?></textarea>
                     </div>
 
-                    <div class="up-aw-actions">
-                        <button type="submit" class="up-btn-primary">
-                            <i class="fas fa-paper-plane"></i> <?= $awIsEdit ? 'পরিবর্তন সংরক্ষণ করুন' : 'লেখা জমা দিন' ?>
+                    <div class="up-aw-actions" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                        <button type="submit" name="save_action" value="draft" class="up-aw-draft-btn" formnovalidate>
+                            <i class="fas fa-floppy-disk"></i> খসড়া হিসেবে সেভ করুন
+                        </button>
+                        <button type="submit" name="save_action" value="submit" class="up-btn-primary">
+                            <i class="fas fa-paper-plane"></i> <?= $awIsEdit ? 'পরিবর্তন জমা দিন' : 'লেখা জমা দিন' ?>
                         </button>
                         <?php if ($awIsEdit): ?>
                             <a class="up-aw-cancel" href="<?= URLROOT ?>/user/panel"><i class="fas fa-xmark"></i> বাতিল করুন</a>
                         <?php endif; ?>
                     </div>
+                    <small class="up-aw-help" style="display:block; margin-top:8px;">
+                        <i class="fas fa-circle-info"></i> <strong>খসড়া</strong> হিসেবে সেভ করলে লেখাটি শুধু আপনি দেখতে পাবেন — যত দিন খুশি ফিরে এসে সম্পূর্ণ করতে পারবেন। সম্পূর্ণ হলে <strong>লেখা জমা দিন</strong> চাপলে অ্যাডমিনের পর্যালোচনায় যাবে।
+                    </small>
                 </div>
             </div>
         </div>
@@ -135,6 +141,23 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
 
 <!-- Part builder styles -->
 <style>
+    .up-aw-draft-btn {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        color: #334155;
+        padding: 10px 20px;
+        border-radius: 9px;
+        font-weight: 800;
+        font-size: 0.9rem;
+        cursor: pointer;
+        font-family: 'Hind Siliguri', sans-serif;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .up-aw-draft-btn:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+    html.up-dark .up-aw-draft-btn { background: #1a2740 !important; border-color: #2b3d57 !important; color: #c6d3e4 !important; }
+    html.up-dark .up-aw-draft-btn:hover { background: #24344d !important; color: #e8f0fa !important; }
     .aup-builder {
         background: #f8fafc;
         border: 1px solid #e2e8f0;
@@ -356,8 +379,13 @@ $awJsonOpts   = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_
             return parts.filter(p => (p.title || '').trim() !== '' || p.content.replace(/<[^>]*>/g, '').trim() !== '');
         }
 
-        window.prepareUserAuthorSubmit = function () {
+        window.prepareUserAuthorSubmit = function (ev) {
             const html = compileAuthorParts();
+            const submitter = ev && ev.submitter ? ev.submitter : null;
+            const action = submitter && submitter.value ? submitter.value : 'submit';
+            if (action === 'draft') {
+                return true;
+            }
             const title = document.getElementById('aup-title');
             if (title && title.value.trim() === '') {
                 alert('অনুগ্রহ করে লেখার শিরোনাম লিখুন।');

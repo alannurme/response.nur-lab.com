@@ -154,7 +154,7 @@ require_once APPROOT . '/Views/inc/header.php';
     .up-author-write-wrap .ql-snow .ql-picker-options { background: #ffffff; border-color: #cbd5e1; }
     .up-ap-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 18px; margin-top: 18px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
     .up-ap-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
-    .up-ap-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .up-ap-strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
     .up-ap-stat { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 10px 12px; text-align: center; }
     .up-ap-stat-num { display: block; font-size: 1.2rem; font-weight: 800; color: #0f172a; line-height: 1.3; }
     .up-ap-stat-label { display: block; font-size: 0.76rem; font-weight: 700; color: #64748b; }
@@ -166,6 +166,7 @@ require_once APPROOT . '/Views/inc/header.php';
     .up-ap-post-title { color: #0f172a; font-weight: 700; text-decoration: none; display: block; max-width: 420px; overflow-wrap: anywhere; }
     .up-ap-post-title:hover { color: #0f766e; }
     .up-ap-status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; white-space: nowrap; }
+    .up-ap-status-draft { background: #f1f5f9; border: 1px solid #94a3b8; color: #334155; }
     .up-ap-status-pending { background: #fffbeb; border: 1px solid #f59e0b; color: #92400e; }
     .up-ap-status-published { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; }
     .up-ap-status-rejected { background: #fef2f2; border: 1px solid #ef4444; color: #991b1b; }
@@ -328,6 +329,7 @@ require_once APPROOT . '/Views/inc/header.php';
     html.up-dark .up-ap-empty { background: #0f1a2b !important; border-color: #2b3d57 !important; color: #93a5bb !important; }
     html.up-dark .up-ap-link { background: rgba(16, 185, 129, 0.16) !important; border-color: rgba(16, 185, 129, 0.5) !important; color: #6ee7b7 !important; }
     html.up-dark .up-ap-del { background: rgba(239, 68, 68, 0.16) !important; border-color: rgba(239, 68, 68, 0.45) !important; color: #fca5a5 !important; }
+    html.up-dark .up-ap-status-draft { background: #1a2740 !important; border-color: #475569 !important; color: #cbd5e1 !important; }
     html.up-dark .up-ap-status-pending { background: rgba(245, 158, 11, 0.16) !important; border-color: #b45309 !important; color: #fcd34d !important; }
     html.up-dark .up-ap-status-published { background: rgba(16, 185, 129, 0.16) !important; border-color: #10b981 !important; color: #6ee7b7 !important; }
     html.up-dark .up-ap-status-rejected { background: rgba(239, 68, 68, 0.16) !important; border-color: #ef4444 !important; color: #fca5a5 !important; }

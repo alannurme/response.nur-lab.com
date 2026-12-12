@@ -5,7 +5,7 @@
  */
 $apPosts = isset($authorMyPosts) && is_array($authorMyPosts) ? $authorMyPosts : [];
 
-$apCounts = ['total' => 0, 'pending' => 0, 'published' => 0, 'rejected' => 0];
+$apCounts = ['total' => 0, 'draft' => 0, 'pending' => 0, 'published' => 0, 'rejected' => 0];
 foreach ($apPosts as $apRow) {
     $apStatus = (string)($apRow['status'] ?? '');
     $apCounts['total']++;
@@ -15,11 +15,13 @@ foreach ($apPosts as $apRow) {
 }
 
 $apStatusLabels = [
+    'draft'     => 'খসড়া',
     'pending'   => 'অপেক্ষমাণ',
     'published' => 'প্রকাশিত',
     'rejected'  => 'বাতিল',
 ];
 $apStatusClasses = [
+    'draft'     => 'up-ap-status-draft',
     'pending'   => 'up-ap-status-pending',
     'published' => 'up-ap-status-published',
     'rejected'  => 'up-ap-status-rejected',
@@ -40,6 +42,10 @@ $apStatusClasses = [
         <div class="up-ap-stat">
             <span class="up-ap-stat-num"><?= (int)$apCounts['total'] ?></span>
             <span class="up-ap-stat-label">মোট</span>
+        </div>
+        <div class="up-ap-stat">
+            <span class="up-ap-stat-num"><?= (int)$apCounts['draft'] ?></span>
+            <span class="up-ap-stat-label">খসড়া</span>
         </div>
         <div class="up-ap-stat">
             <span class="up-ap-stat-num"><?= (int)$apCounts['pending'] ?></span>
@@ -80,7 +86,7 @@ $apStatusClasses = [
                         $apLabel  = $apStatusLabels[$apState] ?? ($apState !== '' ? $apState : 'অজানা');
                         $apClass  = $apStatusClasses[$apState] ?? 'up-ap-status-pending';
                         $apDate   = !empty($apPost['created_at']) ? date('d M Y', strtotime((string)$apPost['created_at'])) : '-';
-                        $apTitle  = trim((string)($apPost['title'] ?? '')) !== '' ? (string)$apPost['title'] : '(শিরোনামহীন)';
+                        $apTitle  = trim((string)($apPost['title'] ?? '')) !== '' ? (string)$apPost['title'] : '(শিরোনামহীন খসড়া)';
                         ?>
                         <tr>
                             <td>

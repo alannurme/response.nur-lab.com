@@ -4424,11 +4424,11 @@ class Admin extends Controller {
                 FROM posts p
                 LEFT JOIN categories c2 ON p.category_id = c2.id
                 LEFT JOIN customer_users u ON u.id = p.author_user_id
-                WHERE p.author_user_id IS NOT NULL
+                WHERE p.author_user_id IS NOT NULL AND p.status <> 'draft'
                 ORDER BY FIELD(p.status, 'pending', 'published', 'rejected'), p.created_at DESC");
             $posts = $stmt ? ($stmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) : [];
 
-            $countStmt = $db->query("SELECT status, COUNT(*) AS cnt FROM posts WHERE author_user_id IS NOT NULL GROUP BY status");
+            $countStmt = $db->query("SELECT status, COUNT(*) AS cnt FROM posts WHERE author_user_id IS NOT NULL AND status <> 'draft' GROUP BY status");
             if ($countStmt) {
                 foreach (($countStmt->fetchAll(\PDO::FETCH_ASSOC) ?: []) as $row) {
                     $statusKey = (string)($row['status'] ?? '');

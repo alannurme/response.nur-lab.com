@@ -45,8 +45,8 @@ class AuthorModel extends Model {
 
     public function getPostsByAuthor($userId, $limit = null) {
         try {
-            $sql = "SELECT id, title, status, created_at, views, excerpt, featured_image
-                    FROM posts WHERE author_user_id = ? ORDER BY created_at DESC";
+            $sql = "SELECT id, title, status, created_at, updated_at, views, excerpt, featured_image
+                    FROM posts WHERE author_user_id = ? ORDER BY updated_at DESC, created_at DESC";
             if ($limit !== null) {
                 $sql .= " LIMIT " . (int)$limit;
             }
@@ -96,9 +96,12 @@ class AuthorModel extends Model {
 
             $slug = $this->uniqueSlug((string)($data['slug'] ?? ''));
 
+            $status = (string)($data['status'] ?? 'pending');
+            if (!in_array($status, ['draft', 'pending'], true)) { $status = 'pending'; }
+
             $stmt = $this->db->prepare("INSERT INTO posts
                 (category_id, title, slug, content, excerpt, featured_image, author, post_type, status, views, fake_views, created_at, updated_at, author_user_id, seo_title, seo_description, seo_keywords)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 'blog', 'pending', 0, 0, ?, ?, ?, ?, ?, ?)");
+                VALUES (?, ?, ?, ?, ?, ?, ?, 'blog', ?, 0, 0, ?, ?, ?, ?, ?, ?)");
             $ok = $stmt->execute([
                 $categoryId,
                 $title,
@@ -107,6 +110,7 @@ class AuthorModel extends Model {
                 $excerpt,
                 $image,
                 $authorName,
+                $status,
                 $now,
                 $now,
                 $authorUserId > 0 ? $authorUserId : null,
@@ -114,10 +118,11 @@ class AuthorModel extends Model {
                 $seoDesc !== '' ? $seoDesc : null,
                 $seoKeys !== '' ? $seoKeys : null,
             ]);
-            return (bool)$ok;
+            if (!$ok) { return 0; }
+            return (int)$this->db->lastInsertId();
         } catch (\Throwable $e) {
             error_log('AuthorModel::createPost error: ' . $e->getMessage());
-            return false;
+            return 0;
         }
     }
 
@@ -149,11 +154,21 @@ class AuthorModel extends Model {
 
             $slugSource = (string)($data['slug'] ?? '');
             if ($slugSource === '') $slugSource = $title;
+            if ($slugSource === '') $slugSource = (string)($existing['slug'] ?? '');
             $slug = $this->uniqueSlug($slugSource, (int)$id);
+
+            // A published post always goes back to review after any edit.
+            $existingStatus = (string)($existing['status'] ?? '');
+            if ($existingStatus === 'published') {
+                $status = 'pending';
+            } else {
+                $status = (string)($data['status'] ?? 'pending');
+                if (!in_array($status, ['draft', 'pending'], true)) { $status = 'pending'; }
+            }
 
             $stmt = $this->db->prepare("UPDATE posts SET
                     title = ?, slug = ?, category_id = ?, content = ?, excerpt = ?, featured_image = ?,
-                    seo_title = ?, seo_description = ?, seo_keywords = ?, status = 'pending', updated_at = ?
+                    seo_title = ?, seo_description = ?, seo_keywords = ?, status = ?, updated_at = ?
                 WHERE id = ? AND author_user_id = ?");
             return (bool)$stmt->execute([
                 $title,
@@ -165,6 +180,7 @@ class AuthorModel extends Model {
                 $seoTitle !== '' ? $seoTitle : null,
                 $seoDesc !== '' ? $seoDesc : null,
                 $seoKeys !== '' ? $seoKeys : null,
+                $status,
                 $now,
                 (int)$id,
                 (int)$userId,
