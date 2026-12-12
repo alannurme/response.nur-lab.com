@@ -35,7 +35,7 @@ $authorMyPosts = $data['author_my_posts'] ?? [];
     .up-badge { background: rgba(245, 158, 11, 0.22); border: 1px solid rgba(245, 158, 11, 0.45); color: #fef08a; padding: 1px 8px; border-radius: 12px; font-size: 0.76rem; font-weight: 800; }
     .up-section { display: none; }
     .up-section.active { display: block; }
-    .up-card { background: rgba(4, 47, 36, 0.88); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 22px; max-width: 640px; }
+    .up-card { background: rgba(4, 47, 36, 0.88); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 16px; padding: 22px; max-width: none; }
     .up-card-ok { background: rgba(16, 185, 129, 0.16); border: 1px solid #10b981; }
     .up-card-pending { background: rgba(245, 158, 11, 0.16); border: 1px solid #f59e0b; }
     .up-card-rejected { background: rgba(239, 68, 68, 0.16); border: 1px solid #ef4444; }
@@ -110,7 +110,7 @@ $authorMyPosts = $data['author_my_posts'] ?? [];
 </style>
 
 <div style="min-height: 85vh; background: radial-gradient(circle at 50% 15%, #064e3b 0%, #022c22 100%); padding: 28px 18px 60px; color: #e2e8f0; font-family: 'Hind Siliguri', sans-serif;">
-    <div style="max-width: 1240px; margin: 0 auto;">
+    <div style="width: 100%; margin: 0;">
 
         <?php if ($isPreview): ?>
         <div style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a; padding: 12px 18px; border-radius: 12px; margin-bottom: 18px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
@@ -479,7 +479,7 @@ $authorMyPosts = $data['author_my_posts'] ?? [];
                 <!-- 7. Profile Section -->
                 <?php if (!$isPreview && !empty($u['id'])): ?>
                 <div id="up-sec-profile" class="up-section">
-                    <div style="background: rgba(4,47,36,0.88); border: 1px solid rgba(16,185,129,0.3); border-radius: 16px; padding: 22px; max-width: 560px;">
+                    <div style="background: rgba(4,47,36,0.88); border: 1px solid rgba(16,185,129,0.3); border-radius: 16px; padding: 22px; width: 100%; box-sizing: border-box;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #ffffff;"><i class="fas fa-user-edit"></i> প্রোফাইল ও পাসওয়ার্ড আপডেট</h2>
                         <form method="POST">
                             <?= csrf_field() ?>
