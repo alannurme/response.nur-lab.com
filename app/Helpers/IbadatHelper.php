@@ -83,9 +83,19 @@ class IbadatHelper
                 CREATE TABLE IF NOT EXISTS `user_ibadat_settings` (
                     `user_id` INT NOT NULL PRIMARY KEY,
                     `started_on` DATE NULL,
+                    `tracking_enabled` TINYINT(1) NOT NULL DEFAULT 0,
                     `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             ");
+            // পুরোনো ইনস্টলেশনে কলামটি না থাকলে যোগ করা হয়
+            try {
+                $col = $db->query("SHOW COLUMNS FROM `user_ibadat_settings` LIKE 'tracking_enabled'")->fetch();
+                if (!$col) {
+                    $db->exec("ALTER TABLE `user_ibadat_settings` ADD COLUMN `tracking_enabled` TINYINT(1) NOT NULL DEFAULT 0 AFTER `started_on`");
+                }
+            } catch (\Throwable $e2) {
+                // কলাম আগে থেকেই থাকলে কিছু করার নেই
+            }
         } catch (\Throwable $e) {
             error_log('IbadatHelper::ensureTables error: ' . $e->getMessage());
         }
@@ -598,6 +608,40 @@ class IbadatHelper
             return ($d && $d !== '0000-00-00') ? (string)$d : null;
         } catch (\Throwable $e) {
             return null;
+        }
+    }
+
+    /** ট্র্যাকিং চালু আছে কি না (নতুন অ্যাকাউন্টে ডিফল্ট: বন্ধ)। */
+    public static function trackingEnabled($userId)
+    {
+        $userId = (int)$userId;
+        if ($userId <= 0) return false;
+        self::ensureTables();
+        try {
+            $db = \Config\Database::pdoConnect();
+            $st = $db->prepare("SELECT tracking_enabled FROM user_ibadat_settings WHERE user_id = ? LIMIT 1");
+            $st->execute([$userId]);
+            $v = $st->fetchColumn();
+            if ($v === false || $v === null) return false;
+            return (int)$v === 1;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /** ট্র্যাকিং চালু / বন্ধ করা। */
+    public static function setTrackingEnabled($userId, $enabled)
+    {
+        $userId = (int)$userId;
+        if ($userId <= 0) return false;
+        self::ensureTables();
+        try {
+            $db = \Config\Database::pdoConnect();
+            $st = $db->prepare("INSERT INTO user_ibadat_settings (user_id, tracking_enabled) VALUES (?, ?)
+                                ON DUPLICATE KEY UPDATE tracking_enabled = VALUES(tracking_enabled)");
+            return (bool)$st->execute([$userId, $enabled ? 1 : 0]);
+        } catch (\Throwable $e) {
+            return false;
         }
     }
 

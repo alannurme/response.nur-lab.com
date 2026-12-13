@@ -540,7 +540,18 @@ class User extends Controller {
             } elseif ($action === 'ibadat_start') {
                 require_once APPPATH . 'Helpers/IbadatHelper.php';
                 $mode = (string)($_POST['start_mode'] ?? 'today');
-                if ($mode === 'clear') {
+                if ($mode === 'off') {
+                    $ok = \App\Helpers\IbadatHelper::setTrackingEnabled($targetUserId, false);
+                    $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                        $ok ? 'ইবাদত ট্র্যাকিং বন্ধ করা হয়েছে।' : 'পরিবর্তন করা সম্ভব হয়নি।';
+                } elseif ($mode === 'on') {
+                    $ok = \App\Helpers\IbadatHelper::setTrackingEnabled($targetUserId, true);
+                    if ($ok && empty(\App\Helpers\IbadatHelper::trackingStart($targetUserId))) {
+                        $ok = \App\Helpers\IbadatHelper::setTrackingStart($targetUserId, \App\Helpers\IbadatHelper::today());
+                    }
+                    $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                        $ok ? 'ইবাদত ট্র্যাকিং চালু করা হয়েছে।' : 'পরিবর্তন করা সম্ভব হয়নি।';
+                } elseif ($mode === 'clear') {
                     $ok = \App\Helpers\IbadatHelper::setTrackingStart($targetUserId, '');
                     $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
                         $ok ? 'ট্র্যাকিং শুরুর তারিখ সরানো হয়েছে।' : 'পরিবর্তন করা সম্ভব হয়নি।';
@@ -550,11 +561,85 @@ class User extends Controller {
                         $_SESSION['user_panel_flash_error'] = 'সঠিক তারিখ নির্বাচন করুন।';
                     } else {
                         $ok = \App\Helpers\IbadatHelper::setTrackingStart($targetUserId, $date);
+                        if ($ok) { \App\Helpers\IbadatHelper::setTrackingEnabled($targetUserId, true); }
                         $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
-                            $ok ? 'ট্র্যাকিং শুরুর তারিখ সংরক্ষণ করা হয়েছে।' : 'সংরক্ষণ করা সম্ভব হয়নি।';
+                            $ok ? ($mode === 'restart'
+                                    ? 'ট্র্যাকিং আজ থেকে আবার শুরু হয়েছে।'
+                                    : 'ট্র্যাকিং শুরুর তারিখ সংরক্ষণ করা হয়েছে।')
+                                : 'সংরক্ষণ করা সম্ভব হয়নি।';
                     }
                 }
                 header('Location: ' . URLROOT . '/user/ibadat?view=report');
+                exit;
+            } elseif ($action === 'quran_plan_save') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                $ok = \App\Helpers\UserPanelHelper::savePlan($targetUserId, [
+                    'daily_goal'  => (int)($_POST['daily_goal'] ?? 0),
+                    'khatm_days'  => (int)($_POST['khatm_days'] ?? 0),
+                    'start_surah' => (int)($_POST['start_surah'] ?? 1),
+                    'start_ayah'  => (int)($_POST['start_ayah'] ?? 1),
+                    'start_date'  => (string)($_POST['start_date'] ?? ''),
+                ]);
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'পড়ার প্ল্যান সংরক্ষণ করা হয়েছে।' : 'প্ল্যান সংরক্ষণ করা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/quran_plan');
+                exit;
+            } elseif ($action === 'dua_add') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                $ok = \App\Helpers\UserPanelHelper::addDua($targetUserId, $_POST);
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'দুআটি সংগ্রহে যোগ করা হয়েছে।' : 'দুআ যোগ করা সম্ভব হয়নি — শিরোনাম লিখুন।';
+                header('Location: ' . URLROOT . '/user/duas');
+                exit;
+            } elseif ($action === 'dua_preset') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                $ok = \App\Helpers\UserPanelHelper::addPresetDua($targetUserId, (string)($_POST['preset_key'] ?? ''));
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'দুআটি সংগ্রহে যোগ করা হয়েছে।' : 'দুআ যোগ করা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/duas');
+                exit;
+            } elseif ($action === 'dua_delete') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                $ok = \App\Helpers\UserPanelHelper::deleteDua($targetUserId, (int)($_POST['dua_id'] ?? 0));
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'দুআটি মুছে ফেলা হয়েছে।' : 'মুছে ফেলা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/duas');
+                exit;
+            } elseif ($action === 'dua_favorite') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                \App\Helpers\UserPanelHelper::toggleFavorite($targetUserId, (int)($_POST['dua_id'] ?? 0));
+                header('Location: ' . URLROOT . '/user/duas');
+                exit;
+            } elseif ($action === 'settings_save') {
+                require_once APPPATH . 'Helpers/UserPanelHelper.php';
+                $ok = \App\Helpers\UserPanelHelper::saveSettings($targetUserId, $_POST);
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'সেটিংস সংরক্ষণ করা হয়েছে।' : 'সেটিংস সংরক্ষণ করা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/settings');
+                exit;
+            } elseif ($action === 'change_password') {
+                $cur = (string)($_POST['current_password'] ?? '');
+                $new = (string)($_POST['new_password'] ?? '');
+                $rep = (string)($_POST['confirm_password'] ?? '');
+                $stored = (string)($user['password'] ?? '');
+                $valid = ($stored !== '' && password_verify($cur, $stored)) || ($stored !== '' && ($stored === $cur || $stored === md5($cur)));
+                if (!$valid) {
+                    $_SESSION['user_panel_flash_error'] = 'বর্তমান পাসওয়ার্ড সঠিক নয়।';
+                } elseif (strlen($new) < 6) {
+                    $_SESSION['user_panel_flash_error'] = 'নতুন পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে।';
+                } elseif ($new !== $rep) {
+                    $_SESSION['user_panel_flash_error'] = 'নতুন পাসওয়ার্ড ও নিশ্চিতকরণ মিলছে না।';
+                } else {
+                    try {
+                        $dbPw = \Config\Database::pdoConnect();
+                        $dbPw->prepare("UPDATE customer_users SET password = ? WHERE id = ?")
+                             ->execute([password_hash($new, PASSWORD_DEFAULT), (int)$targetUserId]);
+                        $_SESSION['user_panel_flash_success'] = 'পাসওয়ার্ড পরিবর্তন করা হয়েছে।';
+                    } catch (\Throwable $e) {
+                        $_SESSION['user_panel_flash_error'] = 'পাসওয়ার্ড পরিবর্তন করা সম্ভব হয়নি।';
+                    }
+                }
+                header('Location: ' . URLROOT . '/user/settings');
                 exit;
             } elseif ($action === 'ask_question') {
                 $qText = trim((string)($_POST['question'] ?? ''));
@@ -777,6 +862,7 @@ class User extends Controller {
             'reports' => \App\Helpers\IbadatHelper::allReports($targetUserId),
             'hijri'   => $hijriSummary,
             'started_on' => \App\Helpers\IbadatHelper::trackingStart($targetUserId),
+            'tracking_enabled' => \App\Helpers\IbadatHelper::trackingEnabled($targetUserId),
             'calendar' => $hijriCalendar,
             'weekday_labels' => \App\Helpers\IbadatHelper::HIJRI_WEEKDAYS,
             'names'   => [
@@ -784,6 +870,19 @@ class User extends Controller {
                 'dhikr'   => \App\Helpers\IbadatHelper::DHIKR,
             ],
         ];
+
+        // পড়ার প্ল্যান, দুআর সংগ্রহ, প্যানেল সেটিংস ও আমার মন্তব্য
+        require_once APPPATH . 'Helpers/UserPanelHelper.php';
+        $qLastReadForPlan = $quranState['last_read'] ?? null;
+        $data['quran_plan'] = \App\Helpers\UserPanelHelper::plan($targetUserId);
+        $data['quran_plan_progress'] = \App\Helpers\UserPanelHelper::planProgress($targetUserId, $qLastReadForPlan);
+        $data['duas'] = \App\Helpers\UserPanelHelper::duas($targetUserId);
+        $data['dua_presets'] = \App\Helpers\UserPanelHelper::presetDuas();
+        $data['panel_settings'] = \App\Helpers\UserPanelHelper::settings($targetUserId);
+        $data['my_comments'] = \App\Helpers\UserPanelHelper::myComments($targetUserId, (string)($user['email'] ?? ''));
+        $data['surah_ayahs'] = \App\Helpers\UserPanelHelper::SURAH_AYAHS;
+        $data['surah_names'] = \App\Helpers\UserPanelHelper::SURAH_NAMES;
+
         if (!empty($_SESSION['user_panel_flash_success'])) {
             $flashSuccess = $_SESSION['user_panel_flash_success'];
             unset($_SESSION['user_panel_flash_success']);
@@ -811,11 +910,17 @@ class User extends Controller {
                 'user/notifications'    => 'notifications',
                 'user/community'        => 'community',
                 'user/ibadat'           => 'ibadat',
+                'user/quran_plan'       => 'quran-plan',
+                'user/duas'             => 'duas',
+                'user/settings'         => 'settings',
+                'user/comments'         => 'my-comments',
                 'user/questions'        => 'qa',
                 'user/profile'          => 'profile',
                 'user/author'           => 'author',
                 'user/my_posts'         => 'my_posts',
                 'user/public_profile'   => 'public_profile',
+                'user/quran'            => 'quran-reader',
+                'user/hadith'           => 'hadith-reader',
             ];
             $data['active_tab'] = $tabMap[$path] ?? 'overview';
         }
@@ -1175,6 +1280,9 @@ class User extends Controller {
         } elseif ($type === 'last_read') {
             $db->prepare("INSERT INTO user_quran_last_read (user_id, surah_num, ayah_num, surah_name) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE surah_num = VALUES(surah_num), ayah_num = VALUES(ayah_num), surah_name = VALUES(surah_name)")
                 ->execute([$userId, $surah, $ayah, $surahName]);
+            // পড়ার প্ল্যানের দৈনিক হিসাব আপডেট
+            require_once APPPATH . 'Helpers/UserPanelHelper.php';
+            \App\Helpers\UserPanelHelper::addReading($userId, $surah, $ayah);
         }
 
         echo json_encode(['success' => true]);

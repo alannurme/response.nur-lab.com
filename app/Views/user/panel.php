@@ -62,6 +62,15 @@ $ibFast      = (string)($ibadat['fast'] ?? '');
 $ibDhikr     = $ibadat['dhikr'] ?? ['by_phrase'=>[], 'total'=>0];
 $ibReports   = $ibadat['reports'] ?? ['weekly'=>[], 'monthly'=>[], 'yearly'=>[]];
 $ibStartedOn = (string)($ibadat['started_on'] ?? '');
+$ibTrackingOn = (bool)($ibadat['tracking_enabled'] ?? true);
+$qPlan       = $data['quran_plan'] ?? [];
+$qPlanProg   = $data['quran_plan_progress'] ?? [];
+$duas        = $data['duas'] ?? [];
+$duaPresets  = $data['dua_presets'] ?? [];
+$panelSet    = $data['panel_settings'] ?? [];
+$myComments  = $data['my_comments'] ?? [];
+$surahAyahs  = $data['surah_ayahs'] ?? [];
+$surahNames  = $data['surah_names'] ?? [];
 $ibHijri     = $ibadat['hijri'] ?? ['label'=>'', 'month_name'=>'', 'month_ar'=>'', 'day_bn'=>'', 'year_bn'=>''];
 $ibCalendar  = $ibadat['calendar'] ?? ['cells'=>[], 'month_name'=>'', 'month_ar'=>'', 'year_bn'=>'', 'prev'=>[], 'next'=>[], 'days'=>30];
 $ibWeekdays  = $ibadat['weekday_labels'] ?? ['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র'];
@@ -77,17 +86,23 @@ $panelTitleMap = [
     'quran-bookmarks'  => 'কুরআন বুকমার্ক',
     'quran-notes'      => 'আয়াত নোট',
     'quran-hifz'       => 'হিফয অগ্রগতি',
-    'hadith-bookmarks' => 'হাদিস বুকমার্ক',
-    'saved-posts'      => 'আর্টিকেল বুকমার্ক',
-    'highlights'       => 'মার্ক করা অংশ',
-    'notifications'    => 'নোটিফিকেশন',
-    'community'        => 'কমিউনিটি মেসেজ',
+    'hadith-bookmarks' => 'সংরক্ষিত হাদিস',
+    'saved-posts'      => 'সংরক্ষিত নিবন্ধ',
+    'highlights'       => 'চিহ্নিত অংশ',
+    'notifications'    => 'বিজ্ঞপ্তি',
+    'community'        => 'কমিউনিটি বার্তা',
     'ibadat'           => 'ইবাদত',
     'qa'               => 'প্রশ্নোত্তর',
     'profile'          => 'প্রোফাইল',
     'author'           => 'লেখক প্যানেল',
     'my_posts'         => 'আমার লেখা',
+    'quran-plan'       => 'পড়ার পরিকল্পনা',
+    'duas'             => 'দুআর সংগ্রহ',
+    'settings'         => 'সেটিংস',
+    'my-comments'      => 'আমার মন্তব্য',
     'public_profile'   => 'পাবলিক প্রোফাইল',
+    'quran-reader'     => 'কুরআন পড়ুন',
+    'hadith-reader'    => 'হাদিস পড়ুন',
 ];
 $panelTitle = $panelTitleMap[$activeTab] ?? 'ইউজার প্যানেল';
 $panelIconMap = [
@@ -105,7 +120,13 @@ $panelIconMap = [
     'profile'          => 'fa-user-edit',
     'author'           => 'fa-pen-nib',
     'my_posts'         => 'fa-file-lines',
+    'quran-plan'       => 'fa-bullseye',
+    'duas'             => 'fa-hands-praying',
+    'settings'         => 'fa-gear',
+    'my-comments'      => 'fa-comment-dots',
     'public_profile'   => 'fa-id-card-clip',
+    'quran-reader'     => 'fa-quran',
+    'hadith-reader'    => 'fa-book',
 ];
 $panelIcon = $panelIconMap[$activeTab] ?? 'fa-gauge-high';
 $panelSub = 'স্বাগতম, ' . ($u['name'] ?? 'ব্যবহারকারী') . ' — আপনার সব কার্যক্রম এক জায়গায়।';
@@ -456,6 +477,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-nav-btn:hover { background: #f8fafc; color: #0f172a; }
     .up-nav-btn.active { background: #f0f4f9; border-color: transparent; color: #0f172a; font-weight: 700; box-shadow: none; }
     .up-badge { font-size: 0.7rem; padding: 0 7px; line-height: 18px; }
+    .up-nav-sub-btn .up-badge { font-size: 0.68rem; padding: 0 6px; line-height: 17px; }
     .up-side-actions { margin: 10px 4px 0; padding-top: 10px; gap: 0; }
     .up-side-actions .up-nav-btn { justify-content: flex-start; }
     .up-side-actions .up-nav-btn > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -800,6 +822,84 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ib-start-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
     .up-ib-date { padding: 9px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.86rem; font-weight: 600; }
     html.up-dark .up-ib-date { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    /* ---- পড়ার পরিকল্পনা ---- */
+    .up-plan-hero { background: linear-gradient(150deg, #f5f3ff, #faf5ff); border: 1px solid #ddd6fe; border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; }
+    .up-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+    .up-plan-title { font-size: 1.1rem; font-weight: 800; color: #4c1d95; display: flex; align-items: center; gap: 8px; }
+    .up-plan-pct { font-size: 1.5rem; font-weight: 800; color: #6d28d9; }
+    .up-plan-today { background: #ffffff; border: 1px solid #ddd6fe; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+    .up-plan-today-lbl { font-size: 0.72rem; font-weight: 800; color: #7c3aed; letter-spacing: 0.3px; }
+    .up-plan-today-range { font-size: 1.02rem; font-weight: 800; color: #4c1d95; margin-top: 3px; line-height: 1.5; }
+    .up-plan-today-meta { font-size: 0.76rem; color: #64748b; font-weight: 600; margin-top: 4px; }
+    .up-plan-bar { height: 9px; background: #ede9fe; border-radius: 999px; overflow: hidden; margin-top: 8px; }
+    .up-plan-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #a78bfa, #6d28d9); border-radius: 999px; }
+    .up-plan-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin-top: 14px; }
+    .up-plan-stat { background: #ffffff; border: 1px solid #e9d5ff; border-radius: 11px; padding: 10px 12px; }
+    .up-plan-stat-l { font-size: 0.7rem; color: #7c3aed; font-weight: 700; }
+    .up-plan-stat-v { font-size: 1.02rem; font-weight: 800; color: #4c1d95; margin-top: 2px; }
+    .up-plan-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+    .up-plan-day { text-align: center; }
+    .up-plan-day-b { height: 54px; display: flex; align-items: flex-end; justify-content: center; background: #f8fafc; border-radius: 8px; overflow: hidden; }
+    .up-plan-day-b > i { display: block; width: 100%; background: linear-gradient(180deg, #a78bfa, #7c3aed); border-radius: 8px 8px 0 0; }
+    .up-plan-day-n { font-size: 0.62rem; color: #94a3b8; font-weight: 700; margin-top: 3px; }
+    .up-plan-day-v { font-size: 0.66rem; color: #6d28d9; font-weight: 800; }
+    .up-plan-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+    .up-plan-field label { display: block; font-size: 0.74rem; font-weight: 800; color: #475569; margin-bottom: 5px; }
+    .up-plan-field input, .up-plan-field select { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; font-weight: 600; box-sizing: border-box; }
+    html.up-dark .up-plan-hero { background: #1e1b4b; border-color: #312e81; }
+    html.up-dark .up-plan-title, html.up-dark .up-plan-today-range, html.up-dark .up-plan-stat-v { color: #c4b5fd; }
+    html.up-dark .up-plan-today, html.up-dark .up-plan-stat { background: #0f1c2e; border-color: #312e81; }
+    html.up-dark .up-plan-day-b { background: #0a1320; }
+    html.up-dark .up-plan-field input, html.up-dark .up-plan-field select { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    /* ---- দুআর সংগ্রহ ---- */
+    .up-dua-form { display: grid; gap: 10px; }
+    .up-dua-form input, .up-dua-form textarea { width: 100%; padding: 9px 11px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.88rem; box-sizing: border-box; }
+    .up-dua-form textarea[dir="rtl"] { font-size: 1.05rem; line-height: 1.9; text-align: right; }
+    .up-dua-presets { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 6px; }
+    .up-dua-presets button { background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; border-radius: 999px; padding: 6px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .up-dua-presets button:hover { background: #ede9fe; border-color: #c4b5fd; }
+    .up-dua-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 13px 15px; margin-bottom: 10px; }
+    .up-dua-item.fav { border-color: #fcd34d; background: #fffbeb; }
+    .up-dua-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .up-dua-name { font-size: 0.96rem; font-weight: 800; color: #0f172a; }
+    .up-dua-ar { font-size: 1.15rem; line-height: 2; color: #1e293b; text-align: right; margin: 6px 0; }
+    .up-dua-bn { font-size: 0.88rem; color: #475569; line-height: 1.7; }
+    .up-dua-ref { font-size: 0.72rem; color: #94a3b8; font-weight: 700; margin-top: 6px; }
+    .up-dua-actions { display: flex; gap: 6px; }
+    .up-dua-actions button { background: none; border: 1px solid #e2e8f0; border-radius: 8px; padding: 4px 9px; font-size: 0.72rem; color: #64748b; cursor: pointer; font-family: inherit; }
+    .up-dua-actions button:hover { border-color: #c4b5fd; color: #6d28d9; }
+    html.up-dark .up-dua-item { background: #0a1320; border-color: #1e2b40; }
+    html.up-dark .up-dua-name, html.up-dark .up-dua-ar { color: #e2e8f0; }
+    html.up-dark .up-dua-bn { color: #b8c7da; }
+    html.up-dark .up-dua-form input, html.up-dark .up-dua-form textarea { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    /* ---- সেটিংস ---- */
+    .up-set-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid #eef2f7; }
+    .up-set-row:last-child { border-bottom: none; }
+    .up-set-lbl { font-size: 0.9rem; font-weight: 700; color: #0f172a; }
+    .up-set-sub { font-size: 0.76rem; color: #94a3b8; font-weight: 600; margin-top: 2px; }
+    .up-set-switch { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+    .up-set-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .up-set-switch span { position: absolute; inset: 0; background: #cbd5e1; border-radius: 999px; cursor: pointer; transition: background .18s; }
+    .up-set-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; background: #fff; border-radius: 50%; transition: transform .18s; }
+    .up-set-switch input:checked + span { background: #10b981; }
+    .up-set-switch input:checked + span::after { transform: translateX(20px); }
+    .up-set-form { display: grid; gap: 11px; max-width: 420px; }
+    .up-set-form input { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.9rem; box-sizing: border-box; }
+    html.up-dark .up-set-lbl { color: #e2e8f0; }
+    html.up-dark .up-set-row { border-bottom-color: #1e2b40; }
+    html.up-dark .up-set-form input { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    /* ---- আমার মন্তব্য ---- */
+    .up-cmt-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px; padding: 12px 14px; margin-bottom: 10px; }
+    .up-cmt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+    .up-cmt-post { font-size: 0.8rem; font-weight: 800; color: #0f766e; text-decoration: none; }
+    .up-cmt-post:hover { text-decoration: underline; }
+    .up-cmt-date { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
+    .up-cmt-txt { font-size: 0.9rem; color: #334155; line-height: 1.7; }
+    .up-cmt-badge { font-size: 0.7rem; font-weight: 800; border-radius: 999px; padding: 2px 10px; }
+    .up-cmt-badge.approved { background: #dcfce7; color: #15803d; }
+    .up-cmt-badge.pending { background: #fef3c7; color: #92400e; }
+    html.up-dark .up-cmt-item { background: #0a1320; border-color: #1e2b40; }
+    html.up-dark .up-cmt-txt { color: #b8c7da; }
     .up-ib-fast { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 16px; font-size: 0.86rem; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; }
     .up-ib-fast:hover { border-color: var(--fc); color: var(--fc); }
     .up-ib-fast.active { background: var(--fc); border-color: var(--fc); color: #fff; }
@@ -851,6 +951,36 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ib-cal-today-lbl { font-size: 0.7rem; color: #15803d; font-weight: 700; }
     .up-ib-cal-today-val { font-size: 1rem; font-weight: 800; color: #14532d; }
     .up-ib-cal-tag { margin-left: auto; font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 4px 11px; }
+    .up-ib-cal-navgrp { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .up-ib-cal-sel { background: #fff; border: 1px solid #e2e8f0; border-radius: 9px; color: #334155; font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 5px 7px; cursor: pointer; max-width: 106px; }
+    html.up-dark .up-ib-cal-sel { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
+    .up-ib-track { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; }
+    .up-ib-track.on { background: #ecfdf5; border-color: #a7f3d0; }
+    .up-ib-track.off { background: #fef2f2; border-color: #fecaca; }
+    .up-ib-track-ic { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1rem; }
+    .up-ib-track.on .up-ib-track-ic { background: #10b981; color: #fff; }
+    .up-ib-track.off .up-ib-track-ic { background: #ef4444; color: #fff; }
+    .up-ib-track-txt { min-width: 0; }
+    .up-ib-track-txt b { display: block; font-size: 0.92rem; color: #0f172a; }
+    .up-ib-track-txt span { font-size: 0.78rem; color: #64748b; }
+    .up-ib-track-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    html.up-dark .up-ib-track { background: #0f1c2e; border-color: #1e2b40; }
+    html.up-dark .up-ib-track-txt b { color: #e2e8f0; }
+    .up-ib-zikr-total { margin-left: auto; font-size: 0.78rem; font-weight: 800; color: #b45309; background: #fffbeb; border: 1px solid #fcd34d; border-radius: 999px; padding: 3px 11px; }
+    html.up-dark .up-ib-zikr-total { background: #2a1e05; border-color: #78350f; color: #fbbf24; }
+    .up-ib-zikr-goal { margin: 10px 0 12px; min-width: 170px; }
+    .up-ib-zikr-goal-top { display: flex; justify-content: space-between; gap: 10px; font-size: 0.7rem; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
+    .up-ib-zikr-goal-top b { color: #b45309; }
+    .up-ib-zikr-bar { height: 8px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+    .up-ib-zikr-bar > span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #f59e0b, #f97316); transition: width 0.25s ease; }
+    .up-ib-zikr-bar.done > span { background: linear-gradient(90deg, #10b981, #059669); }
+    html.up-dark .up-ib-zikr-bar { background: #1e2b40; }
+    .up-ib-zikr-chips { display: flex; gap: 6px; margin-top: 9px; flex-wrap: wrap; }
+    .up-ib-zikr-chips button { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 4px 12px; font-size: 0.74rem; font-weight: 800; color: #475569; cursor: pointer; font-family: inherit; }
+    .up-ib-zikr-chips button.active { background: #b45309; border-color: #b45309; color: #fff; }
+    html.up-dark .up-ib-zikr-chips button { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
+    .up-ib-tap.pulse { animation: upTapPulse 0.22s ease; }
+    @keyframes upTapPulse { 0% { transform: scale(1); } 45% { transform: scale(0.94); } 100% { transform: scale(1); } }
     .up-ib-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
     .up-ib-cal-nav { width: 32px; height: 32px; border-radius: 50%; background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
     .up-ib-cal-nav:hover { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
@@ -902,6 +1032,15 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ibw-hijri-val { font-size: 0.92rem; font-weight: 800; color: #4c1d95; }
     /* ---- ড্যাশবোর্ড হিজরি ক্যালেন্ডার ---- */
     .up-hc { background: linear-gradient(160deg, #faf5ff, #f5f3ff); border: 1px solid #ddd6fe; border-radius: 14px; padding: 13px; margin-bottom: 14px; }
+    .up-hc-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 9px; }
+    .up-hc-nav-btn { width: 27px; height: 27px; border-radius: 8px; background: #fff; border: 1px solid #ddd6fe; color: #6d28d9; display: flex; align-items: center; justify-content: center; text-decoration: none; font-size: 0.72rem; flex-shrink: 0; transition: background .15s, border-color .15s, color .15s; }
+    .up-hc-nav-btn:hover { background: #f5f3ff; border-color: #c4b5fd; color: #4c1d95; }
+    html.up-dark .up-hc-nav-btn { background: #0a1320; border-color: #312e81; color: #c4b5fd; }
+    html.up-dark .up-hc-nav-btn:hover { background: #1e1b4b; border-color: #4c1d95; color: #ddd6fe; }
+    .up-hc-nav { justify-content: center; }
+    .up-hc-sel { flex: 1 1 0; min-width: 0; max-width: 110px; background: #fff; border: 1px solid #ddd6fe; border-radius: 8px; color: #4c1d95; font-family: inherit; font-size: 0.78rem; font-weight: 800; padding: 5px 6px; cursor: pointer; }
+    .up-hc-sel-year { max-width: 96px; }
+    html.up-dark .up-hc-sel { background: #0a1320; border-color: #312e81; color: #c4b5fd; }
     .up-hc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .up-hc-month-bn { font-size: 1.32rem; font-weight: 800; color: #4c1d95; line-height: 1.15; }
     .up-hc-month-ar { font-size: 0.86rem; font-weight: 700; color: #7c3aed; margin-top: 1px; }
@@ -957,20 +1096,42 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     html.up-dark .up-ibw-bar { background: #1e2b40; }
     /* ---------------- Collapsible sidebar group ---------------- */
     .up-nav-group { margin-bottom: 6px; }
-    .up-nav-parent { width: 100%; margin-bottom: 0; font-size: 0.92rem; font-weight: 700; }
+    .up-nav-parent { width: 100%; margin-bottom: 0; font-size: 0.87rem; font-weight: 600; }
     .up-nav-parent.active { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
     .up-nav-right { display: flex; align-items: center; gap: 6px; }
     .up-nav-caret { font-size: 0.7rem; color: #94a3b8; transition: transform 0.22s ease; }
     .up-nav-group.open .up-nav-caret { transform: rotate(180deg); }
-    .up-nav-sub { display: none; padding: 4px 0 2px 6px; margin: 4px 0 0 8px; border-left: 2px solid #ede9fe; }
+    .up-nav-sub { display: none; padding: 2px 0 2px 4px; margin: 2px 0 0 8px; border-left: 2px solid #ede9fe; }
     .up-nav-group.open .up-nav-sub { display: block; }
-    .up-nav-sub-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin-bottom: 3px; border-radius: 9px; border: 1px solid transparent; color: #475569; font-size: 0.92rem; font-weight: 700; text-decoration: none; transition: background 0.15s, color 0.15s; }
+    .up-nav-sub-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 4px 10px; margin-bottom: 1px; border-radius: 6px; border: 1px solid transparent; color: #475569; font-family: 'Hind Siliguri', sans-serif; font-size: 0.87rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; text-decoration: none; transition: background 0.15s, color 0.15s; }
+    .up-nav-sub-btn > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .up-nav-sub-btn > span:first-child i { width: 16px; margin-right: 0 !important; font-size: 0.86rem; text-align: center; flex-shrink: 0; }
+    .up-nav-sub-btn.active { font-weight: 700; }
     .up-nav-sub-btn:hover { background: #f5f3ff; color: #6d28d9; }
     .up-nav-sub-btn.active { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
     html.up-dark .up-nav-parent.active { background: #1e1b4b; border-color: #312e81; color: #c4b5fd; }
     html.up-dark .up-nav-sub { border-left-color: #312e81; }
     html.up-dark .up-nav-sub-btn { color: #94a3b8; }
     html.up-dark .up-nav-sub-btn:hover, html.up-dark .up-nav-sub-btn.active { background: #1e1b4b; border-color: #312e81; color: #c4b5fd; }
+    /* ---------------- Embedded Quran / Hadith reader ---------------- */
+    .up-rd-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+    .up-rd-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid #eef2f7; background: linear-gradient(135deg, #f8fafc, #fff); }
+    .up-rd-bar-txt { min-width: 0; }
+    .up-rd-bar-txt b { display: block; font-size: 0.92rem; color: #0f172a; }
+    .up-rd-bar-txt span { font-size: 0.78rem; color: #64748b; }
+    .up-rd-bar-actions { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+    .up-rd-link { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff; color: #334155; font-size: 0.8rem; font-weight: 700; text-decoration: none; }
+    .up-rd-link:hover { border-color: #94a3b8; color: #0f172a; background: #f1f5f9; }
+    .up-rd-frame { display: block; width: 100%; height: calc(100vh - 260px); min-height: 620px; border: 0; background: #0b1220; }
+    html.up-dark .up-rd-wrap { background: #0b1220; border-color: #1e2b40; }
+    html.up-dark .up-rd-bar { background: #0f1c2e; border-color: #1e2b40; }
+    html.up-dark .up-rd-bar-txt b { color: #e2e8f0; }
+    html.up-dark .up-rd-link { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
+html.up-dark .up-rd-frame { background: #0b1220; }
+html.up-dark .up-rd-link:hover { border-color: #3b4d6b; color: #e8f0fa; background: #1a2740; }
+    @media (max-width: 900px) {
+        .up-rd-frame { height: calc(100vh - 220px); min-height: 520px; }
+    }
     /* ---------------- Community chat ---------------- */
     .up-cm-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
     .up-cm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-bottom: 1px solid #eef2f7; background: linear-gradient(135deg, #f8fafc, #fff); }
@@ -1237,14 +1398,14 @@ document.addEventListener('DOMContentLoaded', function () {
                 <a href="<?= URLROOT ?>/user/panel" class="up-nav-btn <?= $activeTab === 'overview' ? 'active' : '' ?>">
                     <span><i class="fas fa-th-large" style="width: 18px; color: #059669;"></i> ড্যাশবোর্ড</span>
                 </a>
-                <a href="<?= URLROOT ?>/quran" class="up-nav-btn"><span><i class="fas fa-quran" style="width: 18px; color: #059669;"></i> কুরআন পড়ুন</span></a>
-                <a href="<?= URLROOT ?>/hadith/ben-bukhari/1" class="up-nav-btn"><span><i class="fas fa-book" style="width: 18px; color: #1d4ed8;"></i> হাদিস পড়ুন</span></a>
+                <a href="<?= URLROOT ?>/user/quran" class="up-nav-btn <?= $activeTab === 'quran-reader' ? 'active' : '' ?>"><span><i class="fas fa-quran" style="width: 18px; color: #059669;"></i> কুরআন পড়ুন</span></a>
+                <a href="<?= URLROOT ?>/user/hadith" class="up-nav-btn <?= $activeTab === 'hadith-reader' ? 'active' : '' ?>"><span><i class="fas fa-book" style="width: 18px; color: #1d4ed8;"></i> হাদিস পড়ুন</span></a>
                 <a href="<?= URLROOT ?>/user/notifications" class="up-nav-btn <?= $activeTab === 'notifications' ? 'active' : '' ?>">
-                    <span><i class="fas fa-bell" style="width: 18px; color: #b45309;"></i> নোটিফিকেশন</span>
+                    <span><i class="fas fa-bell" style="width: 18px; color: #b45309;"></i> বিজ্ঞপ্তি</span>
                     <?php if ($notifUnread > 0): ?><span class="up-badge" style="background: #ef4444; color: #fff;"><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span><?php endif; ?>
                 </a>
                 <a href="<?= URLROOT ?>/user/community" class="up-nav-btn <?= $activeTab === 'community' ? 'active' : '' ?>">
-                    <span><i class="fas fa-comments" style="width: 18px; color: #0891b2;"></i> কমিউনিটি মেসেজ</span>
+                    <span><i class="fas fa-comments" style="width: 18px; color: #0891b2;"></i> কমিউনিটি বার্তা</span>
                     <?php if ($cCount > 0): ?><span class="up-badge"><?= $cCount > 999 ? '999+' : $cCount ?></span><?php endif; ?>
                 </a>
                 <?php $ibOpen = $activeTab === 'ibadat' ? 'open' : ''; ?>
@@ -1287,27 +1448,42 @@ document.addEventListener('DOMContentLoaded', function () {
                     <span class="up-badge"><?= count($qHifz) ?></span>
                 </a>
                 <a href="<?= URLROOT ?>/user/hadith_bookmarks" class="up-nav-btn <?= $activeTab === 'hadith-bookmarks' ? 'active' : '' ?>">
-                    <span><i class="fas fa-bookmark" style="width: 18px; color: #1d4ed8;"></i> হাদিস বুকমার্ক</span>
+                    <span><i class="fas fa-bookmark" style="width: 18px; color: #1d4ed8;"></i> সংরক্ষিত হাদিস</span>
                     <span class="up-badge"><?= count($hBookmarks) ?></span>
                 </a>
-                <div class="up-nav-label">আর্টিকেল</div>
+                <a href="<?= URLROOT ?>/user/quran_plan" class="up-nav-btn <?= $activeTab === 'quran-plan' ? 'active' : '' ?>">
+                    <span><i class="fas fa-bullseye" style="width: 18px; color: #7c3aed;"></i> পড়ার পরিকল্পনা</span>
+                    <?php if (!empty($qPlanProg['active'])): ?><span class="up-badge"><?= (int)round($qPlanProg['pct']) ?>%</span><?php endif; ?>
+                </a>
+                <a href="<?= URLROOT ?>/user/duas" class="up-nav-btn <?= $activeTab === 'duas' ? 'active' : '' ?>">
+                    <span><i class="fas fa-hands-praying" style="width: 18px; color: #0f766e;"></i> দুআর সংগ্রহ</span>
+                    <?php if (count($duas) > 0): ?><span class="up-badge"><?= count($duas) ?></span><?php endif; ?>
+                </a>
+                <div class="up-nav-label">নিবন্ধ</div>
                 <a href="<?= URLROOT ?>/user/saved_posts" class="up-nav-btn <?= $activeTab === 'saved-posts' ? 'active' : '' ?>">
-                    <span><i class="fas fa-bookmark" style="width: 18px; color: #b45309;"></i> আর্টিকেল বুকমার্ক</span>
+                    <span><i class="fas fa-bookmark" style="width: 18px; color: #b45309;"></i> সংরক্ষিত নিবন্ধ</span>
                     <span class="up-badge"><?= (int)$postBookmarkCount ?></span>
                 </a>
                 <a href="<?= URLROOT ?>/user/highlights" class="up-nav-btn <?= $activeTab === 'highlights' ? 'active' : '' ?>">
-                    <span><i class="fas fa-highlighter" style="width: 18px; color: #7c3aed;"></i> মার্ক করা অংশ</span>
+                    <span><i class="fas fa-highlighter" style="width: 18px; color: #7c3aed;"></i> চিহ্নিত অংশ</span>
                     <span class="up-badge"><?= (int)$postHighlightCount ?></span>
+                </a>
+                <a href="<?= URLROOT ?>/user/comments" class="up-nav-btn <?= $activeTab === 'my-comments' ? 'active' : '' ?>">
+                    <span><i class="fas fa-comment-dots" style="width: 18px; color: #0891b2;"></i> আমার মন্তব্য</span>
+                    <?php if (count($myComments) > 0): ?><span class="up-badge"><?= count($myComments) ?></span><?php endif; ?>
                 </a>
                 <div class="up-nav-label">প্রশ্নোত্তর</div>
                 <a href="<?= URLROOT ?>/user/questions" class="up-nav-btn <?= $activeTab === 'qa' ? 'active' : '' ?>">
-                    <span><i class="fas fa-question-circle" style="width: 18px; color: #be185d;"></i> প্রশ্নোত্তর (Q&amp;A)</span>
+                    <span><i class="fas fa-question-circle" style="width: 18px; color: #be185d;"></i> প্রশ্নোত্তর</span>
                     <span class="up-badge"><?= count($myQuestions) ?></span>
                 </a>
                 <?php if (!$isPreview && !empty($u['id'])): ?>
                 <div class="up-nav-label">অ্যাকাউন্ট</div>
                 <a href="<?= URLROOT ?>/user/profile" class="up-nav-btn <?= $activeTab === 'profile' ? 'active' : '' ?>">
                     <span><i class="fas fa-user-edit" style="width: 18px; color: #475569;"></i> প্রোফাইল</span>
+                </a>
+                <a href="<?= URLROOT ?>/user/settings" class="up-nav-btn <?= $activeTab === 'settings' ? 'active' : '' ?>">
+                    <span><i class="fas fa-gear" style="width: 18px; color: #64748b;"></i> সেটিংস</span>
                 </a>
                 <div class="up-nav-label">লেখালেখি</div>
                 <a href="<?= URLROOT ?>/user/author" class="up-nav-btn <?= $activeTab === 'author' ? 'active' : '' ?>">
@@ -1346,18 +1522,18 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
                     <div class="up-pagehead-actions">
                         <div class="up-notif-wrap" id="up-notif-wrap">
-                            <button type="button" class="up-notif-btn<?= $notifUnread > 0 ? ' has-unread' : '' ?>" id="up-notif-btn" aria-expanded="false" aria-label="নোটিফিকেশন">
+                            <button type="button" class="up-notif-btn<?= $notifUnread > 0 ? ' has-unread' : '' ?>" id="up-notif-btn" aria-expanded="false" aria-label="বিজ্ঞপ্তি">
                                 <i class="fas fa-bell"></i>
                                 <span class="up-notif-badge" id="up-notif-badge" style="<?= $notifUnread > 0 ? '' : 'display:none;' ?>"><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span>
                             </button>
                             <div class="up-notif-panel" id="up-notif-panel">
                                 <div class="up-notif-head">
-                                    <strong><i class="fas fa-bell"></i> নোটিফিকেশন</strong>
+                                    <strong><i class="fas fa-bell"></i> বিজ্ঞপ্তি</strong>
                                     <a href="<?= URLROOT ?>/user/notifications" class="up-notif-all">সব দেখুন</a>
                                 </div>
                                 <div class="up-notif-list" id="up-notif-list">
                                     <?php if (empty($notifications)): ?>
-                                        <div class="up-notif-empty">এখনও কোনো নোটিফিকেশন নেই।</div>
+                                        <div class="up-notif-empty">এখনও কোনো বিজ্ঞপ্তি নেই।</div>
                                     <?php else: ?>
                                         <?php foreach (array_slice($notifications, 0, 8) as $n): ?>
                                             <a class="up-notif-item<?= empty($n['is_read']) ? ' unread' : '' ?>" href="<?= htmlspecialchars($n['link'] ?: (URLROOT . '/user/notifications')) ?>">
@@ -1382,6 +1558,44 @@ document.addEventListener('DOMContentLoaded', function () {
                     </div>
                 </header>
 
+                <!-- Quran Reader (embedded public page) -->
+                <div id="up-sec-quran-reader" class="up-section <?= $activeTab === 'quran-reader' ? 'active' : '' ?>">
+                    <div class="up-rd-wrap">
+                        <div class="up-rd-bar">
+                            <div class="up-rd-bar-txt">
+                                <b><i class="fas fa-quran"></i> আল-কুরআনুল কারীম</b>
+                                <span>এখানেই পড়ুন — বুকমার্ক, নোট ও সর্বশেষ পঠিত অবস্থান পাবলিক পেজের সাথে স্বয়ংক্রিয়ভাবে মিলে থাকে।</span>
+                            </div>
+                            <div class="up-rd-bar-actions">
+                                <a class="up-rd-link" href="<?= URLROOT ?>/user/bookmarks"><i class="fas fa-star"></i> আমার বুকমার্ক</a>
+                                <a class="up-rd-link" href="<?= URLROOT ?>/quran" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> নতুন ট্যাবে</a>
+                            </div>
+                        </div>
+                        <iframe class="up-rd-frame" title="কুরআন পড়ুন"
+                            src="<?= URLROOT ?>/quran?embed=1"
+                            loading="lazy" referrerpolicy="same-origin"></iframe>
+                    </div>
+                </div>
+
+                <!-- Hadith Reader (embedded public page) -->
+                <div id="up-sec-hadith-reader" class="up-section <?= $activeTab === 'hadith-reader' ? 'active' : '' ?>">
+                    <div class="up-rd-wrap">
+                        <div class="up-rd-bar">
+                            <div class="up-rd-bar-txt">
+                                <b><i class="fas fa-book"></i> হাদিস শরীফ</b>
+                                <span>এখানেই পড়ুন — বুকমার্ক করা হাদিস পাবলিক পেজ এবং এখানে দুই জায়গাতেই দেখা যাবে।</span>
+                            </div>
+                            <div class="up-rd-bar-actions">
+                                <a class="up-rd-link" href="<?= URLROOT ?>/user/hadith_bookmarks"><i class="fas fa-bookmark"></i> সংরক্ষিত হাদিস</a>
+                                <a class="up-rd-link" href="<?= URLROOT ?>/hadith/ben-bukhari/1" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> নতুন ট্যাবে</a>
+                            </div>
+                        </div>
+                        <iframe class="up-rd-frame" title="হাদিস পড়ুন"
+                            src="<?= URLROOT ?>/hadith/ben-bukhari/1?embed=1"
+                            loading="lazy" referrerpolicy="same-origin"></iframe>
+                    </div>
+                </div>
+
                 <!-- 1. Overview Section -->
                 <div id="up-sec-overview" class="up-section <?= $activeTab === 'overview' ? 'active' : '' ?>">
                     <div class="up-ov-grid">
@@ -1391,9 +1605,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         ['href' => URLROOT . '/user/bookmarks', 'label' => 'কুরআন বুকমার্ক', 'value' => count($qBookmarks), 'color' => '#2563eb', 'icon' => 'fa-star'],
                         ['href' => URLROOT . '/user/notes', 'label' => 'ব্যক্তিগত নোট', 'value' => count($qNotes), 'color' => '#0f766e', 'icon' => 'fa-sticky-note'],
                         ['href' => URLROOT . '/user/hifz', 'label' => 'হিফয (মুখস্থ)', 'value' => count($qHifz), 'color' => '#10b981', 'icon' => 'fa-brain'],
-                        ['href' => URLROOT . '/user/hadith_bookmarks', 'label' => 'হাদিস বুকমার্ক', 'value' => count($hBookmarks), 'color' => '#3b82f6', 'icon' => 'fa-bookmark'],
-                        ['href' => URLROOT . '/user/saved_posts', 'label' => 'আর্টিকেল বুকমার্ক', 'value' => $postBookmarkCount, 'color' => '#7c3aed', 'icon' => 'fa-newspaper'],
-                        ['href' => URLROOT . '/user/highlights', 'label' => 'মার্ক করা অংশ', 'value' => $postHighlightCount, 'color' => '#ca8a04', 'icon' => 'fa-highlighter'],
+                        ['href' => URLROOT . '/user/hadith_bookmarks', 'label' => 'সংরক্ষিত হাদিস', 'value' => count($hBookmarks), 'color' => '#3b82f6', 'icon' => 'fa-bookmark'],
+                        ['href' => URLROOT . '/user/saved_posts', 'label' => 'সংরক্ষিত নিবন্ধ', 'value' => $postBookmarkCount, 'color' => '#7c3aed', 'icon' => 'fa-newspaper'],
+                        ['href' => URLROOT . '/user/highlights', 'label' => 'চিহ্নিত অংশ', 'value' => $postHighlightCount, 'color' => '#ca8a04', 'icon' => 'fa-highlighter'],
                         ['href' => URLROOT . '/user/questions', 'label' => 'আমার প্রশ্ন (Q&amp;A)', 'value' => count($myQuestions), 'color' => '#db2777', 'icon' => 'fa-circle-question'],
                     ];
                     ?>
@@ -1412,7 +1626,29 @@ document.addEventListener('DOMContentLoaded', function () {
                             <a href="<?= URLROOT ?>/user/ibadat?view=roja" class="up-ibw-more">রোজার ক্যালেন্ডার <i class="fas fa-arrow-right"></i></a>
                         </div>
                     <div class="up-hc">
-                        <div class="up-hc-top">
+                        <div class="up-hc-nav" data-up-cal data-base="<?= URLROOT ?>/user/panel?">
+                            <?php
+                                $hcYear  = (int)($ibCalendar['year'] ?? 0);
+                                $hcMonth = (int)($ibCalendar['month'] ?? 1);
+                                if ($hcYear <= 0) { $hcYear = (int)($ibHijri['year'] ?? 1447); }
+                                if ($hcMonth < 1 || $hcMonth > 12) { $hcMonth = 1; }
+                                $hcMonths = \App\Helpers\IbadatHelper::HIJRI_MONTHS;
+                                $hcYFrom  = max(1380, $hcYear - 10);
+                                $hcYTo    = min(1520, $hcYear + 10);
+                            ?>
+                            <a class="up-hc-nav-btn" href="<?= URLROOT ?>/user/panel?hy=<?= (int)$ibCalendar['prev']['y'] ?>&amp;hm=<?= (int)$ibCalendar['prev']['m'] ?>" title="আগের মাস" aria-label="আগের মাস"><i class="fas fa-angle-left"></i></a>
+                            <select class="up-hc-sel" data-up-hm aria-label="হিজরি মাস">
+                                <?php foreach ($hcMonths as $mi => $mn): ?>
+                                    <option value="<?= (int)$mi ?>" <?= (int)$mi === $hcMonth ? 'selected' : '' ?>><?= htmlspecialchars($mn) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <select class="up-hc-sel up-hc-sel-year" data-up-hy aria-label="হিজরি বছর">
+                                <?php for ($yy = $hcYFrom; $yy <= $hcYTo; $yy++): ?>
+                                    <option value="<?= $yy ?>" <?= $yy === $hcYear ? 'selected' : '' ?>><?= \App\Helpers\IbadatHelper::bnNumber($yy) ?></option>
+                                <?php endfor; ?>
+                            </select>
+                            <a class="up-hc-nav-btn" href="<?= URLROOT ?>/user/panel?hy=<?= (int)$ibCalendar['next']['y'] ?>&amp;hm=<?= (int)$ibCalendar['next']['m'] ?>" title="পরের মাস" aria-label="পরের মাস"><i class="fas fa-angle-right"></i></a>
+                        </div><div class="up-hc-top">
                             <div class="up-hc-month">
                                 <div class="up-hc-month-bn"><?= htmlspecialchars($ibCalendar['month_name'] ?: '—') ?></div>
                                 <div class="up-hc-month-ar" dir="rtl"><?= htmlspecialchars($ibCalendar['month_ar'] ?: '') ?></div>
@@ -1471,7 +1707,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php if ($notifUnread > 0): ?>
                     <a class="up-ov-alert" href="<?= URLROOT ?>/user/notifications">
                         <i class="fas fa-bell"></i>
-                        <span>আপনার <strong><?= (int)$notifUnread ?></strong>টি নতুন নোটিফিকেশন অপেক্ষা করছে</span>
+                        <span>আপনার <strong><?= (int)$notifUnread ?></strong>টি নতুন বিজ্ঞপ্তি অপেক্ষা করছে</span>
                         <i class="fas fa-arrow-right"></i>
                     </a>
                     <?php endif; ?>
@@ -1486,7 +1722,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="up-ov-card">
                         <h3 class="up-ov-h"><i class="fas fa-clock-rotate-left"></i> সাম্প্রতিক কার্যক্রম</h3>
                         <?php if (empty($activityTimeline)): ?>
-                            <p class="up-ov-empty">এখনো কোনো কার্যক্রম নেই। কুরআন পড়া বা আর্টিকেল বুকমার্ক করে শুরু করুন।</p>
+                            <p class="up-ov-empty">এখনো কোনো কার্যক্রম নেই। কুরআন পড়া বা সংরক্ষিত নিবন্ধ করে শুরু করুন।</p>
                         <?php else: ?>
                             <ul class="up-tl">
                                 <?php foreach ($activityTimeline as $act): ?>
@@ -1515,9 +1751,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             <?php endforeach; endif; ?>
                         </div>
                         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px;">
-                            <h3 style="margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; color: #1d4ed8;"><i class="fas fa-bookmark"></i> সাম্প্রতিক হাদিস বুকমার্ক</h3>
+                            <h3 style="margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; color: #1d4ed8;"><i class="fas fa-bookmark"></i> সাম্প্রতিক সংরক্ষিত হাদিস</h3>
                             <?php if (empty($hBookmarks)): ?>
-                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো হাদিস বুকমার্ক করা হয়নি।</p>
+                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো সংরক্ষিত হাদিস করা হয়নি।</p>
                             <?php else: foreach (array_slice($hBookmarks, 0, 5) as $hb): ?>
                                 <div style="padding: 9px 12px; background: #f8fafc; border-radius: 9px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                                     <a href="<?= URLROOT ?>/hadith/<?= urlencode($hb['book_key']) ?>/1" style="color: #1d4ed8; font-weight: 700; text-decoration: none;"><?= htmlspecialchars($hb['book_name'] ?: $hb['book_key']) ?> — #<?= htmlspecialchars($hb['hadith_num']) ?></a>
@@ -1720,7 +1956,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <a href="<?= URLROOT ?>/ask"><i class="fas fa-circle-question"></i> প্রশ্ন করুন</a>
                             <a href="<?= URLROOT ?>/prayer_times"><i class="fas fa-mosque"></i> নামাজের সময়</a>
                             <a href="<?= URLROOT ?>/user/profile"><i class="fas fa-user-pen"></i> প্রোফাইল</a>
-                            <a href="<?= URLROOT ?>/user/notifications"><i class="fas fa-bell"></i> নোটিফিকেশন</a>
+                            <a href="<?= URLROOT ?>/user/notifications"><i class="fas fa-bell"></i> বিজ্ঞপ্তি</a>
                         </div>
                     </div>
 
@@ -1815,7 +2051,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #1d4ed8;"><i class="fas fa-bookmark"></i> সেভকৃত হাদিস (<?= count($hBookmarks) ?>টি)</h2>
                         <?php if (empty($hBookmarks)): ?>
-                            <p style="color: #64748b;">এখনো কোনো হাদিস বুকমার্ক করা হয়নি।</p>
+                            <p style="color: #64748b;">এখনো কোনো সংরক্ষিত হাদিস করা হয়নি।</p>
                         <?php else: foreach ($hBookmarks as $hb): ?>
                             <div style="background: #f8fafc; border: 1px solid #bfdbfe; border-radius: 10px; padding: 14px; margin-bottom: 10px;">
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
@@ -1844,7 +2080,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <div class="up-art-card">
                         <h2 class="up-art-title" style="color: #b45309;"><i class="fas fa-bookmark"></i> বুকমার্ক করা আর্টিকেল (<?= count($postBookmarks) ?>টি)</h2>
                         <?php if (empty($postBookmarks)): ?>
-                            <p style="color: #64748b; margin: 0;">এখনো কোনো আর্টিকেল বুকমার্ক করা হয়নি। আর্টিকেল পড়ার সময় উপরের <strong>বুকমার্ক</strong> বাটনে চাপ দিলে সেটি এখানে জমা হবে।</p>
+                            <p style="color: #64748b; margin: 0;">এখনো কোনো সংরক্ষিত নিবন্ধ করা হয়নি। আর্টিকেল পড়ার সময় উপরের <strong>বুকমার্ক</strong> বাটনে চাপ দিলে সেটি এখানে জমা হবে।</p>
                         <?php else: foreach ($postBookmarks as $pb): ?>
                             <div class="up-art-row">
                                 <div class="up-art-row-main">
@@ -1870,7 +2106,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 <!-- Saved text highlights -->
                 <div id="up-sec-highlights" class="up-section <?= $activeTab === 'highlights' ? 'active' : '' ?>">
                     <div class="up-art-card">
-                        <h2 class="up-art-title" style="color: #7c3aed;"><i class="fas fa-highlighter"></i> মার্ক করা অংশ (<?= count($postHighlights) ?>টি)</h2>
+                        <h2 class="up-art-title" style="color: #7c3aed;"><i class="fas fa-highlighter"></i> চিহ্নিত অংশ (<?= count($postHighlights) ?>টি)</h2>
                         <p style="color: #64748b; font-size: 0.88rem; margin: 0 0 14px;">আর্টিকেলের ভেতরে লেখা সিলেক্ট করে “এই অংশ মার্ক করুন” চাপলে সেই লাইনগুলো এখানে জমা থাকে। পোস্ট থেকে ওই লেখা মুছে গেলে মার্কটি স্বয়ংক্রিয়ভাবে বাদ পড়ে যায়।</p>
                         <?php if (empty($postHighlights)): ?>
                             <p style="color: #64748b; margin: 0;">এখনো কোনো অংশ মার্ক করা হয়নি।</p>
@@ -1898,9 +2134,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 <div id="up-sec-notifications" class="up-section <?= $activeTab === 'notifications' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                         <div>
-                            <h2 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #b45309;"><i class="fas fa-bell"></i> আপনার নোটিফিকেশন</h2>
+                            <h2 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #b45309;"><i class="fas fa-bell"></i> আপনার বিজ্ঞপ্তি</h2>
                             <p style="margin: 4px 0 0; font-size: 0.86rem; color: #64748b;">
-                                <?= $notifUnread > 0 ? ($notifUnread . 'টি অপঠিত নোটিফিকেশন আছে') : 'সব নোটিফিকেশন পঠিত' ?>
+                                <?= $notifUnread > 0 ? ($notifUnread . 'টি অপঠিত বিজ্ঞপ্তি আছে') : 'সব বিজ্ঞপ্তি পঠিত' ?>
                             </p>
                         </div>
                         <?php if ($notifUnread > 0): ?>
@@ -1917,8 +2153,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php if (empty($notifications)): ?>
                         <div style="background: #ffffff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 40px 20px; text-align: center; color: #64748b;">
                             <i class="fas fa-bell-slash" style="font-size: 2rem; color: #cbd5e1;"></i>
-                            <p style="margin: 12px 0 0; font-weight: 700;">এখনও কোনো নোটিফিকেশন নেই।</p>
-                            <p style="margin: 4px 0 0; font-size: 0.88rem;">প্রশ্নের উত্তর এলে এখানে নোটিফিকেশন দেখতে পাবেন।</p>
+                            <p style="margin: 12px 0 0; font-weight: 700;">এখনও কোনো বিজ্ঞপ্তি নেই।</p>
+                            <p style="margin: 4px 0 0; font-size: 0.88rem;">প্রশ্নের উত্তর এলে এখানে বিজ্ঞপ্তি দেখতে পাবেন।</p>
                         </div>
                     <?php else: ?>
                         <div class="up-notif-cards">
@@ -1937,7 +2173,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             <?php endif; ?>
                                         </div>
                                     </div>
-                                    <form action="<?= URLROOT ?>/user/notifications" method="POST" style="margin: 0;" onsubmit="return confirm('এই নোটিফিকেশনটি মুছে ফেলতে চান?');">
+                                    <form action="<?= URLROOT ?>/user/notifications" method="POST" style="margin: 0;" onsubmit="return confirm('এই বিজ্ঞপ্তিটি মুছে ফেলতে চান?');">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="delete_notification">
                                         <input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
@@ -1963,6 +2199,64 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
 
+
+                    <div class="up-ib-card up-ib-start">
+                        <h3 class="up-ib-card-title"><i class="fas fa-flag-checkered"></i> ট্র্যাকিং নিয়ন্ত্রণ</h3>
+                        <div class="up-ib-track <?= $ibTrackingOn ? 'on' : 'off' ?>">
+                            <span class="up-ib-track-ic"><i class="fas <?= $ibTrackingOn ? 'fa-play' : 'fa-pause' ?>"></i></span>
+                            <div class="up-ib-track-txt">
+                                <b><?= $ibTrackingOn ? 'ট্র্যাকিং চালু আছে' : 'ট্র্যাকিং বন্ধ আছে' ?></b>
+                                <span>
+                                    <?php if ($ibTrackingOn): ?>
+                                        <?= $ibStartedOn !== '' ? htmlspecialchars(\App\Helpers\IbadatHelper::bnDate($ibStartedOn)) . ' থেকে হিসাব রাখা হচ্ছে' : 'আজ থেকে হিসাব রাখা হচ্ছে' ?>
+                                    <?php else: ?>
+                                        হিসাব রাখা হচ্ছে না — চাইলে আবার চালু করুন
+                                    <?php endif; ?>
+                                </span>
+                            </div>
+                            <div class="up-ib-track-actions">
+                                <?php if ($ibTrackingOn): ?>
+                                    <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="ibadat_start">
+                                        <input type="hidden" name="start_mode" value="restart">
+                                        <button type="submit" class="up-ib-fast" style="--fc: #6d28d9;"><i class="fas fa-rotate"></i> আজ থেকে রিস্টার্ট</button>
+                                    </form>
+                                    <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="ibadat_start">
+                                        <input type="hidden" name="start_mode" value="off">
+                                        <button type="submit" class="up-ib-fast" style="--fc: #b91c1c;"><i class="fas fa-power-off"></i> বন্ধ করুন</button>
+                                    </form>
+                                <?php else: ?>
+                                    <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="ibadat_start">
+                                        <input type="hidden" name="start_mode" value="on">
+                                        <button type="submit" class="up-ib-fast" style="--fc: #15803d;"><i class="fas fa-play"></i> চালু করুন</button>
+                                    </form>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <p class="up-ib-hint">ট্র্যাকিং চালু থাকলে নামাজ, রোজা ও জিকিরের হিসাব রাখা হয়। বন্ধ করলে নতুন হিসাব যোগ হবে না, পুরোনো রিপোর্ট মুছে যাবে না।</p>
+                        <div class="up-ib-start-row">
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_start">
+                                <input type="hidden" name="start_mode" value="custom">
+                                <input type="date" name="start_date" value="<?= htmlspecialchars($ibStartedOn !== '' ? $ibStartedOn : $ibToday) ?>" max="<?= htmlspecialchars($ibToday) ?>" class="up-ib-date">
+                                <button type="submit" class="up-ib-fast" style="--fc: #0f766e;"><i class="fas fa-calendar-check"></i> নির্বাচিত তারিখ থেকে শুরু</button>
+                            </form>
+                            <?php if ($ibStartedOn !== ''): ?>
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_start">
+                                <input type="hidden" name="start_mode" value="clear">
+                                <button type="submit" class="up-ib-fast" style="--fc: #64748b;"><i class="fas fa-eraser"></i> শুরুর তারিখ সরান</button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
 
                     <?php if ($ibView === 'namaz'): ?>
                     <div class="up-ib-card">
@@ -2019,11 +2313,42 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endif; ?>
                     </div>
                     <?php endif; ?>
-                    <?php if ($ibView === 'roja'): ?>                    <div class="up-ib-card">                        <h3 class="up-ib-card-title"><i class="fas fa-calendar-days"></i> রোজার হিজরি ক্যালেন্ডার                            <span class="up-ib-muted"><?= htmlspecialchars($ibCalendar['month_name']) ?> <?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি</span>                        </h3>                        <div class="up-ib-cal-today">                            <span class="up-ib-cal-today-ic"><i class="fas fa-moon"></i></span>                            <div>                                <div class="up-ib-cal-today-lbl">আজকের আরবি তারিখ</div>                                <div class="up-ib-cal-today-val"><?= htmlspecialchars($ibHijri['label']) ?></div>                            </div>                            <?php if (!empty($ibHijri['today_fast'])): ?>                                <span class="up-ib-cal-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1a; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>                            <?php endif; ?>                        </div>                        <div class="up-ib-cal-head">                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['prev']['y'] ?>&hm=<?= (int)$ibCalendar['prev']['m'] ?>" title="আগের মাস"><i class="fas fa-chevron-left"></i></a>                            <div class="up-ib-cal-title">                                <strong><?= htmlspecialchars($ibCalendar['month_name']) ?> <span dir="rtl" style="font-size:0.9em;color:#94a3b8;"><?= htmlspecialchars($ibCalendar['month_ar']) ?></span></strong>                                <small><?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি · <?= \App\Helpers\IbadatHelper::bnNumber($ibCalendar['days']) ?> দিন</small>                            </div>                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['next']['y'] ?>&hm=<?= (int)$ibCalendar['next']['m'] ?>" title="পরের মাস"><i class="fas fa-chevron-right"></i></a>                        </div>                        <div class="up-ib-cal-grid">                            <?php foreach ($ibWeekdays as $wd): ?><div class="up-ib-cal-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>                            <?php foreach ($ibCalendar['cells'] as $cell): ?>                                <?php if (!empty($cell['empty'])): ?>                                    <div class="up-ib-cal-cell empty"></div>                                <?php else: ?>                                    <div class="up-ib-cal-cell <?= !empty($cell['is_today']) ? 'today' : '' ?> <?= !empty($cell['past']) ? 'past' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">                                        <span class="up-ib-cal-d"><?= htmlspecialchars($cell['day_bn']) ?></span>                                        <span class="up-ib-cal-g"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>                                        <?php if (!empty($cell['fast'])): ?><i class="up-ib-cal-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>                                    </div>                                <?php endif; ?>                            <?php endforeach; ?>                        </div>                        <div class="up-ib-cal-legend">                            <span><i class="up-ib-cal-dot" style="background:#15803d;"></i> রমজান</span>                            <span><i class="up-ib-cal-dot" style="background:#0f766e;"></i> আইয়ামে বীজ</span>                            <span><i class="up-ib-cal-dot" style="background:#64748b;"></i> সোম/বৃহস্পতি</span>                            <span><i class="up-ib-cal-dot" style="background:#0891b2;"></i> আশুরা</span>                            <span><i class="up-ib-cal-dot" style="background:#7c3aed;"></i> আরাফাহ</span>                        </div>                    </div>                    <?php endif; ?>
+                    <?php if ($ibView === 'roja'): ?>                    <div class="up-ib-card">                        <h3 class="up-ib-card-title"><i class="fas fa-calendar-days"></i> রোজার হিজরি ক্যালেন্ডার                            <span class="up-ib-muted"><?= htmlspecialchars($ibCalendar['month_name']) ?> <?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি</span>                        </h3>                        <div class="up-ib-cal-today">                            <span class="up-ib-cal-today-ic"><i class="fas fa-moon"></i></span>                            <div>                                <div class="up-ib-cal-today-lbl">আজকের আরবি তারিখ</div>                                <div class="up-ib-cal-today-val"><?= htmlspecialchars($ibHijri['label']) ?></div>                            </div>                            <?php if (!empty($ibHijri['today_fast'])): ?>                                <span class="up-ib-cal-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1a; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>                            <?php endif; ?>                        </div>                        <div class="up-ib-cal-head">
+                            <?php
+                                $ibcYear  = (int)($ibCalendar['year'] ?? 0);
+                                $ibcMonth = (int)($ibCalendar['month'] ?? 1);
+                                if ($ibcYear <= 0) { $ibcYear = (int)($ibHijri['year'] ?? 1447); }
+                                if ($ibcMonth < 1 || $ibcMonth > 12) { $ibcMonth = 1; }
+                                $ibcMonths = \App\Helpers\IbadatHelper::HIJRI_MONTHS;
+                                $ibcYFrom  = max(1380, $ibcYear - 10);
+                                $ibcYTo    = min(1520, $ibcYear + 10);
+                            ?>
+                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['prev']['y'] ?>&hm=<?= (int)$ibCalendar['prev']['m'] ?>" title="আগের মাস" aria-label="আগের মাস"><i class="fas fa-chevron-left"></i></a>
+                            <div class="up-ib-cal-navgrp" data-up-cal data-base="<?= URLROOT ?>/user/ibadat?view=roja&amp;">
+                                <select class="up-ib-cal-sel" data-up-hm aria-label="হিজরি মাস">
+                                    <?php foreach ($ibcMonths as $mi => $mn): ?>
+                                        <option value="<?= (int)$mi ?>" <?= (int)$mi === $ibcMonth ? 'selected' : '' ?>><?= htmlspecialchars($mn) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <select class="up-ib-cal-sel" data-up-hy aria-label="হিজরি বছর">
+                                    <?php for ($yy = $ibcYFrom; $yy <= $ibcYTo; $yy++): ?>
+                                        <option value="<?= $yy ?>" <?= $yy === $ibcYear ? 'selected' : '' ?>><?= \App\Helpers\IbadatHelper::bnNumber($yy) ?></option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['next']['y'] ?>&hm=<?= (int)$ibCalendar['next']['m'] ?>" title="পরের মাস" aria-label="পরের মাস"><i class="fas fa-chevron-right"></i></a>
+                        </div>
+                        <div class="up-ib-cal-title" style="margin-bottom:12px;">
+                            <strong><?= htmlspecialchars($ibCalendar['month_name']) ?> <span dir="rtl" style="font-size:0.9em;color:#94a3b8;"><?= htmlspecialchars($ibCalendar['month_ar']) ?></span></strong>
+                            <small><?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি · <?= \App\Helpers\IbadatHelper::bnNumber($ibCalendar['days']) ?> দিন</small>
+                        </div><div class="up-ib-cal-grid">                            <?php foreach ($ibWeekdays as $wd): ?><div class="up-ib-cal-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>                            <?php foreach ($ibCalendar['cells'] as $cell): ?>                                <?php if (!empty($cell['empty'])): ?>                                    <div class="up-ib-cal-cell empty"></div>                                <?php else: ?>                                    <div class="up-ib-cal-cell <?= !empty($cell['is_today']) ? 'today' : '' ?> <?= !empty($cell['past']) ? 'past' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">                                        <span class="up-ib-cal-d"><?= htmlspecialchars($cell['day_bn']) ?></span>                                        <span class="up-ib-cal-g"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>                                        <?php if (!empty($cell['fast'])): ?><i class="up-ib-cal-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>                                    </div>                                <?php endif; ?>                            <?php endforeach; ?>                        </div>                        <div class="up-ib-cal-legend">                            <span><i class="up-ib-cal-dot" style="background:#15803d;"></i> রমজান</span>                            <span><i class="up-ib-cal-dot" style="background:#0f766e;"></i> আইয়ামে বীজ</span>                            <span><i class="up-ib-cal-dot" style="background:#64748b;"></i> সোম/বৃহস্পতি</span>                            <span><i class="up-ib-cal-dot" style="background:#0891b2;"></i> আশুরা</span>                            <span><i class="up-ib-cal-dot" style="background:#7c3aed;"></i> আরাফাহ</span>                        </div>                    </div>                    <?php endif; ?>
                     <?php if ($ibView === 'zikir'): ?>
+                    <?php $ibZikrTotal = 0; foreach ($ibDhikrNames as $pk0 => $pn0) { $ibZikrTotal += (int)($ibDhikr['by_phrase'][$pk0] ?? 0); } ?>
                     <div class="up-ib-card">
-                        <h3 class="up-ib-card-title">জিকির ও তাসবিহ</h3>
-                        <p class="up-ib-hint">জিকির বেছে নিয়ে বড় বাটনে চাপ দিন, প্রতিটি চাপে গণনা বাড়বে এবং নিজে থেকেই সেভ হবে।</p>
+                        <h3 class="up-ib-card-title"><i class="fas fa-circle-dot"></i> জিকির ও তাসবিহ
+                            <span class="up-ib-zikr-total">আজকের মোট <b id="up-ib-total"><?= \App\Helpers\IbadatHelper::bnNumber($ibZikrTotal) ?></b></span>
+                        </h3>
+                        <p class="up-ib-hint">জিকির বেছে নিন, তারপর বড় বাটনে চাপ দিন। প্রতিটি চাপ সাথে সাথেই সেভ হয়।</p>
                         <div class="up-ib-phrases">
                             <?php foreach ($ibDhikrNames as $pk => $pname): ?>
                                 <button type="button" class="up-ib-phrase <?= $pk === 'subhanallah' ? 'active' : '' ?>" data-phrase="<?= htmlspecialchars($pk) ?>"><?= htmlspecialchars($pname) ?></button>
@@ -2037,6 +2362,16 @@ document.addEventListener('DOMContentLoaded', function () {
                             <div class="up-ib-tasbih-side">
                                 <div class="up-ib-tasbih-lbl">নির্বাচিত জিকির</div>
                                 <div class="up-ib-tasbih-name" id="up-ib-current"><?= htmlspecialchars($ibDhikrNames['subhanallah'] ?? '') ?></div>
+                                <div class="up-ib-zikr-goal">
+                                    <div class="up-ib-zikr-goal-top"><span>লক্ষ্য</span><b id="up-ib-goal-lbl">৩৩</b></div>
+                                    <div class="up-ib-zikr-bar" id="up-ib-goal-bar-wrap"><span id="up-ib-goal-bar"></span></div>
+                                    <div class="up-ib-zikr-chips" id="up-ib-goal-chips">
+                                        <button type="button" data-goal="33" class="active">৩৩</button>
+                                        <button type="button" data-goal="99">৯৯</button>
+                                        <button type="button" data-goal="100">১০০</button>
+                                        <button type="button" data-goal="0">∞</button>
+                                    </div>
+                                </div>
                                 <button type="button" id="up-ib-reset" class="up-ib-reset"><i class="fas fa-rotate-left"></i> রিসেট</button>
                             </div>
                         </div>
@@ -2050,40 +2385,8 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                     <?php endif; ?>
-
-                    <?php if ($ibView === 'report'): ?>
-                    <div class="up-ib-card up-ib-start">
-                        <h3 class="up-ib-card-title"><i class="fas fa-flag-checkered"></i> ট্র্যাকিং শুরু</h3>
-                        <?php if ($ibStartedOn !== ''): ?>
-                            <p class="up-ib-hint">আপনার ইবাদত ট্র্যাকিং শুরু হয়েছে <strong><?= htmlspecialchars(\App\Helpers\IbadatHelper::bnDate($ibStartedOn)) ?></strong> থেকে। রিপোর্টগুলো এই তারিখ থেকেই গণনা হচ্ছে।</p>
-                        <?php else: ?>
-                            <p class="up-ib-hint">আপনি যেদিন থেকে হিসাব রাখতে চান, সেদিনকে শুরুর তারিখ হিসেবে নির্ধারণ করুন। এর আগের দিনগুলো রিপোর্টে গণনা হবে না।</p>
-                        <?php endif; ?>
-                        <div class="up-ib-start-row">
-                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="ibadat_start">
-                                <input type="hidden" name="start_mode" value="today">
-                                <button type="submit" class="up-ib-fast" style="--fc: #6d28d9;"><i class="fas fa-play"></i> আজ থেকে শুরু করি</button>
-                            </form>
-                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="ibadat_start">
-                                <input type="hidden" name="start_mode" value="custom">
-                                <input type="date" name="start_date" value="<?= htmlspecialchars($ibStartedOn !== '' ? $ibStartedOn : $ibToday) ?>" max="<?= htmlspecialchars($ibToday) ?>" class="up-ib-date">
-                                <button type="submit" class="up-ib-fast" style="--fc: #0f766e;"><i class="fas fa-calendar-check"></i> নির্বাচিত তারিখ থেকে</button>
-                            </form>
-                            <?php if ($ibStartedOn !== ''): ?>
-                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
-                                <?= csrf_field() ?>
-                                <input type="hidden" name="action" value="ibadat_start">
-                                <input type="hidden" name="start_mode" value="clear">
-                                <button type="submit" class="up-ib-fast" style="--fc: #b91c1c;"><i class="fas fa-rotate-left"></i> শুরুর তারিখ সরান</button>
-                            </form>
-                            <?php endif; ?>
-                        </div>
-                    </div>
-                    <?php
+<?php if ($ibView === 'report'): ?>
+<?php
                     $bn = function ($n) { return \App\Helpers\IbadatHelper::bnNumber((int)$n); };
                     $periods = [
                         'weekly'  => ['সাপ্তাহিক রিপোর্ট', 'fa-calendar-week'],
@@ -2161,12 +2464,12 @@ document.addEventListener('DOMContentLoaded', function () {
                 <!-- Community group chat -->
                 <div id="up-sec-community" class="up-section <?= $activeTab === 'community' ? 'active' : '' ?>">
                     <?php if (empty($cSettings['read_enabled'])): ?>
-                        <div class="up-cm-closed"><i class="fas fa-lock"></i> কমিউনিটি মেসেজিং বর্তমানে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।</div>
+                        <div class="up-cm-closed"><i class="fas fa-lock"></i> কমিউনিটি বার্তা সেবা বর্তমানে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।</div>
                     <?php else: ?>
                     <div class="up-cm-wrap">
                         <div class="up-cm-head">
                             <div>
-                                <h2 class="up-cm-title"><i class="fas fa-comments"></i> কমিউনিটি মেসেজ</h2>
+                                <h2 class="up-cm-title"><i class="fas fa-comments"></i> কমিউনিটি বার্তা</h2>
                                 <p class="up-cm-sub">সাইটের সব ব্যবহারকারী একসাথে এখানে কথা বলতে পারেন।</p>
                             </div>
                             <div class="up-cm-stats">
@@ -2791,13 +3094,273 @@ document.addEventListener('DOMContentLoaded', function () {
                 </div>
                 <?php endif; ?>
 
+
+                <!-- পড়ার পরিকল্পনা -->
+                <div id="up-sec-quran-plan" class="up-section <?= $activeTab === 'quran-plan' ? 'active' : '' ?>">
+                    <div class="up-plan-hero">
+                        <div class="up-plan-top">
+                            <div class="up-plan-title"><i class="fas fa-bullseye"></i> কুরআন পড়ার পরিকল্পনা</div>
+                            <div class="up-plan-pct"><?= \App\Helpers\UserPanelHelper::bnNumber((int)round($qPlanProg['pct'] ?? 0)) ?>%</div>
+                        </div>
+
+                        <?php if (!empty($qPlanProg['active'])): ?>
+                            <div class="up-plan-today">
+                                <div class="up-plan-today-lbl">আজকের অংশ</div>
+                                <div class="up-plan-today-range">
+                                    <?= htmlspecialchars($qPlanProg['today_from_lbl']) ?>
+                                    <?php if ($qPlanProg['today_from_lbl'] !== $qPlanProg['today_to_lbl']): ?>
+                                        — <?= htmlspecialchars($qPlanProg['today_to_lbl']) ?>
+                                    <?php endif; ?>
+                                </div>
+                                <div class="up-plan-today-meta">
+                                    আজ পড়েছেন <?= \App\Helpers\UserPanelHelper::bnNumber((int)$qPlanProg['today_ayahs']) ?> আয়াত · লক্ষ্য <?= \App\Helpers\UserPanelHelper::bnNumber((int)$qPlanProg['daily']) ?> আয়াত
+                                </div>
+                                <div class="up-plan-bar"><span style="width: <?= (int)$qPlanProg['today_pct'] ?>%"></span></div>
+                            </div>
+                        <?php else: ?>
+                            <p class="up-ib-hint" style="margin:0 0 12px;">নিচে দৈনিক লক্ষ্য বা খতমের দিন সংখ্যা নির্ধারণ করুন — তারপর প্রতিদিনের অংশ এখানে দেখাবে।</p>
+                        <?php endif; ?>
+
+                        <div class="up-plan-stats">
+                            <div class="up-plan-stat">
+                                <div class="up-plan-stat-l">পড়া হয়েছে</div>
+                                <div class="up-plan-stat-v"><?= \App\Helpers\UserPanelHelper::bnNumber((int)($qPlanProg['read'] ?? 0)) ?> আয়াত</div>
+                            </div>
+                            <div class="up-plan-stat">
+                                <div class="up-plan-stat-l">বাকি আছে</div>
+                                <div class="up-plan-stat-v"><?= \App\Helpers\UserPanelHelper::bnNumber((int)($qPlanProg['remaining'] ?? 0)) ?> আয়াত</div>
+                            </div>
+                            <div class="up-plan-stat">
+                                <div class="up-plan-stat-l">এই সপ্তাহে</div>
+                                <div class="up-plan-stat-v"><?= \App\Helpers\UserPanelHelper::bnNumber((int)($qPlanProg['week_ayahs'] ?? 0)) ?> আয়াত</div>
+                            </div>
+                            <div class="up-plan-stat">
+                                <div class="up-plan-stat-l">সমাপ্তির সম্ভাব্য তারিখ</div>
+                                <div class="up-plan-stat-v"><?= htmlspecialchars(\App\Helpers\UserPanelHelper::bnDate($qPlanProg['finish'] ?? '')) ?></div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($qPlanProg['last7'])): ?>
+                        <div class="up-plan-week">
+                            <?php
+                            $maxD = max(1, max($qPlanProg['last7']));
+                            $wdBn = ['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র'];
+                            foreach ($qPlanProg['last7'] as $d => $v):
+                                $hPct = (int)round(($v / $maxD) * 100);
+                                $dow = (int)date('w', strtotime($d));
+                            ?>
+                            <div class="up-plan-day">
+                                <div class="up-plan-day-b"><i style="height: <?= max(3, $hPct) ?>%"></i></div>
+                                <div class="up-plan-day-v"><?= \App\Helpers\UserPanelHelper::bnNumber((int)$v) ?></div>
+                                <div class="up-plan-day-n"><?= $wdBn[($dow + 1) % 7] ?></div>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+
+                    <div class="up-card">
+                        <h3 class="up-ov-h"><i class="fas fa-sliders"></i> প্ল্যান সেট করুন</h3>
+                        <form method="POST" action="<?= URLROOT ?>/user/quran_plan">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="quran_plan_save">
+                            <div class="up-plan-form">
+                                <div class="up-plan-field">
+                                    <label>দৈনিক লক্ষ্য (আয়াত)</label>
+                                    <input type="number" name="daily_goal" min="0" max="300" value="<?= (int)($qPlan['daily_goal'] ?? 0) ?>" placeholder="যেমন ২০">
+                                </div>
+                                <div class="up-plan-field">
+                                    <label>খতমের দিন সংখ্যা</label>
+                                    <select name="khatm_days">
+                                        <?php foreach ([0 => 'নির্বাচন করুন', 30 => '৩০ দিনে খতম', 60 => '৬০ দিনে খতম', 90 => '৯০ দিনে খতম', 180 => '১৮০ দিনে খতম', 365 => 'এক বছরে খতম'] as $dv => $dl): ?>
+                                        <option value="<?= $dv ?>" <?= (int)($qPlan['khatm_days'] ?? 0) === $dv ? 'selected' : '' ?>><?= $dl ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="up-plan-field">
+                                    <label>শুরুর তারিখ</label>
+                                    <input type="date" name="start_date" value="<?= htmlspecialchars(($qPlan['start_date'] ?? '') !== '' ? $qPlan['start_date'] : $ibToday) ?>">
+                                </div>
+                                <div class="up-plan-field">
+                                    <label>শুরুর সূরা</label>
+                                    <select name="start_surah">
+                                        <?php foreach ($surahNames as $si => $sn): $snNum = $si + 1; ?>
+                                        <option value="<?= $snNum ?>" <?= (int)($qPlan['start_surah'] ?? 1) === $snNum ? 'selected' : '' ?>><?= \App\Helpers\UserPanelHelper::bnNumber($snNum) ?>. <?= htmlspecialchars($sn) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="up-plan-field">
+                                    <label>শুরুর আয়াত</label>
+                                    <input type="number" name="start_ayah" min="1" value="<?= (int)($qPlan['start_ayah'] ?? 1) ?>">
+                                </div>
+                                <div class="up-plan-field">
+                                    <label>&nbsp;</label>
+                                    <button type="submit" class="up-ib-fast" style="--fc: #6d28d9; width: 100%; justify-content: center;"><i class="fas fa-check"></i> সংরক্ষণ করুন</button>
+                                </div>
+                            </div>
+                        </form>
+                        <p class="up-ib-hint" style="margin-top:12px;">
+                            বর্তমান অবস্থান: <strong><?= htmlspecialchars($qPlanProg['current'] ?: '—') ?></strong>
+                            <?php if (!empty($qPlanProg['start_label'])): ?>
+                                · শুরু: <strong><?= htmlspecialchars($qPlanProg['start_label']) ?></strong>
+                            <?php endif; ?>
+                            <?php if (!empty($qPlanProg['days_left'])): ?>
+                                · আনুমানিক <?= \App\Helpers\UserPanelHelper::bnNumber((int)$qPlanProg['days_left']) ?> দিন বাকি
+                            <?php endif; ?>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- দুআর সংগ্রহ -->
+                <div id="up-sec-duas" class="up-section <?= $activeTab === 'duas' ? 'active' : '' ?>">
+                    <div class="up-card" style="margin-bottom:18px;">
+                        <h3 class="up-ov-h"><i class="fas fa-plus"></i> নিজের দুআ যোগ করুন</h3>
+                        <form method="POST" action="<?= URLROOT ?>/user/duas" class="up-dua-form">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="dua_add">
+                            <input type="text" name="title" required placeholder="শিরোনাম (যেমন: ঘুমানোর আগে)" maxlength="180">
+                            <textarea name="arabic" rows="2" dir="rtl" placeholder="আরবি লেখা (ঐচ্ছিক)"></textarea>
+                            <textarea name="bangla" rows="2" placeholder="বাংলা অর্থ / উচ্চারণ (ঐচ্ছিক)"></textarea>
+                            <input type="text" name="reference" placeholder="রেফারেন্স (যেমন: সহিহ বুখারি ৬৩০৬)" maxlength="180">
+                            <textarea name="note" rows="2" placeholder="নিজের নোট (ঐচ্ছিক)"></textarea>
+                            <div><button type="submit" class="up-ib-fast" style="--fc: #0f766e;"><i class="fas fa-plus"></i> সংগ্রহে যোগ করুন</button></div>
+                        </form>
+                    </div>
+
+                    <div class="up-card" style="margin-bottom:18px;">
+                        <h3 class="up-ov-h"><i class="fas fa-wand-magic-sparkles"></i> প্রস্তুত দুআ — এক ক্লিকে যোগ করুন</h3>
+                        <div class="up-dua-presets">
+                            <?php foreach ($duaPresets as $pd): ?>
+                            <form method="POST" action="<?= URLROOT ?>/user/duas" style="display:inline;">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="dua_preset">
+                                <input type="hidden" name="preset_key" value="<?= htmlspecialchars($pd['key']) ?>">
+                                <button type="submit"><i class="fas fa-plus"></i> <?= htmlspecialchars($pd['title']) ?></button>
+                            </form>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+
+                    <div class="up-card">
+                        <h3 class="up-ov-h"><i class="fas fa-hands-praying"></i> আমার সংগৃহীত দুআ (<?= \App\Helpers\UserPanelHelper::bnNumber(count($duas)) ?>)</h3>
+                        <?php if (empty($duas)): ?>
+                            <p class="up-ov-empty">এখনো কোনো দুআ সংগৃহীত হয়নি। উপরের প্রস্তুত তালিকা থেকে যোগ করুন।</p>
+                        <?php else: foreach ($duas as $du): ?>
+                            <div class="up-dua-item <?= !empty($du['is_favorite']) ? 'fav' : '' ?>">
+                                <div class="up-dua-head">
+                                    <span class="up-dua-name"><?= htmlspecialchars($du['title']) ?></span>
+                                    <span class="up-dua-actions">
+                                        <form method="POST" action="<?= URLROOT ?>/user/duas" style="display:inline;">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="action" value="dua_favorite">
+                                            <input type="hidden" name="dua_id" value="<?= (int)$du['id'] ?>">
+                                            <button type="submit" title="প্রিয় তালিকায়"><i class="fas fa-star" style="<?= !empty($du['is_favorite']) ? 'color:#f59e0b;' : '' ?>"></i></button>
+                                        </form>
+                                        <form method="POST" action="<?= URLROOT ?>/user/duas" style="display:inline;" onsubmit="return confirm('দুআটি মুছে ফেলবেন?');">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="action" value="dua_delete">
+                                            <input type="hidden" name="dua_id" value="<?= (int)$du['id'] ?>">
+                                            <button type="submit" title="মুছুন"><i class="fas fa-trash"></i></button>
+                                        </form>
+                                    </span>
+                                </div>
+                                <?php if (trim((string)$du['arabic']) !== ''): ?>
+                                    <div class="up-dua-ar" dir="rtl"><?= nl2br(htmlspecialchars($du['arabic'])) ?></div>
+                                <?php endif; ?>
+                                <?php if (trim((string)$du['bangla']) !== ''): ?>
+                                    <div class="up-dua-bn"><?= nl2br(htmlspecialchars($du['bangla'])) ?></div>
+                                <?php endif; ?>
+                                <?php if (trim((string)$du['note']) !== ''): ?>
+                                    <div class="up-dua-bn" style="font-style:italic; color:#94a3b8; margin-top:4px;"><?= nl2br(htmlspecialchars($du['note'])) ?></div>
+                                <?php endif; ?>
+                                <?php if (trim((string)$du['reference']) !== ''): ?>
+                                    <div class="up-dua-ref"><i class="fas fa-book-open"></i> <?= htmlspecialchars($du['reference']) ?></div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endforeach; endif; ?>
+                    </div>
+                </div>
+
+                <!-- সেটিংস -->
+                <div id="up-sec-settings" class="up-section <?= $activeTab === 'settings' ? 'active' : '' ?>">
+                    <div class="up-card" style="margin-bottom:18px;">
+                        <h3 class="up-ov-h"><i class="fas fa-bell"></i> বিজ্ঞপ্তি সেটিংস</h3>
+                        <form method="POST" action="<?= URLROOT ?>/user/settings">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="settings_save">
+                            <?php
+                            $setRows = [
+                                'notif_community' => ['কমিউনিটি বার্তা', 'কমিউনিটিতে নতুন মেসেজ বা রিপ্লাই এলে'],
+                                'notif_posts'     => ['নতুন লেখা', 'সাইটে নতুন আর্টিকেল প্রকাশ হলে'],
+                                'notif_answers'   => ['প্রশ্নের উত্তর', 'আপনার প্রশ্নের উত্তর দিলে'],
+                                'notif_ibadat'    => ['ইবাদত রিমাইন্ডার', 'নামাজ ও রোজার হিসাব সংক্রান্ত'],
+                                'notif_quran'     => ['কুরআন ও হিফয', 'পড়ার পরিকল্পনা ও হিফযের অগ্রগতি'],
+                                'digest_weekly'   => ['সাপ্তাহিক সারসংক্ষেপ', 'সপ্তাহ শেষে এক কড়িকাঠে সারসংক্ষেপ'],
+                            ];
+                            foreach ($setRows as $sk => $sl):
+                            ?>
+                            <div class="up-set-row">
+                                <div>
+                                    <div class="up-set-lbl"><?= $sl[0] ?></div>
+                                    <div class="up-set-sub"><?= $sl[1] ?></div>
+                                </div>
+                                <label class="up-set-switch">
+                                    <input type="checkbox" name="<?= $sk ?>" value="1" <?= !empty($panelSet[$sk]) ? 'checked' : '' ?>>
+                                    <span></span>
+                                </label>
+                            </div>
+                            <?php endforeach; ?>
+                            <div style="margin-top:14px;">
+                                <button type="submit" class="up-ib-fast" style="--fc: #0f766e;"><i class="fas fa-check"></i> সেটিংস সংরক্ষণ করুন</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="up-card">
+                        <h3 class="up-ov-h"><i class="fas fa-lock"></i> পাসওয়ার্ড পরিবর্তন</h3>
+                        <form method="POST" action="<?= URLROOT ?>/user/settings" class="up-set-form">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="change_password">
+                            <input type="password" name="current_password" required placeholder="বর্তমান পাসওয়ার্ড" autocomplete="current-password">
+                            <input type="password" name="new_password" required minlength="6" placeholder="নতুন পাসওয়ার্ড (অন্তত ৬ অক্ষর)" autocomplete="new-password">
+                            <input type="password" name="confirm_password" required minlength="6" placeholder="নতুন পাসওয়ার্ড আবার লিখুন" autocomplete="new-password">
+                            <div><button type="submit" class="up-ib-fast" style="--fc: #b45309;"><i class="fas fa-key"></i> পাসওয়ার্ড পরিবর্তন করুন</button></div>
+                        </form>
+                        <p class="up-ib-hint" style="margin-top:12px;">পাসওয়ার্ড পরিবর্তনের পরও আপনি লগইন থাকবেন।</p>
+                    </div>
+                </div>
+
+                <!-- আমার মন্তব্য -->
+                <div id="up-sec-my-comments" class="up-section <?= $activeTab === 'my-comments' ? 'active' : '' ?>">
+                    <div class="up-card">
+                        <h3 class="up-ov-h"><i class="fas fa-comment-dots"></i> আমার মন্তব্য (<?= \App\Helpers\UserPanelHelper::bnNumber(count($myComments)) ?>)</h3>
+                        <?php if (empty($myComments)): ?>
+                            <p class="up-ov-empty">আপনি এখনো কোনো আর্টিকেলে মন্তব্য করেননি।</p>
+                        <?php else: foreach ($myComments as $mc): ?>
+                            <div class="up-cmt-item">
+                                <div class="up-cmt-head">
+                                    <?php if (!empty($mc['slug'])): ?>
+                                        <a class="up-cmt-post" href="<?= URLROOT ?>/<?= rawurlencode((string)$mc['slug']) ?>"><i class="fas fa-newspaper"></i> <?= htmlspecialchars((string)($mc['title'] ?: 'আর্টিকেল #' . $mc['post_id'])) ?></a>
+                                    <?php else: ?>
+                                        <span class="up-cmt-post">আর্টিকেল #<?= (int)$mc['post_id'] ?></span>
+                                    <?php endif; ?>
+                                    <span>
+                                        <span class="up-cmt-badge <?= ($mc['status'] ?? '') === 'approved' ? 'approved' : 'pending' ?>"><?= ($mc['status'] ?? '') === 'approved' ? 'প্রকাশিত' : 'অপেক্ষমাণ' ?></span>
+                                        <span class="up-cmt-date"><?= htmlspecialchars(date('d M, Y', strtotime((string)$mc['created_at']))) ?></span>
+                                    </span>
+                                </div>
+                                <div class="up-cmt-txt"><?= nl2br(htmlspecialchars((string)$mc['comment'])) ?></div>
+                            </div>
+                        <?php endforeach; endif; ?>
+                    </div>
+                </div>
             </main>
         </div>
     </div>
 </div>
 
 
-<script>
+<script data-up-init>
 (function () {
     function syncHeadHeight() {
         var heads = document.querySelectorAll('.up-topbar');
@@ -2815,7 +3378,7 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-<script>
+<script data-up-init>
 (function () {
     var root = document.documentElement;
     var btn = document.getElementById('up-theme-toggle');
@@ -2823,11 +3386,21 @@ document.addEventListener('DOMContentLoaded', function () {
     var label = btn.querySelector('.up-mode-text');
     var icon = btn.querySelector('i');
 
+    function syncFrames(isDark) {
+        var frames = document.querySelectorAll('.up-rd-frame');
+        for (var i = 0; i < frames.length; i++) {
+            try {
+                frames[i].contentWindow.postMessage({ type: 'up-theme', theme: isDark ? 'dark' : 'light' }, location.origin);
+            } catch (e) {}
+        }
+    }
+
     function paint(isDark) {
         if (isDark) { root.classList.add('up-dark'); } else { root.classList.remove('up-dark'); }
         btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
         if (label) { label.textContent = isDark ? 'ডার্ক মোড' : 'লাইট মোড'; }
         if (icon) { icon.className = isDark ? 'fas fa-moon' : 'fas fa-sun'; }
+        syncFrames(isDark);
     }
 
     var stored = 'light';
@@ -2842,7 +3415,7 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-<script>
+<script data-up-init>
 (function () {
     var wrap = document.getElementById('up-notif-wrap');
     if (!wrap) { return; }
@@ -2883,7 +3456,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </script>
 
 
-<script>
+<script data-up-init>
 (function () {
     var list = document.getElementById('up-cm-list');
     if (!list) { return; }
@@ -2981,11 +3554,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     scrollBottom();
-    setInterval(poll, 8000);
+    if (window.__upCmTimer) { clearInterval(window.__upCmTimer); }
+    window.__upCmTimer = setInterval(poll, 8000);
 })();
 </script>
 
-<script>
+<script data-up-init>
 (function () {
     var tap = document.getElementById('up-ib-tap');
     if (!tap) { return; }
@@ -2997,6 +3571,23 @@ document.addEventListener('DOMContentLoaded', function () {
     var phrase   = 'subhanallah';
     var counts   = {};
     var names    = {};
+    var goal     = 33;
+    try { goal = parseInt(localStorage.getItem('up_zikr_goal') || '33', 10); } catch (e) { goal = 33; }
+    if (isNaN(goal) || goal < 0) { goal = 33; }
+    var goalLbl  = document.getElementById('up-ib-goal-lbl');
+    var goalBar  = document.getElementById('up-ib-goal-bar');
+    var goalWrap = document.getElementById('up-ib-goal-bar-wrap');
+
+    function paintGoal() {
+        var c = counts[phrase] || 0;
+        if (goalLbl) { goalLbl.textContent = goal > 0 ? bn(goal) : '\u221e'; }
+        var pct = goal > 0 ? Math.min(100, Math.round((c / goal) * 100)) : (c > 0 ? 100 : 0);
+        if (goalBar) { goalBar.style.width = pct + '%'; }
+        if (goalWrap) { goalWrap.classList.toggle('done', goal > 0 && c >= goal); }
+        Array.prototype.forEach.call(document.querySelectorAll('#up-ib-goal-chips button'), function (b) {
+            b.classList.toggle('active', parseInt(b.getAttribute('data-goal'), 10) === goal);
+        });
+    }
 
     function bn(n) {
         var map = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
@@ -3011,6 +3602,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function paintTotal(t) {
         if (totalEl) { totalEl.textContent = bn(t); }
+        paintGoal();
     }
 
     function syncCounts(by) {
@@ -3021,6 +3613,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (el) el.textContent = bn(by[p]);
         });
         if (countEl) countEl.textContent = bn(counts[phrase] || 0);
+        paintGoal();
     }
 
     Array.prototype.forEach.call(document.querySelectorAll('.up-ib-phrase'), function (btn) {
@@ -3030,6 +3623,7 @@ document.addEventListener('DOMContentLoaded', function () {
             phrase = btn.getAttribute('data-phrase');
             if (curEl) curEl.textContent = names[phrase] || btn.textContent;
             if (countEl) countEl.textContent = bn(counts[phrase] || 0);
+            paintGoal();
         });
     });
 
@@ -3064,7 +3658,22 @@ document.addEventListener('DOMContentLoaded', function () {
         if (el) el.textContent = bn(counts[phrase]);
         pending += 1;
         flush();
+        paintGoal();
+        tap.classList.remove('pulse');
+        void tap.offsetWidth;
+        tap.classList.add('pulse');
+        if (navigator.vibrate && goal > 0 && counts[phrase] === goal) { try { navigator.vibrate(60); } catch (e) {} }
     });
+
+    Array.prototype.forEach.call(document.querySelectorAll('#up-ib-goal-chips button'), function (b) {
+        b.addEventListener('click', function () {
+            goal = parseInt(b.getAttribute('data-goal'), 10) || 0;
+            try { localStorage.setItem('up_zikr_goal', String(goal)); } catch (e) {}
+            paintGoal();
+        });
+    });
+
+    paintGoal();
 
     if (resetBtn) {
         resetBtn.addEventListener('click', function () {
@@ -3083,7 +3692,7 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-<script>
+<script data-up-init>
 (function () {
     Array.prototype.forEach.call(document.querySelectorAll('[data-nav-toggle]'), function (btn) {
         btn.addEventListener('click', function () {
@@ -3097,7 +3706,7 @@ document.addEventListener('DOMContentLoaded', function () {
 })();
 </script>
 
-<script>
+<script data-up-init>
 /* ইবাদত ট্র্যাকিং — AJAX (পেজ রিলোড ছাড়াই) */
 (function () {
     var bnMap = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
@@ -3219,6 +3828,159 @@ document.addEventListener('DOMContentLoaded', function () {
                 })
                 .catch(function () { frm.submit(); });
         });
+    });
+})();
+</script>
+<style id="upSoftNavCss">
+    html.up-loading .user-panel-main { opacity: .45; transition: opacity .12s ease; pointer-events: none; }
+    .up-softflash { background: #ecfdf5; border: 1px solid #10b981; color: #065f46; padding: 11px 16px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; }
+    .up-softflash.err { background: #fef2f2; border-color: #ef4444; color: #991b1b; }
+</style>
+
+<script>
+/* ইউজার প্যানেল — সফট নেভিগেশন: পেজ রিলোড ছাড়াই সেকশন/ফর্ম/ক্যালেন্ডার বদল */
+(function () {
+    if (window.__upSoftNav) { return; }
+    window.__upSoftNav = true;
+
+    var LAYOUT_SEL = '.user-panel-layout';
+    var SKIP = ['/user/logout', '/user/login', '/user/register', '/user/forgot'];
+    var busy = false;
+
+    function layout() { return document.querySelector(LAYOUT_SEL); }
+
+    function isPanelUrl(href) {
+        try {
+            var u = new URL(href, location.origin);
+            if (u.origin !== location.origin) { return false; }
+            if (u.pathname.indexOf('/user/') !== 0) { return false; }
+            for (var i = 0; i < SKIP.length; i++) {
+                if (u.pathname.indexOf(SKIP[i]) === 0) { return false; }
+            }
+            return true;
+        } catch (e) { return false; }
+    }
+
+    function rebind(doc) {
+        var old = document.querySelectorAll('script[data-up-injected]');
+        for (var i = 0; i < old.length; i++) {
+            if (old[i].parentNode) { old[i].parentNode.removeChild(old[i]); }
+        }
+        var scripts = doc.querySelectorAll('script[data-up-init]');
+        for (var j = 0; j < scripts.length; j++) {
+            var src = scripts[j];
+            var n = document.createElement('script');
+            n.setAttribute('data-up-injected', '1');
+            if (src.src) { n.src = src.src; } else { n.textContent = src.textContent; }
+            document.body.appendChild(n);
+        }
+    }
+
+    function swap(html, url, push) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var newSide = doc.querySelector('.user-panel-sidebar');
+        var newMain = doc.querySelector('.user-panel-main');
+        var curSide = document.querySelector('.user-panel-sidebar');
+        var curMain = document.querySelector('.user-panel-main');
+        if (!newSide || !newMain || !curSide || !curMain) { return false; }
+
+        curSide.innerHTML = newSide.innerHTML;
+        curMain.innerHTML = newMain.innerHTML;
+        if (doc.title) { document.title = doc.title; }
+
+        if (push) {
+            try { history.pushState({ up: 1 }, '', url); } catch (e) {}
+        }
+        rebind(doc);
+        window.scrollTo(0, 0);
+        return true;
+    }
+
+    function go(url, push) {
+        if (busy) { return; }
+        busy = true;
+        document.documentElement.classList.add('up-loading');
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
+            .then(function (r) { return r.text(); })
+            .then(function (t) {
+                if (!swap(t, url, push !== false)) { location.href = url; }
+            })
+            .catch(function () { location.href = url; })
+            .then(function () {
+                busy = false;
+                document.documentElement.classList.remove('up-loading');
+            });
+    }
+    window.__upGo = go;
+
+    /* ---- লিংক ক্লিক ---- */
+    document.addEventListener('click', function (e) {
+        if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) { return; }
+        var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!a) { return; }
+        if (a.target && a.target !== '_self') { return; }
+        if (a.hasAttribute('download')) { return; }
+        var l = layout();
+        if (!l || !l.contains(a)) { return; }
+        var href = a.getAttribute('href') || '';
+        if (!href || href.charAt(0) === '#') { return; }
+        if (!isPanelUrl(a.href)) { return; }
+        e.preventDefault();
+        go(a.href);
+    });
+
+    /* ---- ফর্ম সাবমিট (যেগুলো নিজে AJAX করে না) ---- */
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!f || f.tagName !== 'FORM') { return; }
+        if (e.defaultPrevented) { return; }
+        var l = layout();
+        if (!l || !l.contains(f)) { return; }
+        if (f.hasAttribute('data-no-soft')) { return; }
+        if (f.target && f.target !== '_self') { return; }
+        if ((f.getAttribute('method') || 'get').toLowerCase() !== 'post') { return; }
+        e.preventDefault();
+
+        var fd = new FormData(f);
+        var act = f.getAttribute('action') || location.href;
+        document.documentElement.classList.add('up-loading');
+        fetch(act, {
+            method: 'POST',
+            body: fd,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+            .then(function (r) {
+                var ct = r.headers.get('content-type') || '';
+                return r.text().then(function (t) { return { r: r, t: t, ct: ct }; });
+            })
+            .then(function (o) {
+                var url = o.r.url || location.href;
+                if (o.ct.indexOf('text/html') === -1) { location.href = url; return; }
+                if (!swap(o.t, url, true)) { location.href = url; }
+            })
+            .catch(function () { f.submit(); })
+            .then(function () { document.documentElement.classList.remove('up-loading'); });
+    }, false);
+
+    /* ---- ক্যালেন্ডার মাস / সাল সিলেক্ট ---- */
+    document.addEventListener('change', function (e) {
+        var sel = e.target;
+        if (!sel || !sel.hasAttribute) { return; }
+        if (!sel.hasAttribute('data-up-hm') && !sel.hasAttribute('data-up-hy')) { return; }
+        var row = sel.closest('[data-up-cal]');
+        if (!row) { return; }
+        var hmEl = row.querySelector('[data-up-hm]');
+        var hyEl = row.querySelector('[data-up-hy]');
+        var base = row.getAttribute('data-base') || (location.pathname + '?');
+        var url = base + 'hy=' + encodeURIComponent(hyEl ? hyEl.value : '') + '&hm=' + encodeURIComponent(hmEl ? hmEl.value : '');
+        if (window.__upGo) { window.__upGo(url); } else { location.href = url; }
+    }, false);
+
+    /* ---- ব্রাউজার back/forward ---- */
+    window.addEventListener('popstate', function () {
+        if (!layout()) { return; }
+        go(location.href, false);
     });
 })();
 </script>

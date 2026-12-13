@@ -1,7 +1,128 @@
 <?php require APPROOT . '/Views/inc/header.php'; ?>
+<?php require APPROOT . '/Views/inc/quran_light.php'; ?>
+
+<?php $__embed = (isset($_GET['embed']) && (string)$_GET['embed'] === '1'); ?>
+<?php if ($__embed): ?>
+<script>
+(function () {
+    var t = 'light';
+    try { t = localStorage.getItem('up_theme') || 'light'; } catch (e) {}
+    if (t === 'dark') { document.documentElement.classList.add('q-embed-dark'); }
+    window.__qEmbedTheme = function (theme) {
+        document.documentElement.classList.toggle('q-embed-dark', theme === 'dark');
+        if (typeof window.__qLightSetTheme === 'function') { window.__qLightSetTheme(theme === 'dark' ? 'dark' : 'light'); }
+    };
+    window.addEventListener('message', function (e) {
+        if (!e.data || e.data.type !== 'up-theme') { return; }
+        window.__qEmbedTheme(e.data.theme === 'dark' ? 'dark' : 'light');
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        if (typeof window.__qLightSetTheme === 'function') {
+            window.__qLightSetTheme(document.documentElement.classList.contains('q-embed-dark') ? 'dark' : 'light');
+        }
+    });
+})();
+</script>
+<style id="qEmbedCss">
+    body > nav.glass-nav,
+    body > footer,
+    .top-menu-bar,
+    .mobile-topmenu-dropdown,
+    #qLightToggle { display: none !important; }
+    body { padding-top: 0 !important; margin: 0 !important; }
+    #quranPageWrap, #hadithPageWrap { min-height: 100vh; padding-bottom: 24px; }
+
+    /* ---------- ডার্ক মোডে প্যানেলের নেভি প্যালেট (সবুজ সম্পূর্ণ বাদ) ---------- */
+    html.q-embed-dark body,
+    html.q-embed-dark #quranPageWrap,
+    html.q-embed-dark #hadithPageWrap {
+        background: #0b1220 !important;
+        background-color: #0b1220 !important;
+        background-image: none !important;
+        color: #c6d3e4 !important;
+    }
+    html.q-embed-dark #quranPageWrap > div:first-child,
+    html.q-embed-dark #hadithPageWrap > div:first-child { display: none !important; }
+
+    html.q-embed-dark body * {
+        background-image: none !important;
+        box-shadow: none !important;
+        border-color: #24344d !important;
+        background-color: transparent !important;
+        color: #c6d3e4 !important;
+        text-shadow: none !important;
+    }
+
+    html.q-embed-dark #quranPageWrap .quran-top-sub-banner,
+    html.q-embed-dark #hadithPageWrap .hadith-top-sub-banner,
+    html.q-embed-dark #quranPageWrap .quran-sidebar-box,
+    html.q-embed-dark #hadithPageWrap .hadith-sidebar-box,
+    html.q-embed-dark #quranPageWrap #pageQuranAyahBody,
+    html.q-embed-dark #hadithPageWrap #pageHadithContentCard {
+        background-color: #131f33 !important;
+        border: 1px solid #24344d !important;
+        border-radius: 16px !important;
+    }
+    html.q-embed-dark #quranPageWrap .quran-top-sub-banner,
+    html.q-embed-dark #hadithPageWrap .hadith-top-sub-banner {
+        border-radius: 0 !important;
+        border-left: 0 !important;
+        border-right: 0 !important;
+        border-top: 0 !important;
+    }
+
+    html.q-embed-dark #quranPageWrap h1,
+    html.q-embed-dark #quranPageWrap h2,
+    html.q-embed-dark #quranPageWrap h3,
+    html.q-embed-dark #quranPageWrap h4,
+    html.q-embed-dark #quranPageWrap b,
+    html.q-embed-dark #quranPageWrap strong,
+    html.q-embed-dark #hadithPageWrap h1,
+    html.q-embed-dark #hadithPageWrap h2,
+    html.q-embed-dark #hadithPageWrap h3,
+    html.q-embed-dark #hadithPageWrap h4,
+    html.q-embed-dark #hadithPageWrap b,
+    html.q-embed-dark #hadithPageWrap strong { color: #e8f0fa !important; }
+
+    html.q-embed-dark #quranPageWrap input,
+    html.q-embed-dark #quranPageWrap select,
+    html.q-embed-dark #hadithPageWrap input,
+    html.q-embed-dark #hadithPageWrap select {
+        background-color: #0f1a2b !important;
+        border: 1px solid #2b3d57 !important;
+        color: #dbe6f3 !important;
+    }
+
+    html.q-embed-dark #quranPageWrap button,
+    html.q-embed-dark #hadithPageWrap button,
+    html.q-embed-dark #quranPageWrap .quran-sidebar-tab,
+    html.q-embed-dark #quranPageWrap .quran-sidebar-tab.active {
+        background-color: #1a2740 !important;
+        border: 1px solid #2b3d57 !important;
+        color: #cbd5e1 !important;
+    }
+    html.q-embed-dark #quranPageWrap .quran-sidebar-tab.active {
+        background-color: #24344d !important;
+        color: #e8f0fa !important;
+    }
+    html.q-embed-dark #quranPageWrap button:hover,
+    html.q-embed-dark #hadithPageWrap button:hover,
+    html.q-embed-dark #quranPageWrap .quran-sidebar-tab:hover {
+        background-color: #24344d !important;
+        color: #ffffff !important;
+    }
+
+    html.q-embed-dark #quranPageWrap ::-webkit-scrollbar,
+    html.q-embed-dark #hadithPageWrap ::-webkit-scrollbar { width: 8px; height: 8px; }
+    html.q-embed-dark #quranPageWrap ::-webkit-scrollbar-track,
+    html.q-embed-dark #hadithPageWrap ::-webkit-scrollbar-track { background: #0f1a2b; }
+    html.q-embed-dark #quranPageWrap ::-webkit-scrollbar-thumb,
+    html.q-embed-dark #hadithPageWrap ::-webkit-scrollbar-thumb { background: #24344d; border-radius: 8px; }
+</style>
+<?php endif; ?>
 
 <!-- Quran Dedicated Full Page Container (Islamic Emerald Green Theme) -->
-<div style="position: relative; background: radial-gradient(circle at 50% 30%, #064e3b 0%, #043e2f 45%, #022c22 100%); min-height: 100vh; color: #e2e8f0; font-family: 'Hind Siliguri', sans-serif; padding-bottom: 60px;">
+<div id="quranPageWrap" style="position: relative; background: radial-gradient(circle at 50% 30%, #064e3b 0%, #043e2f 45%, #022c22 100%); min-height: 100vh; color: #e2e8f0; font-family: 'Hind Siliguri', sans-serif; padding-bottom: 60px;">
     <!-- Authentic Islamic Geometric Pattern Overlay -->
     <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background-image: url('data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'80\' height=\'80\' viewBox=\'0 0 80 80\'><path d=\'M40 0 L80 40 L40 80 L0 40 Z M40 10 L70 40 L40 70 L10 40 Z M40 20 L60 40 L40 60 L20 40 Z\' fill=\'none\' stroke=\'rgba(245, 158, 11, 0.07)\' stroke-width=\'1.2\'/></svg>'); background-repeat: repeat; opacity: 0.85; pointer-events: none; z-index: 1;"></div>
     

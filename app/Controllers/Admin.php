@@ -3030,6 +3030,71 @@ class Admin extends Controller {
             'flash_error'    => $flashError,
         ]);
     }
+
+    /* ==================================================================
+     | দুআ ব্যবস্থাপনা (ইউজার প্যানেলের প্রিসেট দুআ নিয়ন্ত্রণ)
+     * ================================================================== */
+    public function duas() {
+        require_once APPPATH . 'Helpers/DuaHelper.php';
+        $adminModel = $this->model('AdminModel');
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $action = (string)($_POST['action'] ?? '');
+            $ok = false;
+            $msg = '';
+            try {
+                if ($action === 'save') {
+                    $id = (int)($_POST['id'] ?? 0);
+                    $ok = \App\Helpers\DuaHelper::save($_POST);
+                    $msg = $ok
+                        ? ($id > 0 ? 'দুআটি হালনাগাদ করা হয়েছে।' : 'নতুন দুআ যোগ করা হয়েছে।')
+                        : 'সংরক্ষণ করা যায়নি — শিরোনাম লিখুন।';
+                } elseif ($action === 'delete') {
+                    $ok = \App\Helpers\DuaHelper::delete((int)($_POST['id'] ?? 0));
+                    $msg = $ok ? 'দুআটি মুছে ফেলা হয়েছে।' : 'দুআটি পাওয়া যায়নি।';
+                } elseif ($action === 'toggle') {
+                    $ok = \App\Helpers\DuaHelper::toggle((int)($_POST['id'] ?? 0));
+                    $msg = $ok ? 'দুআটির অবস্থা পরিবর্তন করা হয়েছে।' : 'অবস্থা পরিবর্তন করা যায়নি।';
+                }
+            } catch (\Throwable $e) {
+                $ok = false;
+                $msg = 'একটি সমস্যা হয়েছে: ' . $e->getMessage();
+            }
+            $_SESSION[$ok ? 'admin_dua_flash' : 'admin_dua_error'] = $msg;
+            header('Location: ' . URLROOT . '/admin/duas');
+            exit;
+        }
+
+        $flashSuccess = '';
+        $flashError   = '';
+        if (!empty($_SESSION['admin_dua_flash'])) {
+            $flashSuccess = (string)$_SESSION['admin_dua_flash'];
+            unset($_SESSION['admin_dua_flash']);
+        }
+        if (!empty($_SESSION['admin_dua_error'])) {
+            $flashError = (string)$_SESSION['admin_dua_error'];
+            unset($_SESSION['admin_dua_error']);
+        }
+
+        $rows = \App\Helpers\DuaHelper::all();
+        $activeCount = 0;
+        foreach ($rows as $r) {
+            if ((int)$r['is_active'] === 1) { $activeCount++; }
+        }
+
+        $this->view('admin/duas', [
+            'title'        => 'Dua Management',
+            'current_page' => 'duas',
+            'settings'     => $this->siteSettings,
+            'd_rows'       => $rows,
+            'd_total'      => count($rows),
+            'd_active'     => $activeCount,
+            'd_usage'      => \App\Helpers\DuaHelper::usageCounts(),
+            'flash_success'=> $flashSuccess,
+            'flash_error'  => $flashError,
+        ]);
+    }
+
     public function export_subscribers() {
         $adminModel = $this->model('AdminModel');
         $subscribers = $adminModel->getSubscribers();

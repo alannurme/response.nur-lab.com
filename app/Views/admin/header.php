@@ -1021,7 +1021,7 @@ if (empty($current_page)) {
     <div id="sidebar-overlay" style="position: fixed; inset: 0; background: rgba(15,23,42,0.4); backdrop-filter: blur(4px); z-index: 95; display: none;"></div>
 
     <!-- Fixed Floating Collapse Toggle Button on the Right Edge -->
-    <button id="sidebar-collapse-btn" type="button" onclick="toggleSidebarCollapse(event)" title="সাইডবার ছোট/বড় করুন">
+    <button id="sidebar-collapse-btn" type="button" onclick="toggleSidebarCollapse(event)" title="Collapse / expand sidebar">
         <i class="fas fa-angle-left"></i>
     </button>
 
@@ -1125,18 +1125,21 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
-                <?php $user_mgmt_active = in_array($current_page, ['site_users', 'add_site_user', 'edit_site_user']); ?>
+                <?php $user_mgmt_active = in_array($current_page, ['site_users', 'add_site_user', 'edit_site_user', 'duas']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $user_mgmt_active ? 'active' : '' ?>">
                         <i class="fas fa-users" style="color: #059669;"></i><span>Users &amp; Panel</span>
                         <i class="fas fa-chevron-down dropdown-arrow"></i>
                     </div>
                     <div class="dropdown-content" <?= $user_mgmt_active ? 'style="display: block;"' : '' ?>>
-                        <a href="<?= URLROOT ?>/admin/site_users" class="<?= $user_mgmt_active ? 'active-sub' : '' ?>">
-                            <i class="fas fa-user-cog"></i> ইউজার ম্যানেজমেন্ট
+                        <a href="<?= URLROOT ?>/admin/site_users" class="<?= in_array($current_page, ['site_users', 'add_site_user', 'edit_site_user']) ? 'active-sub' : '' ?>">
+                            <i class="fas fa-user-cog"></i> User Management
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/duas" class="<?= $current_page == 'duas' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-hands-praying"></i> Dua Management
                         </a>
                         <a href="<?= URLROOT ?>/user/panel" target="_blank">
-                            <i class="fas fa-eye"></i> ইউজার প্যানেল প্রিভিউ
+                            <i class="fas fa-eye"></i> User Panel Preview
                         </a>
                     </div>
                 </div>
