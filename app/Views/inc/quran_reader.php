@@ -186,6 +186,131 @@
             gap: 6px !important;
         }
     }
+
+    /* ===== কার্ডের "আরও" মেনু (কপি / লিংক কপি / কার্ড / শেয়ার) ===== */
+    .up-more { position: relative; display: inline-block; }
+    .up-more-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #cbd5e1;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-family: 'Hind Siliguri', sans-serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.2s, color 0.2s;
+    }
+    .up-more-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .up-more-caret { font-size: 0.6rem; opacity: 0.85; transition: transform 0.2s; }
+    .up-more.open .up-more-caret { transform: rotate(180deg); }
+    .up-more-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        min-width: 232px;
+        padding: 6px;
+        z-index: 900;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 18px 44px rgba(2, 44, 34, 0.32);
+        text-align: left;
+    }
+    .up-more.open .up-more-menu { display: block; }
+    .up-more-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 11px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: #334155;
+        font-family: 'Hind Siliguri', sans-serif;
+        font-size: 0.87rem;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        text-align: left;
+    }
+    .up-more-item:hover { background: #f1f5f9; color: #0f172a; }
+    .up-more-item i { width: 16px; text-align: center; color: #0f766e; font-size: 0.9rem; }
+    .up-more-sep { height: 1px; background: #e2e8f0; margin: 5px 8px; }
+    .up-more-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translate(-50%, 18px);
+        background: #0f172a;
+        color: #ffffff;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-family: 'Hind Siliguri', sans-serif;
+        font-size: 0.86rem;
+        font-weight: 700;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s;
+        z-index: 99999;
+    }
+    .up-more-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 640px) {
+        .up-more-menu { right: auto; left: 0; min-width: 204px; }
+    }
+    /* ===== Tajweed colours ===== */
+    .page-arabic-text span.tw-g { color: #4ade80 !important; }
+    .page-arabic-text span.tw-q { color: #38bdf8 !important; }
+    .page-arabic-text span.tw-m { color: #f472b6 !important; }
+    .page-arabic-text span.tw-l { color: #fbbf24 !important; }
+    .tw-lg-g { color: #4ade80 !important; }
+    .tw-lg-q { color: #38bdf8 !important; }
+    .tw-lg-m { color: #f472b6 !important; }
+    .tw-lg-l { color: #fbbf24 !important; }
+
+    /* user panel - light */
+    .up-rd-body .page-arabic-text span.tw-g { color: #15803d !important; }
+    .up-rd-body .page-arabic-text span.tw-q { color: #0369a1 !important; }
+    .up-rd-body .page-arabic-text span.tw-m { color: #be185d !important; }
+    .up-rd-body .page-arabic-text span.tw-l { color: #b45309 !important; }
+    .up-rd-body .tw-lg-g { color: #15803d !important; }
+    .up-rd-body .tw-lg-q { color: #0369a1 !important; }
+    .up-rd-body .tw-lg-m { color: #be185d !important; }
+    .up-rd-body .tw-lg-l { color: #b45309 !important; }
+    .up-rd-body #tajweedToggleBtn.tw-on {
+        background-color: #fce7f3 !important;
+        border-color: #f472b6 !important;
+        color: #be185d !important;
+    }
+    .up-rd-body #tajweedLegend {
+        background-color: #f8fafc !important;
+        border: 1px solid #e2e8f0 !important;
+    }
+
+    /* user panel - dark */
+    html.up-dark .up-rd-body .page-arabic-text span.tw-g { color: #4ade80 !important; }
+    html.up-dark .up-rd-body .page-arabic-text span.tw-q { color: #38bdf8 !important; }
+    html.up-dark .up-rd-body .page-arabic-text span.tw-m { color: #f472b6 !important; }
+    html.up-dark .up-rd-body .page-arabic-text span.tw-l { color: #fbbf24 !important; }
+    html.up-dark .up-rd-body .tw-lg-g { color: #4ade80 !important; }
+    html.up-dark .up-rd-body .tw-lg-q { color: #38bdf8 !important; }
+    html.up-dark .up-rd-body .tw-lg-m { color: #f472b6 !important; }
+    html.up-dark .up-rd-body .tw-lg-l { color: #fbbf24 !important; }
+    html.up-dark .up-rd-body #tajweedToggleBtn.tw-on {
+        background-color: #3b1f31 !important;
+        border-color: #f472b6 !important;
+        color: #fbcfe8 !important;
+    }
+    html.up-dark .up-rd-body #tajweedLegend {
+        background-color: #0f1a2b !important;
+        border: 1px solid #24344d !important;
+    }
 </style>
 
 <script data-up-init>
@@ -444,17 +569,43 @@ function upReaderBack() {
         if (!arabicText || !tajweedColorsEnabled || !QURAN_FEATURES.tajweed) return arabicText;
         // Highlight Qalqalah (ق ط ب ج د with sukun), Ghunnah (نّ / مّ), and Madd (~)
         let out = arabicText;
-        out = out.replace(/([نم]\u0651[\u064B-\u0650]?)/g, '<span style="color:#4ade80;" title="গুন্নাহ">$1</span>');
-        out = out.replace(/([قطبجد]\u0652)/g, '<span style="color:#38bdf8;" title="ক্বলক্বলাহ">$1</span>');
-        out = out.replace(/([\u0621-\u064A]\u0653[\u064E-\u0650]?)/g, '<span style="color:#f472b6;" title="মাদ্দ">$1</span>');
-        out = out.replace(/(ٱ?للَّهُ|لِلَّهِ)/g, '<span style="color:#fbbf24;" title="লাফযুল জালালাহ">$1</span>');
+        out = out.replace(/([نم]\u0651[\u064B-\u0650]?)/g, '<span class="tw-g" title="গুন্নাহ">$1</span>');
+        out = out.replace(/([قطبجد]\u0652)/g, '<span class="tw-q" title="ক্বলক্বলাহ">$1</span>');
+        out = out.replace(/([\u0621-\u064A]\u0653[\u064E-\u0650]?)/g, '<span class="tw-m" title="মাদ্দ">$1</span>');
+        out = out.replace(/(ٱ?للَّهُ|لِلَّهِ)/g, '<span class="tw-l" title="লাফযুল জালালাহ">$1</span>');
         return out;
+    }
+
+    function applyTajweedToCards() {
+        if (!pageLoadedAyahsData) return;
+        var ayahs = (pageLoadedAyahsData.uthmani && pageLoadedAyahsData.uthmani.ayahs) ? pageLoadedAyahsData.uthmani.ayahs : [];
+        var nodes = document.querySelectorAll('#pageAyahsContainer .page-ayah-card-item .page-arabic-text');
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            var card = el.closest ? el.closest('.page-ayah-card-item') : null;
+            if (!card) continue;
+            var n = parseInt(card.getAttribute('data-ayah') || '0', 10);
+            var src = ayahs[n - 1];
+            if (!src || !src.text) continue;
+            el.innerHTML = (tajweedColorsEnabled ? applyTajweedHighlight(src.text) : src.text) + ' ۝' + toBnNum(n);
+        }
     }
 
     function toggleTajweedColors() {
         if (!QURAN_FEATURES.tajweed) return;
         tajweedColorsEnabled = !tajweedColorsEnabled;
-        if (pageLoadedAyahsData) renderPageQuranAyahs(pageLoadedAyahsData);
+        applyTajweedToCards();
+        var btn = document.getElementById('tajweedToggleBtn');
+        if (btn) {
+            if (tajweedColorsEnabled) btn.classList.add('tw-on'); else btn.classList.remove('tw-on');
+            var lbl = btn.querySelector('.tw-label');
+            if (lbl) lbl.textContent = tajweedColorsEnabled ? 'চালু' : 'বন্ধ';
+            btn.style.background = tajweedColorsEnabled ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255,255,255,0.08)';
+            btn.style.borderColor = tajweedColorsEnabled ? '#f472b6' : 'rgba(255,255,255,0.25)';
+            btn.style.color = tajweedColorsEnabled ? '#fbcfe8' : '#e2e8f0';
+        }
+        var legend = document.getElementById('tajweedLegend');
+        if (legend) legend.style.display = tajweedColorsEnabled ? 'flex' : 'none';
     }
 
     function toggleAyahWbw(surahNum, ayahNum) {
@@ -1702,7 +1853,7 @@ ${enText}`;
                 : 'background: rgba(52, 211, 153, 0.2); border: 1px solid #34d399; color: #6ee7b7;';
 
             return `
-                <div id="page-ayah-card-${a.numberInSurah}" class="${cardClass}" data-ayah="${a.numberInSurah}" style="${cardStyle}" onmouseover="if(!this.classList.contains('ayah-card-playing')) this.style.borderColor='#34d399'" onmouseout="if(!this.classList.contains('ayah-card-playing')) this.style.borderColor='rgba(16, 185, 129, 0.25)'">
+                <div id="page-ayah-card-${a.numberInSurah}" class="${cardClass}" data-surah="${surahNum}" data-ayah="${a.numberInSurah}" style="${cardStyle}" onmouseover="if(!this.classList.contains('ayah-card-playing')) this.style.borderColor='#34d399'" onmouseout="if(!this.classList.contains('ayah-card-playing')) this.style.borderColor='rgba(16, 185, 129, 0.25)'">
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 10px; margin-bottom: 16px; flex-wrap: wrap; gap: 8px;">
                         <div style="display: flex; align-items: center; gap: 10px;">
                             <span style="font-size: 0.85rem; font-weight: 800; color: #10b981; font-family: 'Outfit', sans-serif; background: rgba(16, 185, 129, 0.15); padding: 3px 10px; border-radius: 8px; border: 1px solid rgba(16, 185, 129, 0.3);">
@@ -1749,21 +1900,23 @@ ${enText}`;
                                 <i class="fas fa-check-circle"></i> ${isMemorized ? 'মুখস্থ হয়েছে' : 'মুখস্থ'}
                             </button>` : ''}
 
-                            ${QURAN_FEATURES.ayah_card ? `
-                            <button onclick="openAyahCardModal(${surahNum}, ${a.numberInSurah})" style="background: rgba(236, 72, 153, 0.18); border: 1px solid #f472b6; color: #fbcfe8; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px;" title="আয়াত ইমেজ কার্ড তৈরি করুন">
-                                <i class="fas fa-image"></i> কার্ড
-                            </button>` : ''}
-
-                            <button onclick="copyPageAyahText(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #60a5fa; color: #93c5fd; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(59, 130, 246, 0.35)'" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'" title="আয়াত ও অনুবাদ কপি করুন">
-                                <i class="fas fa-copy"></i> কপি
-                            </button>
-
-                            <button onclick="copyAyahLink(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(16, 185, 129, 0.16); border: 1px solid #34d399; color: #a7f3d0; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" title="আয়াতের লিংক কপি করুন">
-                                <i class="fas fa-link"></i> লিংক কপি
-                            </button>
-                            <button onclick="sharePageAyahText(${surahNum}, ${a.numberInSurah}, this)" style="background: rgba(168, 85, 247, 0.2); border: 1px solid #c084fc; color: #e9d5ff; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 5px; transition: all 0.2s;" onmouseover="this.style.background='rgba(168, 85, 247, 0.35)'" onmouseout="this.style.background='rgba(168, 85, 247, 0.2)'" title="আয়াত শেয়ার করুন">
-                                <i class="fas fa-share-alt"></i> শেয়ার
-                            </button>
+                                                        <div class="up-more" data-up-more>
+                                <button type="button" class="up-more-btn" data-more-toggle aria-haspopup="true" aria-expanded="false">
+                                    <i class="fas fa-ellipsis-h"></i> আরও <i class="fas fa-chevron-down up-more-caret"></i>
+                                </button>
+                                <div class="up-more-menu" role="menu">
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-all"><i class="fas fa-copy"></i><span>কপি (আয়াত ও অনুবাদ)</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-ar"><i class="fas fa-language"></i><span>শুধু আরবি কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-bn"><i class="fas fa-align-left"></i><span>শুধু অনুবাদ কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-link"><i class="fas fa-link"></i><span>লিংক কপি</span></button>
+                                    ${QURAN_FEATURES.ayah_card ? `<button type="button" class="up-more-item" role="menuitem" data-more-act="card"><i class="fas fa-image"></i><span>ইমেজ কার্ড তৈরি</span></button>` : ''}
+                                    <div class="up-more-sep"></div>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="share"><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="wa"><i class="fab fa-whatsapp"></i><span>WhatsApp-এ পাঠান</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="fb"><i class="fab fa-facebook-f"></i><span>Facebook-এ শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="tg"><i class="fab fa-telegram"></i><span>Telegram-এ শেয়ার</span></button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -2019,8 +2172,8 @@ ${enText}`;
                         <i class="fas fa-forward-step" style="color: #34d399;"></i> <span>অটো-প্লে: <strong style="color: #6ee7b7;">চালু</strong></span>
                     </button>
                     ${QURAN_FEATURES.tajweed ? `
-                    <button onclick="toggleTajweedColors()" style="background: ${tajweedColorsEnabled ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${tajweedColorsEnabled ? '#f472b6' : 'rgba(255,255,255,0.25)'}; color: ${tajweedColorsEnabled ? '#fbcfe8' : '#e2e8f0'}; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                        <i class="fas fa-palette"></i> তাজভীদ রঙ: ${tajweedColorsEnabled ? 'চালু' : 'বন্ধ'}
+                    <button type="button" id="tajweedToggleBtn" class="${tajweedColorsEnabled ? 'tw-on' : ''}" onclick="toggleTajweedColors()" style="background: ${tajweedColorsEnabled ? 'rgba(244, 114, 182, 0.28)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${tajweedColorsEnabled ? '#f472b6' : 'rgba(255,255,255,0.25)'}; color: ${tajweedColorsEnabled ? '#fbcfe8' : '#e2e8f0'}; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                        <i class="fas fa-palette"></i> \u{09A4}\u{09BE}\u{099C}\u{09AD}\u{09C0}\u{09A6} \u{09B0}\u{0999}: <span class="tw-label">${tajweedColorsEnabled ? '\u{099A}\u{09BE}\u{09B2}\u{09C1}' : '\u{09AC}\u{09A8}\u{09CD}\u{09A7}'}</span>
                     </button>` : ''}
                     ${QURAN_FEATURES.hifz ? `
                     <button onclick="toggleHifzMode()" style="background: ${hifzModeOpen ? 'rgba(245, 158, 11, 0.3)' : 'rgba(255,255,255,0.08)'}; border: 1px solid ${hifzModeOpen ? '#f59e0b' : 'rgba(255,255,255,0.25)'}; color: ${hifzModeOpen ? '#fef08a' : '#e2e8f0'}; padding: 8px 14px; border-radius: 20px; font-weight: 700; font-size: 0.84rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
@@ -2028,12 +2181,12 @@ ${enText}`;
                     </button>` : ''}
                 </div>
 
-                ${(QURAN_FEATURES.tajweed && tajweedColorsEnabled) ? `
-                <div style="margin-top: 14px; padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 10px; display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; font-weight: 700;">
-                    <span style="color: #4ade80;">● গুন্নাহ</span>
-                    <span style="color: #38bdf8;">● ক্বলক্বলাহ</span>
-                    <span style="color: #f472b6;">● মাদ্দ</span>
-                    <span style="color: #fbbf24;">● লাফযুল জালালাহ</span>
+                ${QURAN_FEATURES.tajweed ? `
+                <div id="tajweedLegend" style="margin-top: 14px; padding: 8px 12px; background: rgba(0,0,0,0.25); border-radius: 10px; display: ${tajweedColorsEnabled ? 'flex' : 'none'}; justify-content: center; gap: 14px; flex-wrap: wrap; font-size: 0.78rem; font-weight: 700;">
+                    <span class="tw-lg-g" style="color: #4ade80;">● গুন্নাহ</span>
+                    <span class="tw-lg-q" style="color: #38bdf8;">● ক্বলক্বলাহ</span>
+                    <span class="tw-lg-m" style="color: #f472b6;">● মাদ্দ</span>
+                    <span class="tw-lg-l" style="color: #fbbf24;">● লাফযুল জালালাহ</span>
                 </div>` : ''}
 
                 ${QURAN_FEATURES.hifz ? `
@@ -2116,3 +2269,146 @@ ${enText}`;
         </div>
     </div>
 </div>
+
+<script data-up-init>
+/* আয়াত কার্ডের "আরও" মেনু */
+(function () {
+    if (window.__upQuranMore) { return; }
+    window.__upQuranMore = true;
+
+    function upMoreToast(msg) {
+        var el = document.getElementById('upMoreToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'upMoreToast';
+            el.className = 'up-more-toast';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__upMoreToastTimer);
+        window.__upMoreToastTimer = setTimeout(function () { el.classList.remove('show'); }, 1900);
+    }
+
+    function upMoreFallbackCopy(text, okMsg) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); upMoreToast(okMsg); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    function upMoreCopy(text, okMsg) {
+        if (!text) { return; }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(function () { upMoreToast(okMsg); })
+                .catch(function () { upMoreFallbackCopy(text, okMsg); });
+        } else {
+            upMoreFallbackCopy(text, okMsg);
+        }
+    }
+
+    function upMoreShareTo(platform, url, text) {
+        var u = encodeURIComponent(url || '');
+        var t = encodeURIComponent(text || '');
+        var link = '';
+        if (platform === 'wa') {
+            link = 'https://api.whatsapp.com/send?text=' + encodeURIComponent((text || '') + '\n' + (url || ''));
+        } else if (platform === 'fb') {
+            link = 'https://www.facebook.com/sharer/sharer.php?u=' + u + '&quote=' + t;
+        } else if (platform === 'tg') {
+            link = 'https://t.me/share/url?url=' + u + '&text=' + t;
+        } else {
+            return;
+        }
+        window.open(link, '_blank', 'noopener,noreferrer,width=700,height=640');
+    }
+
+    function upMoreCloseAll(except) {
+        var all = document.querySelectorAll('.up-more.open');
+        for (var i = 0; i < all.length; i++) {
+            if (all[i] !== except) {
+                all[i].classList.remove('open');
+                var b = all[i].querySelector('[data-more-toggle]');
+                if (b) { b.setAttribute('aria-expanded', 'false'); }
+            }
+        }
+    }
+
+    function ayahParts(surahNum, ayahNum) {
+        if (typeof pageLoadedAyahsData === 'undefined' || !pageLoadedAyahsData) { return null; }
+        var idx = ayahNum - 1;
+        var u = (pageLoadedAyahsData.uthmani && pageLoadedAyahsData.uthmani.ayahs) ? pageLoadedAyahsData.uthmani.ayahs[idx] : null;
+        var b = (pageLoadedAyahsData.bengali && pageLoadedAyahsData.bengali.ayahs) ? pageLoadedAyahsData.bengali.ayahs[idx] : null;
+        var e = (pageLoadedAyahsData.english && pageLoadedAyahsData.english.ayahs) ? pageLoadedAyahsData.english.ayahs[idx] : null;
+        return {
+            ar: (u && u.text) ? u.text : '',
+            bn: (b && b.text) ? b.text : '',
+            en: (e && e.text) ? e.text : '',
+            name: pageLoadedAyahsData.bnName || ('সূরা ' + surahNum)
+        };
+    }
+
+    document.addEventListener('click', function (ev) {
+        var toggle = ev.target.closest ? ev.target.closest('[data-more-toggle]') : null;
+        if (toggle) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var wrap = toggle.closest('.up-more');
+            if (!wrap) { return; }
+            var willOpen = !wrap.classList.contains('open');
+            upMoreCloseAll(wrap);
+            wrap.classList.toggle('open', willOpen);
+            toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            return;
+        }
+
+        var act = ev.target.closest ? ev.target.closest('[data-more-act]') : null;
+        if (!act) { upMoreCloseAll(null); return; }
+
+        ev.preventDefault();
+        var card = act.closest('.page-ayah-card-item');
+        var wrapEl = act.closest('.up-more');
+        if (wrapEl) {
+            wrapEl.classList.remove('open');
+            var tg = wrapEl.querySelector('[data-more-toggle]');
+            if (tg) { tg.setAttribute('aria-expanded', 'false'); }
+        }
+        if (!card) { return; }
+
+        var s = parseInt(card.getAttribute('data-surah') || '0', 10);
+        var a = parseInt(card.getAttribute('data-ayah') || '0', 10);
+        var actName = act.getAttribute('data-more-act');
+        var parts = ayahParts(s, a);
+        var url = (typeof getAyahDirectUrl === 'function') ? getAyahDirectUrl(s, a) : (location.origin + '/quran/' + s + '/' + a);
+
+        if (actName === 'copy-all') {
+            var full = (typeof getAyahFormattedText === 'function') ? getAyahFormattedText(s, a) : '';
+            upMoreCopy(full, 'আয়াত ও অনুবাদ কপি হয়েছে');
+        } else if (actName === 'copy-ar') {
+            upMoreCopy(parts ? parts.ar : '', 'আরবি পাঠ কপি হয়েছে');
+        } else if (actName === 'copy-bn') {
+            upMoreCopy(parts ? parts.bn : '', 'বাংলা অনুবাদ কপি হয়েছে');
+        } else if (actName === 'copy-link') {
+            upMoreCopy(url, 'লিংক কপি হয়েছে');
+        } else if (actName === 'card') {
+            if (typeof openAyahCardModal === 'function') { openAyahCardModal(s, a); }
+        } else if (actName === 'share') {
+            if (typeof sharePageAyahText === 'function') { sharePageAyahText(s, a, null); }
+        } else if (actName === 'wa' || actName === 'fb' || actName === 'tg') {
+            var p = parts || { name: 'সূরা ' + s, ar: '', bn: '' };
+            var msg = p.name + ', আয়াত ' + a + '\n\n' + (p.ar || '') + '\n\n' + (p.bn || '');
+            upMoreShareTo(actName, url, msg.trim());
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { upMoreCloseAll(null); }
+    });
+})();
+</script>

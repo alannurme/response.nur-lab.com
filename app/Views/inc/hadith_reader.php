@@ -116,6 +116,14 @@
         .hadith-top-sub-banner {
             padding: 12px 16px !important;
         }
+        .hadith-search-box-row {
+            flex-wrap: wrap !important;
+            width: 100% !important;
+        }
+        .hadith-search-box-row > div {
+            flex-wrap: wrap !important;
+            max-width: 100% !important;
+        }
     }
 
     @media (max-width: 640px) {
@@ -123,13 +131,23 @@
             font-size: 1.15rem !important;
         }
         .hadith-search-box-row {
+            flex-wrap: wrap !important;
             width: 100% !important;
             margin-top: 10px !important;
+            gap: 8px !important;
             justify-content: flex-start !important;
         }
-        .hadith-search-box-row input {
-            flex: 1 !important;
-            width: 100% !important;
+        .hadith-search-box-row > div {
+            flex-wrap: wrap !important;
+            max-width: 100% !important;
+        }
+        .hadith-search-box-row > input#pageHadithNumberInput {
+            flex: 0 1 130px !important;
+            width: 130px !important;
+            min-width: 0 !important;
+        }
+        .hadith-search-box-row #qLightToggle {
+            margin-left: 0 !important;
         }
         div[id^="hadith-card-"] {
             padding: 16px !important;
@@ -141,6 +159,84 @@
             line-height: 2.1 !important;
             padding: 14px 16px !important;
         }
+    }
+
+    /* ===== কার্ডের "আরও" মেনু (কপি / লিংক কপি / শেয়ার) ===== */
+    .up-more { position: relative; display: inline-block; }
+    .up-more-btn {
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #cbd5e1;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-family: 'Hind Siliguri', sans-serif;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.2s, color 0.2s;
+    }
+    .up-more-btn:hover { background: rgba(255, 255, 255, 0.16); color: #ffffff; }
+    .up-more-caret { font-size: 0.6rem; opacity: 0.85; transition: transform 0.2s; }
+    .up-more.open .up-more-caret { transform: rotate(180deg); }
+    .up-more-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 8px);
+        min-width: 232px;
+        padding: 6px;
+        z-index: 900;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 18px 44px rgba(2, 44, 34, 0.32);
+        text-align: left;
+    }
+    .up-more.open .up-more-menu { display: block; }
+    .up-more-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 9px 11px;
+        border: 0;
+        border-radius: 9px;
+        background: transparent;
+        color: #334155;
+        font-family: 'Hind Siliguri', sans-serif;
+        font-size: 0.87rem;
+        font-weight: 600;
+        line-height: 1.35;
+        cursor: pointer;
+        text-align: left;
+    }
+    .up-more-item:hover { background: #f1f5f9; color: #0f172a; }
+    .up-more-item i { width: 16px; text-align: center; color: #0f766e; font-size: 0.9rem; }
+    .up-more-sep { height: 1px; background: #e2e8f0; margin: 5px 8px; }
+    .up-more-toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        transform: translate(-50%, 18px);
+        background: #0f172a;
+        color: #ffffff;
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-family: 'Hind Siliguri', sans-serif;
+        font-size: 0.86rem;
+        font-weight: 700;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.3);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s, transform 0.2s;
+        z-index: 99999;
+    }
+    .up-more-toast.show { opacity: 1; transform: translate(-50%, 0); }
+    @media (max-width: 640px) {
+        .up-more-menu { right: auto; left: 0; min-width: 204px; }
     }
 </style>
 
@@ -3426,7 +3522,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
 
         let hadithsCardsHtml = hadithList.map(item => {
             const arHtml = item.ara ? `
-                <div style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #fef08a; direction: rtl; line-height: 2.2; margin-bottom: 20px; text-align: right; background: rgba(0,0,0,0.22); padding: 20px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="up-hd-ar" style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #fef08a; direction: rtl; line-height: 2.2; margin-bottom: 20px; text-align: right; background: rgba(0,0,0,0.22); padding: 20px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
                     <div style="font-size: 0.78rem; color: #f59e0b; font-weight: 800; text-align: left; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-family: 'Hind Siliguri', sans-serif;">আরবি পাঠ:</div>
                     ${item.ara}
                 </div>
@@ -3437,7 +3533,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
             const bnText = rawBen || (rawEng ? `<em style="color:#fcd34d;">(বাংলা অনুবাদ না থাকায় ইংরেজি অনুবাদ প্রদর্শিত হচ্ছে):</em><br>${rawEng}` : "এই হাদিসটির বাংলা অনুবাদ উন্মুক্ত এপিআই ডাটাবেসে প্রক্রিয়াধীন রয়েছে।");
 
             return `
-                <div id="hadith-card-${item.num}" style="background: rgba(2, 44, 34, 0.75); border: 1px solid rgba(16,185,129,0.25); padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
+                <div id="hadith-card-${item.num}" data-book="${bookObj.id}" data-num="${item.num}" style="background: rgba(2, 44, 34, 0.75); border: 1px solid rgba(16,185,129,0.25); padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16,185,129,0.2); padding-bottom: 12px; margin-bottom: 18px;">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
@@ -3449,15 +3545,22 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                             <button onclick="toggleHadithBookmark('${bookObj.id}', '${bookObj.name.replace(/'/g, "\\'")}', '${item.num}', this)" class="hadith-bm-btn" data-bm-key="${bookObj.id}:${item.num}" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস বুকমার্ক করুন">
                                 <i class="far fa-bookmark"></i> বুকমার্ক
                             </button>
-                            <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
-                                <i class="fas fa-copy"></i> কপি
-                            </button>
-                            <button onclick="copyHadithLink('${bookObj.id}', ${item.num}, this)" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিসের লিংক কপি করুন">
-                                <i class="fas fa-link"></i> লিংক কপি
-                            </button>
-                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num}, '${bookObj.id}')" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
-                                <i class="fas fa-share-nodes"></i> শেয়ার
-                            </button>
+                                                        <div class="up-more" data-up-more>
+                                <button type="button" class="up-more-btn" data-more-toggle aria-haspopup="true" aria-expanded="false" style="border-radius:8px;">
+                                    <i class="fas fa-ellipsis-h"></i> আরও <i class="fas fa-chevron-down up-more-caret"></i>
+                                </button>
+                                <div class="up-more-menu" role="menu">
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-all"><i class="fas fa-copy"></i><span>কপি (হাদিস ও অনুবাদ)</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-ar"><i class="fas fa-language"></i><span>শুধু আরবি কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-bn"><i class="fas fa-align-left"></i><span>শুধু অনুবাদ কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-link"><i class="fas fa-link"></i><span>লিংক কপি</span></button>
+                                    <div class="up-more-sep"></div>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="share"><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="wa"><i class="fab fa-whatsapp"></i><span>WhatsApp-এ পাঠান</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="fb"><i class="fab fa-facebook-f"></i><span>Facebook-এ শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="tg"><i class="fab fa-telegram"></i><span>Telegram-এ শেয়ার</span></button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -3465,7 +3568,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                     ${arHtml}
 
                     <!-- Bengali Translation -->
-                    <div style="font-size: 1.08rem; color: #d1fae5; font-weight: 600; line-height: 1.85; margin-top: 16px; text-align: left; background: rgba(16,185,129,0.06); padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(16,185,129,0.15);">
+                    <div class="up-hd-bn" style="font-size: 1.08rem; color: #d1fae5; font-weight: 600; line-height: 1.85; margin-top: 16px; text-align: left; background: rgba(16,185,129,0.06); padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(16,185,129,0.15);">
                         <div style="font-size: 0.82rem; color: #34d399; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;"><i class="fas fa-language" style="margin-right: 5px;"></i> বাংলা অনুবাদ:</div>
                         ${bnText}
                     </div>
@@ -3734,7 +3837,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
         let hadithsCardsHtml = hadithList.map(item => {
             const isHighlighted = highlightNum === item.num;
             const arHtml = item.ara ? `
-                <div style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #fef08a; direction: rtl; line-height: 2.2; margin-bottom: 20px; text-align: right; background: rgba(0,0,0,0.22); padding: 20px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
+                <div class="up-hd-ar" style="font-family: 'Amiri', 'Traditional Arabic', serif; font-size: 1.35rem; color: #fef08a; direction: rtl; line-height: 2.2; margin-bottom: 20px; text-align: right; background: rgba(0,0,0,0.22); padding: 20px 24px; border-radius: 14px; border: 1px solid rgba(255,255,255,0.08);">
                     <div style="font-size: 0.78rem; color: #f59e0b; font-weight: 800; text-align: left; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; font-family: 'Hind Siliguri', sans-serif;">আরবি পাঠ:</div>
                     ${item.ara}
                 </div>
@@ -3747,7 +3850,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
             const enText = rawEng;
 
             return `
-                <div id="hadith-card-${item.num}" style="background: ${isHighlighted ? 'rgba(16, 185, 129, 0.28)' : 'rgba(2, 44, 34, 0.75)'}; border: ${isHighlighted ? '2px solid #10b981' : '1px solid rgba(16,185,129,0.25)'}; padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
+                <div id="hadith-card-${item.num}" data-book="${bookObj.id}" data-num="${item.num}" style="background: ${isHighlighted ? 'rgba(16, 185, 129, 0.28)' : 'rgba(2, 44, 34, 0.75)'}; border: ${isHighlighted ? '2px solid #10b981' : '1px solid rgba(16,185,129,0.25)'}; padding: 26px; border-radius: 18px; text-align: left; margin-bottom: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.35); transition: all 0.3s;">
                     <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16,185,129,0.2); padding-bottom: 12px; margin-bottom: 18px;">
                         <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                             <span style="background: #10b981; color: #fff; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.88rem;">${toBnNum(item.num)}</span>
@@ -3759,15 +3862,22 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                             <button onclick="toggleHadithBookmark('${bookObj.id}', '${bookObj.name.replace(/'/g, "\\'")}', '${item.num}', this)" class="hadith-bm-btn" data-bm-key="${bookObj.id}:${item.num}" style="background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fef08a; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস বুকমার্ক করুন">
                                 <i class="far fa-bookmark"></i> বুকমার্ক
                             </button>
-                            <button onclick="copySingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num})" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #34d399; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস কপি করুন" onmouseover="this.style.background='#10b981'; this.style.color='#fff';" onmouseout="this.style.background='rgba(16, 185, 129, 0.2)'; this.style.color='#34d399';">
-                                <i class="fas fa-copy"></i> কপি
-                            </button>
-                            <button onclick="copyHadithLink('${bookObj.id}', ${item.num}, this)" style="background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিসের লিংক কপি করুন">
-                                <i class="fas fa-link"></i> লিংক কপি
-                            </button>
-                            <button onclick="shareSingleHadith('${bookObj.name.replace(/'/g, "\\'")}', ${item.num}, '${bookObj.id}')" style="background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s;" title="হাদিস শেয়ার করুন" onmouseover="this.style.background='#3b82f6'; this.style.color='#fff';" onmouseout="this.style.background='rgba(59, 130, 246, 0.2)'; this.style.color='#60a5fa';">
-                                <i class="fas fa-share-nodes"></i> শেয়ার
-                            </button>
+                                                        <div class="up-more" data-up-more>
+                                <button type="button" class="up-more-btn" data-more-toggle aria-haspopup="true" aria-expanded="false" style="border-radius:8px;">
+                                    <i class="fas fa-ellipsis-h"></i> আরও <i class="fas fa-chevron-down up-more-caret"></i>
+                                </button>
+                                <div class="up-more-menu" role="menu">
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-all"><i class="fas fa-copy"></i><span>কপি (হাদিস ও অনুবাদ)</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-ar"><i class="fas fa-language"></i><span>শুধু আরবি কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-bn"><i class="fas fa-align-left"></i><span>শুধু অনুবাদ কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-link"><i class="fas fa-link"></i><span>লিংক কপি</span></button>
+                                    <div class="up-more-sep"></div>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="share"><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="wa"><i class="fab fa-whatsapp"></i><span>WhatsApp-এ পাঠান</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="fb"><i class="fab fa-facebook-f"></i><span>Facebook-এ শেয়ার</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="tg"><i class="fab fa-telegram"></i><span>Telegram-এ শেয়ার</span></button>
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -3775,7 +3885,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                     ${arHtml}
                     
                     <!-- Bengali Translation -->
-                    <div style="font-size: 1.08rem; color: #d1fae5; font-weight: 600; line-height: 1.85; margin-top: 16px; text-align: left; background: rgba(16,185,129,0.06); padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(16,185,129,0.15);">
+                    <div class="up-hd-bn" style="font-size: 1.08rem; color: #d1fae5; font-weight: 600; line-height: 1.85; margin-top: 16px; text-align: left; background: rgba(16,185,129,0.06); padding: 16px 20px; border-radius: 12px; border: 1px solid rgba(16,185,129,0.15);">
                         <div style="font-size: 0.82rem; color: #34d399; font-weight: 800; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;"><i class="fas fa-language" style="margin-right: 5px;"></i> বাংলা অনুবাদ:</div>
                         ${bnText}
                     </div>
@@ -3934,4 +4044,151 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
             });
         }
     }
-</script>
+</script>
+
+<script data-up-init>
+/* হাদিস কার্ডের "আরও" মেনু */
+(function () {
+    if (window.__upHadithMore) { return; }
+    window.__upHadithMore = true;
+
+    function upMoreToast(msg) {
+        var el = document.getElementById('upMoreToast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'upMoreToast';
+            el.className = 'up-more-toast';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(window.__upMoreToastTimer);
+        window.__upMoreToastTimer = setTimeout(function () { el.classList.remove('show'); }, 1900);
+    }
+
+    function upMoreFallbackCopy(text, okMsg) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); upMoreToast(okMsg); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    function upMoreCopy(text, okMsg) {
+        if (!text) { return; }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text)
+                .then(function () { upMoreToast(okMsg); })
+                .catch(function () { upMoreFallbackCopy(text, okMsg); });
+        } else {
+            upMoreFallbackCopy(text, okMsg);
+        }
+    }
+
+    function upMoreShareTo(platform, url, text) {
+        var u = encodeURIComponent(url || '');
+        var t = encodeURIComponent(text || '');
+        var link = '';
+        if (platform === 'wa') {
+            link = 'https://api.whatsapp.com/send?text=' + encodeURIComponent((text || '') + '\n' + (url || ''));
+        } else if (platform === 'fb') {
+            link = 'https://www.facebook.com/sharer/sharer.php?u=' + u + '&quote=' + t;
+        } else if (platform === 'tg') {
+            link = 'https://t.me/share/url?url=' + u + '&text=' + t;
+        } else {
+            return;
+        }
+        window.open(link, '_blank', 'noopener,noreferrer,width=700,height=640');
+    }
+
+    function upMoreCloseAll(except) {
+        var all = document.querySelectorAll('.up-more.open');
+        for (var i = 0; i < all.length; i++) {
+            if (all[i] !== except) {
+                all[i].classList.remove('open');
+                var b = all[i].querySelector('[data-more-toggle]');
+                if (b) { b.setAttribute('aria-expanded', 'false'); }
+            }
+        }
+    }
+
+    function hadithParts(num) {
+        var card = document.getElementById('hadith-card-' + num);
+        if (!card) { return { ar: '', bn: '' }; }
+        var arEl = card.querySelector('.up-hd-ar');
+        var bnEl = card.querySelector('.up-hd-bn');
+        var ar = arEl ? arEl.innerText.replace('আরবি পাঠ:', '').trim() : '';
+        var bn = bnEl ? bnEl.innerText.replace('বাংলা অনুবাদ:', '').trim() : '';
+        return { ar: ar, bn: bn };
+    }
+
+    document.addEventListener('click', function (ev) {
+        var toggle = ev.target.closest ? ev.target.closest('[data-more-toggle]') : null;
+        if (toggle) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            var wrap = toggle.closest('.up-more');
+            if (!wrap) { return; }
+            var willOpen = !wrap.classList.contains('open');
+            upMoreCloseAll(wrap);
+            wrap.classList.toggle('open', willOpen);
+            toggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            return;
+        }
+
+        var act = ev.target.closest ? ev.target.closest('[data-more-act]') : null;
+        if (!act) { upMoreCloseAll(null); return; }
+
+        ev.preventDefault();
+        var card = act.closest('[id^="hadith-card-"]');
+        var wrapEl = act.closest('.up-more');
+        if (wrapEl) {
+            wrapEl.classList.remove('open');
+            var tg = wrapEl.querySelector('[data-more-toggle]');
+            if (tg) { tg.setAttribute('aria-expanded', 'false'); }
+        }
+        if (!card) { return; }
+
+        var bookId = card.getAttribute('data-book') || '';
+        var num = parseInt(card.getAttribute('data-num') || '0', 10);
+        var actName = act.getAttribute('data-more-act');
+        var parts = hadithParts(num);
+        var url = (typeof getHadithDirectUrl === 'function') ? getHadithDirectUrl(bookId, num) : (location.origin + '/hadith/' + bookId + '/' + num);
+
+        if (actName === 'copy-all') {
+            var card2 = document.getElementById('hadith-card-' + num);
+            var bnName = (card2 && card2.getAttribute('data-book')) || bookId;
+            var txt = bnName + ' - হাদিস নম্বর: ' + num + '\n-----------------------------\n';
+            if (parts.ar) { txt += 'আরবি:\n' + parts.ar + '\n\n'; }
+            if (parts.bn) { txt += 'বাংলা অনুবাদ:\n' + parts.bn + '\n'; }
+            txt += '\nউৎস: response.nur-lab.com/hadith';
+            upMoreCopy(txt, 'হাদিস কপি হয়েছে');
+        } else if (actName === 'copy-ar') {
+            upMoreCopy(parts.ar, 'আরবি পাঠ কপি হয়েছে');
+        } else if (actName === 'copy-bn') {
+            upMoreCopy(parts.bn, 'বাংলা অনুবাদ কপি হয়েছে');
+        } else if (actName === 'copy-link') {
+            upMoreCopy(url, 'লিংক কপি হয়েছে');
+        } else if (actName === 'share') {
+            var shareText = 'হাদিস নম্বর: ' + num + '\n';
+            if (parts.bn) { shareText += parts.bn.substring(0, 180) + '...\n'; }
+            if (navigator.share) {
+                navigator.share({ title: 'হাদিস ' + num, text: shareText, url: url }).catch(function () {});
+            } else {
+                upMoreCopy(shareText + '\n' + url, 'শেয়ার করার টেক্সট কপি হয়েছে');
+            }
+        } else if (actName === 'wa' || actName === 'fb' || actName === 'tg') {
+            var msg = 'হাদিস নম্বর: ' + num + '\n\n' + (parts.ar || '') + '\n\n' + (parts.bn || '');
+            upMoreShareTo(actName, url, msg.trim());
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') { upMoreCloseAll(null); }
+    });
+})();
+</script>

@@ -2315,7 +2315,7 @@ if (!function_exists('getBengaliDate')) {
 
         @media (max-width: 450px) {
             .top-menu-flex > div:last-child {
-                flex-wrap: nowrap !important;
+                flex-wrap: wrap !important; max-width: 100% !important; box-sizing: border-box !important;
                 justify-content: center !important;
                 gap: 8px !important;
             }
