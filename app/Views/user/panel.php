@@ -3482,6 +3482,14 @@ document.addEventListener('DOMContentLoaded', function () {
 </div>
 
 
+<script>
+window.__upOnce = function (key, fn) {
+    window.__upOnceKeys = window.__upOnceKeys || {};
+    if (window.__upOnceKeys[key]) { return; }
+    window.__upOnceKeys[key] = 1;
+    fn();
+};
+</script>
 <script data-up-init>
 (function () {
     function syncHeadHeight() {
@@ -3495,8 +3503,10 @@ document.addEventListener('DOMContentLoaded', function () {
         document.documentElement.style.setProperty('--up-head-h', Math.round(h) + 'px');
     }
     syncHeadHeight();
-    window.addEventListener('load', syncHeadHeight);
-    window.addEventListener('resize', syncHeadHeight);
+    window.__upOnce('headheight', function () {
+        window.addEventListener('load', syncHeadHeight);
+        window.addEventListener('resize', syncHeadHeight);
+    });
 })();
 </script>
 
@@ -3568,11 +3578,20 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    document.addEventListener('click', function (e) {
-        if (!wrap.contains(e.target)) { close(); }
-    });
-    document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') { close(); }
+    window.__upOnce('notifGlobal', function () {
+        document.addEventListener('click', function (e) {
+            var w = document.getElementById('up-notif-wrap');
+            if (!w) { return; }
+            if (!w.contains(e.target)) {
+                var dd = w.querySelector('.up-notif-dd');
+                if (dd) { dd.classList.remove('open'); }
+            }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') { return; }
+            var dd = document.querySelector('#up-notif-wrap .up-notif-dd.open');
+            if (dd) { dd.classList.remove('open'); }
+        });
     });
 })();
 </script>
@@ -3605,8 +3624,12 @@ document.addEventListener('DOMContentLoaded', function () {
         var cancel = document.getElementById('up-cm-cancel');
         if (cancel) cancel.addEventListener('click', function () { modal.classList.remove('open'); });
         modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape') modal.classList.remove('open');
+        window.__upOnce('cmEscape', function () {
+            document.addEventListener('keydown', function (e) {
+                if (e.key !== 'Escape') { return; }
+                var m = document.getElementById('up-cm-modal');
+                if (m) { m.classList.remove('open'); }
+            });
         });
     }
 
@@ -3960,7 +3983,7 @@ document.addEventListener('DOMContentLoaded', function () {
 </style>
 
 <script>
-/* ইউজার প্যানেল — সফট নেভিগেশন: পেজ রিলোড ছাড়াই সেকশন/ফর্ম/ক্যালেন্ডার বদল */
+/* ইউজার প্যানেল — সফট নেভিগেশন (AJAX) : শক্তপোক্ত সংস্করণ */
 (function () {
     if (window.__upSoftNav) { return; }
     window.__upSoftNav = true;
@@ -3968,6 +3991,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var LAYOUT_SEL = '.user-panel-layout';
     var SKIP = ['/user/logout', '/user/login', '/user/register', '/user/forgot'];
     var busy = false;
+    var gen = 0;
+    var cache = {};          /* url -> { t: timestamp, html: string } */
+    var CACHE_MS = 15000;    /* ১৫ সেকেন্ডের হালকা ক্যাশ, দ্রুত ব্যাক/ফরওয়ার্ডের জন্য */
+    var pendingUrl = null;
 
     function layout() { return document.querySelector(LAYOUT_SEL); }
 
@@ -3981,6 +4008,18 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             return true;
         } catch (e) { return false; }
+    }
+
+    function cacheGet(url) {
+        var c = cache[url];
+        if (!c) { return null; }
+        if (Date.now() - c.t > CACHE_MS) { delete cache[url]; return null; }
+        return c.html;
+    }
+    function cachePut(url, html) {
+        cache[url] = { t: Date.now(), html: html };
+        var keys = Object.keys(cache);
+        if (keys.length > 12) { delete cache[keys[0]]; }
     }
 
     function rebind(doc) {
@@ -3998,6 +4037,29 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    /* সাইডবারের খোলা সাব-মেনু ও স্ক্রল ধরে রাখা */
+    function snapshotSidebar() {
+        var side = document.querySelector('.user-panel-sidebar');
+        var open = [];
+        if (side) {
+            var subs = side.querySelectorAll('.up-nav-sub');
+            for (var i = 0; i < subs.length; i++) {
+                if (subs[i].style.display !== 'none' && subs[i].offsetParent !== null) { open.push(i); }
+            }
+            return { open: open, scroll: side.scrollTop };
+        }
+        return { open: [], scroll: 0 };
+    }
+    function restoreSidebar(snap) {
+        var side = document.querySelector('.user-panel-sidebar');
+        if (!side) { return; }
+        var subs = side.querySelectorAll('.up-nav-sub');
+        for (var i = 0; i < subs.length; i++) {
+            if (snap.open.indexOf(i) !== -1) { subs[i].style.display = ''; }
+        }
+        side.scrollTop = snap.scroll || 0;
+    }
+
     function swap(html, url, push) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var newSide = doc.querySelector('.user-panel-sidebar');
@@ -4006,31 +4068,66 @@ document.addEventListener('DOMContentLoaded', function () {
         var curMain = document.querySelector('.user-panel-main');
         if (!newSide || !newMain || !curSide || !curMain) { return false; }
 
+        var snap = snapshotSidebar();
+        var mainScroll = window.pageYOffset || document.documentElement.scrollTop || 0;
+
         curSide.innerHTML = newSide.innerHTML;
         curMain.innerHTML = newMain.innerHTML;
         if (doc.title) { document.title = doc.title; }
 
+        restoreSidebar(snap);
+
         if (push) {
-            try { history.pushState({ up: 1 }, '', url); } catch (e) {}
+            try { history.pushState({ up: 1, y: mainScroll }, '', url); } catch (e) {}
         }
         rebind(doc);
-        window.scrollTo(0, 0);
         return true;
     }
 
-    function go(url, push) {
-        if (busy) { return; }
+    function render(html, url, push, keepScroll) {
+        if (!swap(html, url, push)) { location.href = url; return; }
+        if (keepScroll) {
+            window.scrollTo(0, keepScroll);
+        } else {
+            window.scrollTo(0, 0);
+        }
+    }
+
+    function go(url, push, keepScroll) {
+        var st = { push: push !== false, y: keepScroll || 0 };
+        if (busy) { pendingUrl = st; return; }
         busy = true;
+        var myGen = ++gen;
         document.documentElement.classList.add('up-loading');
+
+        var cached = cacheGet(url);
+        if (cached) {
+            render(cached, url, st.push, st.y);
+            busy = false;
+            document.documentElement.classList.remove('up-loading');
+            return;
+        }
+
         fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin', cache: 'no-store' })
-            .then(function (r) { return r.text(); })
+            .then(function (r) {
+                if (!r.ok) { throw new Error('HTTP ' + r.status); }
+                return r.text();
+            })
             .then(function (t) {
-                if (!swap(t, url, push !== false)) { location.href = url; }
+                if (myGen !== gen) { return; }   /* পুরোনো রেসপন্স উপেক্ষা */
+                if (t.indexOf('user-panel-main') === -1) { location.href = url; return; }
+                cachePut(url, t);
+                render(t, url, st.push, st.y);
             })
             .catch(function () { location.href = url; })
             .then(function () {
+                if (myGen !== gen) { return; }
                 busy = false;
                 document.documentElement.classList.remove('up-loading');
+                if (pendingUrl) {
+                    var p = pendingUrl; pendingUrl = null;
+                    go(url, p.push, p.y);
+                }
             });
     }
     window.__upGo = go;
@@ -4047,11 +4144,13 @@ document.addEventListener('DOMContentLoaded', function () {
         var href = a.getAttribute('href') || '';
         if (!href || href.charAt(0) === '#') { return; }
         if (!isPanelUrl(a.href)) { return; }
+        /* একই পেজে আছি — শুধু উপরে স্ক্রল */
+        if (a.href === location.href) { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
         e.preventDefault();
         go(a.href);
     });
 
-    /* ---- ফর্ম সাবমিট (যেগুলো নিজে AJAX করে না) ---- */
+    /* ---- ফর্ম সাবমিট ---- */
     document.addEventListener('submit', function (e) {
         var f = e.target;
         if (!f || f.tagName !== 'FORM') { return; }
@@ -4066,6 +4165,7 @@ document.addEventListener('DOMContentLoaded', function () {
         var fd = new FormData(f);
         var act = f.getAttribute('action') || location.href;
         document.documentElement.classList.add('up-loading');
+        cache = {};
         fetch(act, {
             method: 'POST',
             body: fd,
@@ -4096,13 +4196,15 @@ document.addEventListener('DOMContentLoaded', function () {
         var hyEl = row.querySelector('[data-up-hy]');
         var base = row.getAttribute('data-base') || (location.pathname + '?');
         var url = base + 'hy=' + encodeURIComponent(hyEl ? hyEl.value : '') + '&hm=' + encodeURIComponent(hmEl ? hmEl.value : '');
+        cache = {};
         if (window.__upGo) { window.__upGo(url); } else { location.href = url; }
     }, false);
 
-    /* ---- ব্রাউজার back/forward ---- */
-    window.addEventListener('popstate', function () {
+    /* ---- ব্রাউজার back / forward ---- */
+    window.addEventListener('popstate', function (ev) {
         if (!layout()) { return; }
-        go(location.href, false);
+        var y = (ev.state && typeof ev.state.y === 'number') ? ev.state.y : 0;
+        go(location.href, false, y);
     });
 })();
 </script>

@@ -6,15 +6,15 @@
     <div class="quran-top-sub-banner" style="position: sticky; top: 0; z-index: 100; background: rgba(4, 47, 36, 0.95); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(16, 185, 129, 0.25); padding: 18px 24px; box-shadow: 0 6px 20px rgba(0,0,0,0.3);">
         <div style="width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; box-sizing: border-box;">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <a href="<?= URLROOT ?>" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.12)';">
+                <button type="button" onclick="upReaderBack()" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; font-family: 'Hind Siliguri', sans-serif; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.12)';">
                     <i class="fas fa-arrow-left"></i>
-                    <span>হোম পেজ</span>
-                </a>
+                    <span>ফিরে যান</span>
+                </button>
                 <div style="width: 42px; height: 42px; border-radius: 12px; background: rgba(16, 185, 129, 0.2); border: 1.5px solid #10b981; color: #34d399; display: flex; align-items: center; justify-content: center; font-size: 1.2rem;">
                     <i class="fas fa-quran"></i>
                 </div>
                 <div>
-                    <h1 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #ffffff;" id="pageQuranTitle">পবিত্র আল-কুরআন (Quran.com)</h1>
+                    <h1 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #ffffff;" id="pageQuranTitle">পবিত্র আল-কুরআন</h1>
                     <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: #a7f3d0;" id="pageQuranSub">১১৪টি সূরার আরবি পাঠ, বাংলা অনুবাদ ও অডিও আবৃত্তি</p>
                 </div>
             </div>
@@ -189,6 +189,15 @@
 </style>
 
 <script data-up-init>
+function upReaderBack() {
+    if (window.__upGo && document.querySelector('.user-panel-main')) {
+        if (history.length > 1) { history.back(); } else { window.__upGo('<?= URLROOT ?>/user/panel'); }
+        return;
+    }
+    if (history.length > 1) { history.back(); } else { location.href = '<?= URLROOT ?>'; }
+}
+</script>
+<script data-up-init>
     var pageCachedSurahs = [];
     var pageCurrentSurahNum = 1;
     var pageCurrentPlayingAudio = null;
@@ -205,7 +214,7 @@
     var currentRepeatRemaining = 1;
     var audioCurrentRepeatCount = 1;
 
-    const QURAN_FEATURES = {
+    var QURAN_FEATURES = {
         juz: <?= (($data['settings']['quran_feat_juz'] ?? '1') === '1') ? 'true' : 'false' ?>,
         bookmarks: <?= (($data['settings']['quran_feat_bookmarks'] ?? '1') === '1') ? 'true' : 'false' ?>,
         wbw: <?= (($data['settings']['quran_feat_wbw'] ?? '1') === '1') ? 'true' : 'false' ?>,
@@ -223,7 +232,7 @@
     var wbwCache = {};
     var extraTrCache = {};
 
-    const quranJuzData = [
+    var quranJuzData = [
         { juz: 1, name: "আলিফ-লাম-মীম", surah: 1, ayah: 1 },
         { juz: 2, name: "সাইয়াকূলু", surah: 2, ayah: 142 },
         { juz: 3, name: "তিলকার-রুসুলু", surah: 2, ayah: 253 },
@@ -576,7 +585,7 @@
     }
 
     // Feature 7 Topic Ayah Mappings
-    const topicAyahMap = {
+    var topicAyahMap = {
         iman: [ {surah: 1, ayah: 1}, {surah: 1, ayah: 2}, {surah: 1, ayah: 5}, {surah: 2, ayah: 255}, {surah: 112, ayah: 1}, {surah: 112, ayah: 2}, {surah: 112, ayah: 3}, {surah: 112, ayah: 4} ],
         salat: [ {surah: 1, ayah: 5}, {surah: 2, ayah: 43}, {surah: 2, ayah: 153}, {surah: 20, ayah: 14}, {surah: 29, ayah: 45} ],
         patience: [ {surah: 2, ayah: 153}, {surah: 2, ayah: 155}, {surah: 2, ayah: 156}, {surah: 3, ayah: 200}, {surah: 103, ayah: 3} ],
@@ -682,7 +691,7 @@
         return String(numStr).replace(/[০-৯]/g, function(w){ return bnToEn[w] || w; });
     }
 
-    let targetScrollAyah = null;
+    var targetScrollAyah = null;
     function __quranPageInit() {
         const sp = new URLSearchParams(window.location.search);
         let initSurah = parseInt(sp.get('surah') || '0', 10);
@@ -721,7 +730,7 @@
         loadPageSurahDetail(initialSurah);
     }
 
-    const bnSurahNames = {
+    var bnSurahNames = {
         1: "ফাতিহা", 2: "বাকারা", 3: "আলে ইমরান", 4: "নিসা", 5: "মায়িদা", 6: "আনআম", 7: "আরাফ", 8: "আনফাল", 9: "তাওবা", 10: "ইউনুস",
         11: "হূদ", 12: "ইউসুফ", 13: "রাদ", 14: "ইব্রাহীম", 15: "হিজর", 16: "নহল", 17: "বনী ইসরাঈল", 18: "কাহফ", 19: "মারইয়াম", 20: "ত্বা-হা",
         21: "আনবিয়া", 22: "হাজ্জ", 23: "মুমিনূন", 24: "নূর", 25: "ফুরকান", 26: "শুয়ারা", 27: "নামল", 28: "কাসাস", 29: "আনকাবূত", 30: "রূম",
@@ -1470,7 +1479,7 @@ ${enText}`;
     }
 
         // Quranic Roman-to-Bengali Transliteration Engine
-    const commonQuranWords = {
+    var commonQuranWords = {
         "bismillaahir": "বিসমিল্লাহির",
         "bismillaahi": "বিসমিল্লাহি",
         "bismillah": "বিসমিল্লাহ",

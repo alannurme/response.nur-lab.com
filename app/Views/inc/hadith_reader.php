@@ -6,15 +6,15 @@
     <div class="hadith-top-sub-banner" style="position: sticky; top: 0; z-index: 100; background: rgba(4, 47, 36, 0.95); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(16, 185, 129, 0.25); padding: 18px 24px; box-shadow: 0 6px 20px rgba(0,0,0,0.3);">
         <div style="width: 100%; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 0 10px; box-sizing: border-box;">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <a href="<?= URLROOT ?>" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.12)';">
+                <button type="button" onclick="upReaderBack()" style="background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2); color: #ffffff; padding: 8px 16px; border-radius: 10px; font-weight: 700; font-size: 0.88rem; cursor: pointer; font-family: 'Hind Siliguri', sans-serif; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;" onmouseover="this.style.background='rgba(16, 185, 129, 0.3)';" onmouseout="this.style.background='rgba(255, 255, 255, 0.12)';">
                     <i class="fas fa-arrow-left"></i>
-                    <span>হোম পেজ</span>
-                </a>
+                    <span>ফিরে যান</span>
+                </button>
                 <div style="width: 42px; height: 42px; border-radius: 12px; background: #10b981; color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; font-weight: 900;">
                     <i class="fas fa-book-quran"></i>
                 </div>
                 <div>
-                    <h1 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #ffffff;" id="pageHadithTitle">আল হাদিস শরীফ (iHadis Style)</h1>
+                    <h1 style="margin: 0; font-size: 1.35rem; font-weight: 800; color: #ffffff;" id="pageHadithTitle">আল হাদিস শরীফ</h1>
                     <p style="margin: 2px 0 0 0; font-size: 0.85rem; color: #a7f3d0;">সহীহ বুখারী, সহীহ মুসলিম সহ ৯টি হাদিস গ্রন্থের বাংলা ও আরবি সংকলন</p>
                 </div>
             </div>
@@ -25,6 +25,18 @@
                 <a href="<?= URLROOT ?>/api-docs" target="_blank" style="background: rgba(16,185,129,0.2); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 10px; font-size: 0.82rem; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 5px;" title="পাবলিক কুরআন ও হাদিস API ডকুমেন্টেশন">
                     <i class="fas fa-code"></i> পাবলিক API
                 </a>
+                <div style="display: flex; align-items: center; gap: 6px; background: rgba(6, 78, 59, 0.9); border: 1px solid rgba(16, 185, 129, 0.4); padding: 5px 12px; border-radius: 10px;">
+                    <span style="font-size: 0.85rem; color: #d1fae5; font-weight: 700;">ফন্ট জুম:</span>
+                    <button onclick="adjustHadithFont(-0.1)" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; width: 26px; height: 26px; border-radius: 6px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;" title="ফন্ট ছোট করুন">-</button>
+                    <span id="pageHadithFontLabel" style="font-size: 0.85rem; color: #fef08a; font-weight: 800; min-width: 42px; text-align: center;">১০০%</span>
+                    <button onclick="adjustHadithFont(0.1)" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; width: 26px; height: 26px; border-radius: 6px; font-weight: 800; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;" title="ফন্ট বড় করুন">+</button>
+                    <button onclick="resetHadithFont()" style="background: rgba(245, 158, 11, 0.25); border: 1px solid rgba(245, 158, 11, 0.5); color: #fef08a; padding: 3px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 800; cursor: pointer; margin-left: 2px;" title="ফন্ট সাইজ রিসেট করুন">রিসেট</button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button onclick="stepHadith(-1)" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; padding: 7px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: 'Hind Siliguri', sans-serif; display: inline-flex; align-items: center; gap: 5px;" title="আগের হাদিস"><i class="fas fa-chevron-left"></i> আগের</button>
+                    <button onclick="stepHadith(1)" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); color: #ffffff; padding: 7px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: 'Hind Siliguri', sans-serif; display: inline-flex; align-items: center; gap: 5px;" title="পরের হাদিস">পরের <i class="fas fa-chevron-right"></i></button>
+                    <button onclick="fetchPageRandomHadith()" style="background: rgba(16,185,129,0.25); border: 1px solid rgba(52,211,153,0.45); color: #a7f3d0; padding: 7px 12px; border-radius: 9px; font-size: 0.82rem; font-weight: 700; cursor: pointer; font-family: 'Hind Siliguri', sans-serif; display: inline-flex; align-items: center; gap: 5px;" title="এলোমেলো হাদিস"><i class="fas fa-shuffle"></i> এলোমেলো</button>
+                </div>
             </div>
         </div>
     </div>
@@ -71,8 +83,10 @@
     </div>
 </div>
 
-<style>
-    /* Hide top global navbar on dedicated Hadith page */
+<style>\r
+    #hadithPageWrap { --hd-zoom: 1; }
+    #pageHadithContentCard { zoom: var(--hd-zoom, 1); }
+        /* Hide top global navbar on dedicated Hadith page */
     .header-wrapper {
         display: none !important;
     }
@@ -131,6 +145,51 @@
 </style>
 
 <script data-up-init>
+function upReaderBack() {
+    if (window.__upGo && document.querySelector('.user-panel-main')) {
+        if (history.length > 1) { history.back(); } else { window.__upGo('<?= URLROOT ?>/user/panel'); }
+        return;
+    }
+    if (history.length > 1) { history.back(); } else { location.href = '<?= URLROOT ?>'; }
+}
+</script>
+<script data-up-init>
+var __hdZoom = 1;
+function paintHadithFont() {
+    var w = document.getElementById('hadithPageWrap');
+    if (w) { w.style.setProperty('--hd-zoom', String(__hdZoom)); }
+    var l = document.getElementById('pageHadithFontLabel');
+    if (l) {
+        var pct = Math.round(__hdZoom * 100);
+        var bn = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+        l.textContent = String(pct).replace(/[0-9]/g, function (d) { return bn[d] || d; }) + '%';
+    }
+}
+function adjustHadithFont(delta) {
+    __hdZoom = Math.min(1.8, Math.max(0.7, Math.round((__hdZoom + delta) * 10) / 10));
+    try { localStorage.setItem('up_hadith_font', String(__hdZoom)); } catch (e) {}
+    paintHadithFont();
+}
+function resetHadithFont() {
+    __hdZoom = 1;
+    try { localStorage.setItem('up_hadith_font', '1'); } catch (e) {}
+    paintHadithFont();
+}
+function stepHadith(delta) {
+    var next = (typeof pageCurrentHadithNum === 'number' ? pageCurrentHadithNum : 1) + delta;
+    var book = (typeof pageHadithBookList !== 'undefined' && pageHadithBookList.length)
+        ? (pageHadithBookList.find(function (b) { return b.id === pageCurrentHadithBook; }) || pageHadithBookList[0])
+        : { total: 5000 };
+    if (next < 1) { next = 1; }
+    if (next > book.total) { next = book.total; }
+    var inp = document.getElementById('pageHadithNumberInput');
+    if (inp) { inp.value = next; }
+    if (typeof fetchPageHadithByNumber === 'function') { fetchPageHadithByNumber(); }
+}
+try { var __s = localStorage.getItem('up_hadith_font'); if (__s) { __hdZoom = parseFloat(__s) || 1; } } catch (e) {}
+document.addEventListener('DOMContentLoaded', paintHadithFont);
+</script>
+<script data-up-init>
     function toBnNum(numStr) {
         if (numStr === null || numStr === undefined) return '';
         const enToBn = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
@@ -143,7 +202,7 @@
         return String(numStr).replace(/[০-৯]/g, function(w){ return bnToEn[w] || w; });
     }
 
-    const pageHadithBookList = [
+    var pageHadithBookList = [
         { id: "bukhari", name: "সহীহ বুখারী", en: "Sahih al-Bukhari", total: 7529, code: "B", color: "#3b82f6" },
         { id: "muslim", name: "সহীহ মুসলিম", en: "Sahih Muslim", total: 7360, code: "M", color: "#10b981" },
         { id: "nasai", name: "সুনানে আন-নাসায়ী", en: "Sunan an-Nasa'i", total: 5656, code: "N", color: "#f59e0b" },
@@ -154,12 +213,12 @@
         { id: "nawawi", name: "৪০ হাদীস (নওয়াবী)", en: "Forty Hadith Nawawi", total: 42, code: "N", color: "#f97316" }
     ];
 
-    let currentSidebarTab = "book"; // "book" or "chapter"
-    let pageCurrentHadithBook = "bukhari";
-    let pageCurrentHadithNum = 1;
-    let pageCurrentHadithPage = 1;
-    const itemsPerPage = 20;
-    const hadithCache = {};
+    var currentSidebarTab = "book"; // "book" or "chapter"
+    var pageCurrentHadithBook = "bukhari";
+    var pageCurrentHadithNum = 1;
+    var pageCurrentHadithPage = 1;
+    var itemsPerPage = 20;
+    var hadithCache = {};
 
     function switchSidebarTab(tabName) {
         currentSidebarTab = tabName;
@@ -194,7 +253,7 @@
     }
 
     // Pre-defined static chapter structure for initial named chapters
-    const knownChapters = {
+    var knownChapters = {
     "bukhari": [
         {
             "id": 1,
@@ -3461,7 +3520,7 @@
     }
 
     // DB key mapping: page book id -> db book key
-    const bookDbKeyMap = {
+    var bookDbKeyMap = {
         'bukhari':         'ben-bukhari',
         'muslim':          'ben-muslim',
         'abudawud':        'ben-abudawud',
@@ -3473,7 +3532,7 @@
         'nawawi':          'ben-nawawi'
     };
 
-    let isPageInited = false;
+    var isPageInited = false;
     function initHadithPage() {
         if (isPageInited) return;
         isPageInited = true;
