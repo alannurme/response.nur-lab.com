@@ -2514,10 +2514,98 @@ if (!function_exists('getBengaliDate')) {
         .team-card-animate.visible:nth-child(4) { transition-delay: 0.20s; }
         .team-card-animate.visible:nth-child(5) { transition-delay: 0.25s; }
 
-        @media (max-width: 768px) {
-            .container {
-                padding: 0 15px !important;
+        /* ===== মোবাইল বটম অ্যাকশন ডক (ডোনেশন / প্যানেল / অ্যাডমিন / শেয়ার / সাব-মেনু) ===== */
+        #mobDock { display: none; }
+
+        @media (max-width: 991px) {
+            /* উপরের সব অ্যাকশন এখন নিচের ডকে — তাই উপরের বার লুকানো */
+            .top-menu-bar { display: none !important; }
+            .top-menu-flex > div.top-menu-right { display: none !important; }
+
+            #mobDock {
+                display: flex !important;
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 10050;
+                background: #022c22;
+                border-top: 1px solid rgba(16, 185, 129, 0.3);
+                box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.3);
+                padding: 7px 10px calc(7px + env(safe-area-inset-bottom, 0px));
+                align-items: center;
+                justify-content: space-around;
+                gap: 4px;
+                -webkit-tap-highlight-color: transparent;
             }
+
+            #mobDock > * {
+                flex: 0 0 auto !important;
+                margin: 0 !important;
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                position: relative !important;
+            }
+
+            #mobDock a,
+            #mobDock button {
+                width: 44px !important;
+                height: 44px !important;
+                min-width: 44px !important;
+                padding: 0 !important;
+                border-radius: 50% !important;
+                display: inline-flex !important;
+                align-items: center;
+                justify-content: center;
+                background: rgba(255, 255, 255, 0.09) !important;
+                border: 1px solid rgba(255, 255, 255, 0.16) !important;
+                color: #ffffff !important;
+                text-decoration: none !important;
+                box-shadow: none !important;
+                transform: none !important;
+                transition: background 0.2s ease, border-color 0.2s ease;
+            }
+
+            #mobDock a:active,
+            #mobDock button:active,
+            #mobDock .mobile-social-dropdown.active .mobile-social-btn,
+            #mobDock .mobile-topmenu-dropdown.active .mobile-topmenu-btn {
+                background: rgba(255, 255, 255, 0.24) !important;
+                border-color: rgba(255, 255, 255, 0.42) !important;
+            }
+
+            #mobDock a i,
+            #mobDock button i {
+                font-size: 1.05rem !important;
+                color: #ffffff !important;
+                margin: 0 !important;
+                line-height: 1 !important;
+            }
+
+            /* শুধু আইকন — কোনো লেখা নেই */
+            #mobDock a > span { display: none !important; }
+
+            /* ডোনেশন বাটন সাদা করে আলাদা করা */
+            #mobDock a[href*="/donate"] {
+                background: #ffffff !important;
+                border-color: #ffffff !important;
+            }
+            #mobDock a[href*="/donate"] i { color: #16a34a !important; }
+
+            /* ড্রপডাউনগুলো নিচের ডক থেকে উপরের দিকে খুলবে */
+            #mobDock .mobile-social-menu,
+            #mobDock .mobile-topmenu-menu {
+                top: auto !important;
+                bottom: calc(100% + 10px) !important;
+                margin-top: 0 !important;
+                margin-bottom: 0 !important;
+                right: 0 !important;
+                left: auto !important;
+                transform: none !important;
+            }
+
+            body.has-mob-dock { padding-bottom: 68px !important; }
         }
     </style>
     <!-- CSRF Meta Tags & Universal AJAX Interceptor -->
@@ -4114,6 +4202,78 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 });
+
+    /* ===== মোবাইল বটম অ্যাকশন ডক ===== */
+    (function () {
+        var BP = 991;
+        var dock = null;
+        var items = null;
+
+        function collect() {
+            var list = [];
+            var bar = document.querySelector('.top-menu-flex > .top-menu-right');
+            if (!bar) return list;
+            ['a[href*="/donate"]', 'a[href*="/user/"]', 'a[href*="/admin"]',
+             '.mobile-social-dropdown', '.mobile-topmenu-dropdown'].forEach(function (sel) {
+                var el = bar.querySelector(sel);
+                if (el) list.push(el);
+            });
+            return list;
+        }
+
+        function apply() {
+            if (items === null) items = collect();
+            if (!items.length) return;
+
+            if (!dock) {
+                dock = document.createElement('div');
+                dock.id = 'mobDock';
+                dock.setAttribute('role', 'navigation');
+                dock.setAttribute('aria-label', 'দ্রুত অ্যাকশন');
+                document.body.appendChild(dock);
+            }
+
+            var mobile = window.innerWidth <= BP;
+
+            items.forEach(function (el) {
+                if (!el.getAttribute('aria-label')) {
+                    var txt = (el.textContent || '').replace(/\s+/g, ' ').trim();
+                    if (txt) el.setAttribute('aria-label', txt);
+                }
+                if (mobile) {
+                    if (el.parentNode !== dock) {
+                        var ph = document.createComment('dock-ph');
+                        if (el.parentNode) el.parentNode.insertBefore(ph, el);
+                        el.__dockPh = ph;
+                        dock.appendChild(el);
+                    }
+                } else if (el.parentNode === dock && el.__dockPh && el.__dockPh.parentNode) {
+                    el.__dockPh.parentNode.replaceChild(el, el.__dockPh);
+                    el.__dockPh = null;
+                }
+            });
+
+            document.body.classList.toggle('has-mob-dock', mobile);
+        }
+
+        function boot() {
+            apply();
+            var t = null;
+            window.addEventListener('resize', function () {
+                clearTimeout(t);
+                t = setTimeout(apply, 150);
+            });
+            window.addEventListener('orientationchange', function () {
+                setTimeout(apply, 250);
+            });
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', boot);
+        } else {
+            boot();
+        }
+    })();
 </script>
 
 
