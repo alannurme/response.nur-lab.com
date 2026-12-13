@@ -1194,6 +1194,17 @@ if (empty($current_page)) {
                 <a href="<?= URLROOT ?>/admin/messages" class="nav-item <?= $current_page == 'messages' ? 'active' : '' ?>">
                     <i class="fas fa-inbox"></i><span>Inbox Messages</span>
                 </a>
+                <?php
+                $cmPending = 0;
+                try {
+                    require_once APPPATH . 'Helpers/CommunityHelper.php';
+                    $cmPending = \App\Helpers\CommunityHelper::pendingReportCount();
+                } catch (\Throwable $e) {}
+                ?>
+                <a href="<?= URLROOT ?>/admin/community" class="nav-item <?= $current_page == 'community' ? 'active' : '' ?>">
+                    <i class="fas fa-comments"></i><span>Community Messages</span>
+                    <?php if ($cmPending > 0): ?><span style="margin-left:auto;background:#ef4444;color:#fff;border-radius:999px;padding:1px 7px;font-size:0.68rem;font-weight:800;"><?= $cmPending > 99 ? '99+' : $cmPending ?></span><?php endif; ?>
+                </a>
                 <a href="<?= URLROOT ?>/admin/donations" class="nav-item <?= $current_page == 'donations' ? 'active' : '' ?>">
                     <i class="fas fa-hand-holding-heart"></i><span>Donation Logs</span>
                 </a>

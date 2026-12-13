@@ -2919,6 +2919,117 @@ class Admin extends Controller {
         ]);
     }
 
+    /* ==================================================================
+     | Community messaging control
+     * ================================================================== */
+    public function community() {
+        require_once APPPATH . 'Helpers/CommunityHelper.php';
+        $adminModel = $this->model('AdminModel');
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $action = (string)($_POST['action'] ?? '');
+            $ok = false;
+            $msg = '';
+            try {
+                if ($action === 'save_settings') {
+                    $mode = (string)($_POST['community_block_mode'] ?? 'block');
+                    if (!in_array($mode, ['block', 'auto_delete'], true)) $mode = 'block';
+                    $days = (int)($_POST['community_retention_days'] ?? 30);
+                    if ($days <= 0) $days = 30;
+                    if ($days > 3650) $days = 3650;
+                    $vals = [
+                        'community_enabled'        => !empty($_POST['community_enabled']) ? '1' : '0',
+                        'community_read_enabled'   => !empty($_POST['community_read_enabled']) ? '1' : '0',
+                        'community_block_mode'     => $mode,
+                        'community_retention_days' => (string)$days,
+                        'community_banned_words'   => trim((string)($_POST['community_banned_words'] ?? '')),
+                    ];
+                    $adminModel->updateSettings($vals);
+                    $this->siteSettings = array_merge((array)$this->siteSettings, $vals);
+                    $ok = true;
+                    $msg = 'কমিউনিটি সেটিংস সংরক্ষণ করা হয়েছে।';
+                } elseif ($action === 'delete_message') {
+                    $ok = \App\Helpers\CommunityHelper::delete((int)($_POST['id'] ?? 0), 'admin');
+                    $msg = $ok ? 'মেসেজটি মুছে ফেলা হয়েছে।' : 'মেসেজটি পাওয়া যায়নি।';
+                } elseif ($action === 'bulk_delete') {
+                    $n = \App\Helpers\CommunityHelper::bulkDelete((array)($_POST['ids'] ?? []), 'admin');
+                    $ok = $n > 0;
+                    $msg = $n > 0 ? $n . 'টি মেসেজ মুছে ফেলা হয়েছে।' : 'কোনো মেসেজ নির্বাচন করা হয়নি।';
+                } elseif ($action === 'clear_all') {
+                    \App\Helpers\CommunityHelper::clearAll();
+                    $ok = true;
+                    $msg = 'সব কমিউনিটি মেসেজ ডেটাবেস থেকে মুছে ফেলা হয়েছে।';
+                } elseif ($action === 'run_purge') {
+                    $s = \App\Helpers\CommunityHelper::settings($adminModel->getSettings());
+                    $n = \App\Helpers\CommunityHelper::purge($s['retention_days']);
+                    $ok = true;
+                    $msg = $n . 'টি পুরোনো মেসেজ মুছে ফেলা হয়েছে।';
+                } elseif ($action === 'resolve_report') {
+                    $status = (string)($_POST['status'] ?? 'resolved');
+                    $ok = \App\Helpers\CommunityHelper::resolveReport((int)($_POST['id'] ?? 0), $status);
+                    $msg = $ok ? 'রিপোর্ট নিষ্পত্তি করা হয়েছে।' : 'রিপোর্টটি পাওয়া যায়নি।';
+                } elseif ($action === 'ban_user') {
+                    $uid = (int)($_POST['user_id'] ?? 0);
+                    $ok = \App\Helpers\CommunityHelper::setUserBanned($uid, true);
+                    $msg = $ok ? 'ব্যবহারকারীকে ব্যান করা হয়েছে।' : 'ব্যান করা সম্ভব হয়নি।';
+                } elseif ($action === 'unban_user') {
+                    $uid = (int)($_POST['user_id'] ?? 0);
+                    $ok = \App\Helpers\CommunityHelper::setUserBanned($uid, false);
+                    $msg = $ok ? 'ব্যান প্রত্যাহার করা হয়েছে।' : 'করা সম্ভব হয়নি।';
+                }
+            } catch (\Throwable $e) {
+                $ok = false;
+                $msg = 'সমস্যা হয়েছে: ' . $e->getMessage();
+            }
+            $_SESSION[$ok ? 'admin_community_flash' : 'admin_community_error'] = $msg;
+            header('Location: ' . URLROOT . '/admin/community');
+            exit;
+        }
+
+        $flashSuccess = '';
+        $flashError   = '';
+        if (!empty($_SESSION['admin_community_flash'])) {
+            $flashSuccess = (string)$_SESSION['admin_community_flash'];
+            unset($_SESSION['admin_community_flash']);
+        }
+        if (!empty($_SESSION['admin_community_error'])) {
+            $flashError = (string)$_SESSION['admin_community_error'];
+            unset($_SESSION['admin_community_error']);
+        }
+
+        $settings = $adminModel->getSettings();
+        $cSettings = \App\Helpers\CommunityHelper::settings($settings);
+
+        // Keep the database clean whenever the admin opens this page.
+        $purged = 0;
+        try { $purged = \App\Helpers\CommunityHelper::purge($cSettings['retention_days']); } catch (\Throwable $e) {}
+
+        $search  = trim((string)($_GET['q'] ?? ''));
+        $page    = max(1, (int)($_GET['page'] ?? 1));
+        $listing = \App\Helpers\CommunityHelper::adminList($search, $page, 30);
+        $reports = \App\Helpers\CommunityHelper::reports('pending', 100);
+        $allReports = \App\Helpers\CommunityHelper::reports('all', 30);
+
+        $this->view('admin/community', [
+            'title'          => 'Community Messages',
+            'current_page'   => 'community',
+            'settings'       => $settings,
+            'c_settings'     => $cSettings,
+            'c_rows'         => $listing['rows'],
+            'c_total'        => $listing['total'],
+            'c_page'         => $listing['page'],
+            'c_per_page'     => $listing['per_page'],
+            'c_search'       => $search,
+            'c_reports'      => $reports,
+            'c_all_reports'  => $allReports,
+            'c_pending'      => \App\Helpers\CommunityHelper::pendingReportCount(),
+            'c_count'        => \App\Helpers\CommunityHelper::count(),
+            'c_hidden'       => \App\Helpers\CommunityHelper::hiddenCount(),
+            'c_purged'       => $purged,
+            'flash_success'  => $flashSuccess,
+            'flash_error'    => $flashError,
+        ]);
+    }
     public function export_subscribers() {
         $adminModel = $this->model('AdminModel');
         $subscribers = $adminModel->getSubscribers();

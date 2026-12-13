@@ -472,6 +472,71 @@ class User extends Controller {
                 require_once APPPATH . 'Helpers/NotifyHelper.php';
                 \App\Helpers\NotifyHelper::delete($targetUserId, (int)($_POST['id'] ?? 0));
                 $flashSuccess = 'নোটিফিকেশনটি মুছে ফেলা হয়েছে।';
+            } elseif ($action === 'community_send') {
+                require_once APPPATH . 'Helpers/CommunityHelper.php';
+                $cSettings = \App\Helpers\CommunityHelper::settings($this->model('AdminModel')->getSettings());
+                $msg = trim((string)($_POST['message'] ?? ''));
+                if (!$cSettings['enabled']) {
+                    $_SESSION['user_panel_flash_error'] = 'কমিউনিটি মেসেজিং বর্তমানে বন্ধ আছে।';
+                } elseif ($msg === '') {
+                    $_SESSION['user_panel_flash_error'] = 'মেসেজ খালি রাখা যাবে না।';
+                } else {
+                    $verdict = \App\Helpers\CommunityHelper::moderate($msg, $cSettings);
+                    if (!$verdict['ok']) {
+                        $_SESSION['user_panel_flash_error'] = $verdict['error'];
+                    } else {
+                        $saved = \App\Helpers\CommunityHelper::add($targetUserId, (string)($user['name'] ?? ''), $msg, $verdict['hidden']);
+                        if ($saved === null) {
+                            $_SESSION['user_panel_flash_error'] = 'মেসেজ পাঠানো সম্ভব হয়নি, আবার চেষ্টা করুন।';
+                        } else {
+                            $_SESSION['user_panel_flash_success'] = $verdict['hidden']
+                                ? 'আপনার মেসেজটি মডারেশনে আটকে দেওয়া হয়েছে।'
+                                : 'মেসেজ পাঠানো হয়েছে।';
+                        }
+                    }
+                }
+                header('Location: ' . URLROOT . '/user/community');
+                exit;
+            } elseif ($action === 'community_report') {
+                require_once APPPATH . 'Helpers/CommunityHelper.php';
+                $messageId = (int)($_POST['message_id'] ?? 0);
+                $reason    = trim((string)($_POST['reason'] ?? ''));
+                $res = \App\Helpers\CommunityHelper::report($messageId, $targetUserId, (string)($user['name'] ?? ''), $reason);
+                if (!empty($res['ok'])) {
+                    $_SESSION['user_panel_flash_success'] = !empty($res['already'])
+                        ? 'আপনি ইতিমধ্যে এই মেসেজটি রিপোর্ট করেছেন।'
+                        : 'রিপোর্টটি অ্যাডমিনের কাছে পাঠানো হয়েছে।';
+                } else {
+                    $err = (string)($res['error'] ?? 'db');
+                    if ($err === 'own_message') {
+                        $_SESSION['user_panel_flash_error'] = 'নিজের মেসেজ রিপোর্ট করা যাবে না।';
+                    } elseif ($err === 'not_found') {
+                        $_SESSION['user_panel_flash_error'] = 'মেসেজটি পাওয়া যায়নি।';
+                    } else {
+                        $_SESSION['user_panel_flash_error'] = 'রিপোর্ট পাঠানো সম্ভব হয়নি, আবার চেষ্টা করুন।';
+                    }
+                }
+                header('Location: ' . URLROOT . '/user/community');
+                exit;
+            } elseif ($action === 'ibadat_prayer') {
+                require_once APPPATH . 'Helpers/IbadatHelper.php';
+                $date = (string)($_POST['log_date'] ?? '');
+                $waqt = (string)($_POST['waqt'] ?? '');
+                $done = !empty($_POST['done']);
+                $ok = \App\Helpers\IbadatHelper::setPrayer($targetUserId, $date, $waqt, $done);
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'নামাজের হিসাব সংরক্ষণ করা হয়েছে।' : 'সংরক্ষণ করা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/ibadat?view=namaz');
+                exit;
+            } elseif ($action === 'ibadat_fast') {
+                require_once APPPATH . 'Helpers/IbadatHelper.php';
+                $date   = (string)($_POST['log_date'] ?? '');
+                $status = (string)($_POST['status'] ?? '');
+                $ok = \App\Helpers\IbadatHelper::setFast($targetUserId, $date, $status);
+                $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                    $ok ? 'রোজার হিসাব সংরক্ষণ করা হয়েছে।' : 'সংরক্ষণ করা সম্ভব হয়নি।';
+                header('Location: ' . URLROOT . '/user/ibadat?view=roja');
+                exit;
             } elseif ($action === 'ask_question') {
                 $qText = trim((string)($_POST['question'] ?? ''));
                 $catId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
@@ -539,15 +604,173 @@ class User extends Controller {
         $data['post_bookmark_count'] = count($postBookmarks);
         $data['post_highlight_count'] = count($postHighlights);
 
-        // In-panel notifications
+        // In-panel notifications (needed by the widgets below)
         require_once APPPATH . 'Helpers/NotifyHelper.php';
         $notifications = $targetUserId > 0 ? \App\Helpers\NotifyHelper::forUser($targetUserId, 40) : [];
         $data['notifications']        = $notifications;
         $data['notification_unread']  = $targetUserId > 0 ? \App\Helpers\NotifyHelper::unreadCount($targetUserId) : 0;
+
+        /* ------------------------------------------------------------------
+         | Dashboard widgets
+         * ------------------------------------------------------------------ */
+        $tzD = new \DateTimeZone('Asia/Dhaka');
+        $activity = [];
+        $activityDays = [];
+        $pushAct = function ($at, $icon, $color, $text, $link) use (&$activity, &$activityDays, $tzD) {
+            $at = trim((string)$at);
+            if ($at === '' || strpos($at, '0000-00-00') === 0) return;
+            $ts = strtotime($at);
+            if (!$ts) return;
+            $activity[] = ['ts' => $ts, 'icon' => $icon, 'color' => $color, 'text' => $text, 'link' => $link];
+            $day = (new \DateTime('@' . $ts))->setTimezone($tzD)->format('Y-m-d');
+            $activityDays[$day] = true;
+        };
+
+        foreach (($quranState['bookmarks'] ?? []) as $bm) {
+            $s = (int)($bm['surah'] ?? 0);
+            $a = (int)($bm['ayah'] ?? 0);
+            $pushAct(date('Y-m-d H:i:s', (int)round(((int)($bm['ts'] ?? 0)) / 1000)), 'fa-star', '#b45309',
+                'কুরআন আয়াত বুকমার্ক: ' . (($bm['surahName'] ?? '') ?: ('সূরা ' . $s)) . ' (' . $s . ':' . $a . ')',
+                URLROOT . '/quran/' . $s . '/' . $a);
+        }
+        foreach ($hadithBookmarks as $hb) {
+            $pushAct($hb['created_at'] ?? '', 'fa-bookmark', '#1d4ed8',
+                'হাদিস বুকমার্ক: ' . (($hb['book_name'] ?? '') ?: ($hb['book_key'] ?? '')) . ' — #' . ($hb['hadith_num'] ?? ''),
+                URLROOT . '/hadith/' . rawurlencode((string)($hb['book_key'] ?? '')) . '/1');
+        }
+        foreach ($postBookmarks as $pb) {
+            $pushAct($pb['bookmarked_at'] ?? '', 'fa-bookmark', '#0f766e',
+                'আর্টিকেল বুকমার্ক: ' . mb_substr((string)($pb['title'] ?? ''), 0, 60),
+                URLROOT . '/' . rawurlencode((string)($pb['slug'] ?? '')));
+        }
+        foreach ($postHighlights as $ph) {
+            $pushAct($ph['created_at'] ?? '', 'fa-highlighter', '#ca8a04',
+                'লেখা মার্ক করেছেন: “' . mb_substr(trim((string)($ph['quote'] ?? '')), 0, 50) . '”',
+                URLROOT . '/' . rawurlencode((string)($ph['slug'] ?? '')));
+        }
+        foreach ($notifications as $n) {
+            $pushAct($n['created_at'] ?? '', 'fa-bell', '#dc2626', (string)($n['title'] ?? 'নোটিফিকেশন'), URLROOT . '/user/notifications');
+        }
+        foreach ($myQuestions as $mq) {
+            $pushAct($mq['created_at'] ?? '', 'fa-circle-question', '#db2777',
+                'প্রশ্ন জমা দিয়েছেন: ' . mb_substr((string)($mq['question'] ?? ''), 0, 50), URLROOT . '/user/questions');
+            if (($mq['status'] ?? '') === 'answered' && !empty($mq['answered_at'])) {
+                $pushAct($mq['answered_at'], 'fa-circle-check', '#059669',
+                    'উত্তর পেয়েছেন: ' . mb_substr((string)($mq['question'] ?? ''), 0, 50), URLROOT . '/question/' . (int)($mq['id'] ?? 0));
+            }
+        }
+        $qLastReadCtrl = $quranState['last_read'] ?? null;
+        if (!empty($qLastReadCtrl)) {
+            $pushAct(date('Y-m-d H:i:s', (int)round(((int)($qLastReadCtrl['ts'] ?? 0)) / 1000)), 'fa-book-open', '#0f766e',
+                'কুরআন পড়েছেন: ' . (($qLastReadCtrl['surahName'] ?? '') ?: ('সূরা ' . (int)($qLastReadCtrl['surah'] ?? 0))) . ' — আয়াত ' . (int)($qLastReadCtrl['ayah'] ?? 0),
+                URLROOT . '/quran/' . (int)($qLastReadCtrl['surah'] ?? 0) . '/' . (int)($qLastReadCtrl['ayah'] ?? 0));
+        }
+        usort($activity, function ($x, $y) { return $y['ts'] <=> $x['ts']; });
+        $data['activity_timeline'] = array_slice($activity, 0, 8);
+
+        // Reading streak (consecutive days with at least one activity)
+        $todayKey = (new \DateTime('now', $tzD))->format('Y-m-d');
+        $cursor = new \DateTime('now', $tzD);
+        if (!isset($activityDays[$todayKey])) {
+            $cursor->modify('-1 day');
+        }
+        $streak = 0;
+        while (isset($activityDays[$cursor->format('Y-m-d')]) && $streak < 3650) {
+            $streak++;
+            $cursor->modify('-1 day');
+        }
+        $data['read_streak'] = $streak;
+        $data['active_today'] = isset($activityDays[$todayKey]);
+
+        // Quran memorisation / engagement progress
+        $totalAyahs = 6236;
+        $hifzCount  = count($quranState['hifz'] ?? []);
+        $data['quran_total_ayahs'] = $totalAyahs;
+        $data['quran_hifz_count']  = $hifzCount;
+        $data['quran_progress_pct'] = $totalAyahs > 0 ? round(($hifzCount / $totalAyahs) * 100, 2) : 0;
+        $data['quran_touched'] = count($quranState['bookmarks'] ?? []) + count($quranState['notes'] ?? []) + $hifzCount;
+
+        // Latest published articles
+        $recentPosts = [];
+        try {
+            $stR = $db->query("SELECT id, title, slug, excerpt, featured_image, created_at FROM posts WHERE status = 'published' ORDER BY created_at DESC LIMIT 4");
+            $recentPosts = $stR->fetchAll(\PDO::FETCH_ASSOC);
+        } catch (\Throwable $e) {}
+        $data['recent_posts'] = $recentPosts;
+
+        // Profile completeness (based on existing profile fields only)
+        $completenessFields = [
+            'name' => 'নাম', 'phone' => 'মোবাইল', 'email' => 'ইমেইল', 'avatar' => 'ছবি',
+            'bio' => 'বায়ো', 'occupation' => 'পেশা', 'address' => 'ঠিকানা',
+            'education' => 'শিক্ষা', 'skills' => 'দক্ষতা',
+        ];
+        $filled = 0;
+        $missing = [];
+        foreach ($completenessFields as $f => $label) {
+            if (trim((string)($user[$f] ?? '')) !== '') { $filled++; } else { $missing[] = $label; }
+        }
+        $data['profile_completeness'] = (int)round(($filled / max(1, count($completenessFields))) * 100);
+        $data['profile_missing'] = $missing;
+
+        // Prayer times (API backed, cached per day)
+        $data['prayer'] = null;
+        try {
+            require_once APPPATH . 'Helpers/PrayerTimesHelper.php';
+            $data['prayer'] = \App\Helpers\PrayerTimesHelper::forWidget($data['settings'] ?? []);
+        } catch (\Throwable $e) {
+            error_log('User::panel prayer widget error: ' . $e->getMessage());
+        }
+
         $data['question_categories'] = $this->model('AdminModel')->getQuestionCategories();
+
+        // Community group chat
+        require_once APPPATH . 'Helpers/CommunityHelper.php';
+        $communitySettings = \App\Helpers\CommunityHelper::settings($data['settings'] ?? []);
+        try { \App\Helpers\CommunityHelper::purge($communitySettings['retention_days']); } catch (\Throwable $e) {}
+        $communityMessages = $communitySettings['read_enabled'] ? \App\Helpers\CommunityHelper::messages(0, 80) : [];
+        $data['community'] = [
+            'settings'   => $communitySettings,
+            'messages'   => array_map(function ($r) use ($targetUserId) {
+                return \App\Helpers\CommunityHelper::present($r, $targetUserId);
+            }, $communityMessages),
+            'count'      => \App\Helpers\CommunityHelper::count(),
+            'active_now' => \App\Helpers\CommunityHelper::activeNow(),
+            'users'      => \App\Helpers\CommunityHelper::totalUsers(),
+        ];
+
+        // ইবাদত — নামাজ, রোজা, জিকির
+        require_once APPPATH . 'Helpers/IbadatHelper.php';
+        $ibadatToday = \App\Helpers\IbadatHelper::today();
+        $ibadatDhikr = \App\Helpers\IbadatHelper::dayDhikr($targetUserId);
+
+        // হিজরি ক্যালেন্ডার (এপিআইয়ের সাথে সামঞ্জস্যপূর্ণ)
+        $hijriSummary = \App\Helpers\IbadatHelper::hijriSummary();
+        $hYear  = (int)($_GET['hy'] ?? $hijriSummary['year']);
+        $hMonth = (int)($_GET['hm'] ?? $hijriSummary['month']);
+        $hijriCalendar = \App\Helpers\IbadatHelper::hijriMonth($hYear, $hMonth);
+
+        $data['ibadat'] = [
+            'today'   => $ibadatToday,
+            'today_label' => \App\Helpers\IbadatHelper::bnDate($ibadatToday),
+            'prayers' => \App\Helpers\IbadatHelper::dayPrayers($targetUserId),
+            'fast'    => \App\Helpers\IbadatHelper::dayFast($targetUserId),
+            'dhikr'   => $ibadatDhikr,
+            'reports' => \App\Helpers\IbadatHelper::allReports($targetUserId),
+            'hijri'   => $hijriSummary,
+            'calendar' => $hijriCalendar,
+            'weekday_labels' => \App\Helpers\IbadatHelper::HIJRI_WEEKDAYS,
+            'names'   => [
+                'prayers' => \App\Helpers\IbadatHelper::PRAYERS,
+                'dhikr'   => \App\Helpers\IbadatHelper::DHIKR,
+            ],
+        ];
         if (!empty($_SESSION['user_panel_flash_success'])) {
             $flashSuccess = $_SESSION['user_panel_flash_success'];
             unset($_SESSION['user_panel_flash_success']);
+        }
+        if (!empty($_SESSION['user_panel_flash_error'])) {
+            $flashError = $_SESSION['user_panel_flash_error'];
+            unset($_SESSION['user_panel_flash_error']);
         }
         $data['flash_success'] = $flashSuccess;
         $data['flash_error'] = $flashError;
@@ -566,6 +789,8 @@ class User extends Controller {
                 'user/saved_posts'      => 'saved-posts',
                 'user/highlights'       => 'highlights',
                 'user/notifications'    => 'notifications',
+                'user/community'        => 'community',
+                'user/ibadat'           => 'ibadat',
                 'user/questions'        => 'qa',
                 'user/profile'          => 'profile',
                 'user/author'           => 'author',
@@ -1080,6 +1305,110 @@ class User extends Controller {
         require_once APPPATH . 'Helpers/NotifyHelper.php';
         $marked = \App\Helpers\NotifyHelper::markAllRead($userId);
         echo json_encode(['success' => true, 'marked' => $marked, 'unread' => 0], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * Live prayer times for the dashboard widget.
+     * GET /api/prayer_times  (add ?refresh=1 to bypass the daily cache)
+     */
+    public function api_prayer_times() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        try {
+            require_once APPPATH . 'Helpers/PrayerTimesHelper.php';
+            $settings = [];
+            try {
+                $settings = $this->model('AdminModel')->getSettings();
+            } catch (\Throwable $e) {}
+            $refresh = !empty($_GET['refresh']);
+            if ($refresh) {
+                // force a fresh API pull, then build the widget payload from it
+                \App\Helpers\PrayerTimesHelper::today($settings, true);
+            }
+            $payload = \App\Helpers\PrayerTimesHelper::forWidget($settings);
+            echo json_encode(['success' => true] + $payload, JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            http_response_code(500);
+            echo json_encode(['success' => false, 'error' => 'prayer_times_unavailable'], JSON_UNESCAPED_UNICODE);
+        }
+        exit;
+    }
+
+    /**
+     * Poller for the community chat.
+     * GET /api/user/community/messages?after=<lastId>
+     */
+    public function api_community_messages() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/CommunityHelper.php';
+        $settings = [];
+        try {
+            $settings = $this->model('AdminModel')->getSettings();
+        } catch (\Throwable $e) {}
+        $cSettings = \App\Helpers\CommunityHelper::settings($settings);
+        if (!$cSettings['read_enabled']) {
+            echo json_encode([
+                'success'   => true,
+                'messages'  => [],
+                'last_id'   => (int)($_GET['after'] ?? 0),
+                'read_only' => true,
+                'closed'    => true,
+            ], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $after = (int)($_GET['after'] ?? 0);
+        $rows  = \App\Helpers\CommunityHelper::messages($after, 60);
+        $out   = [];
+        $lastId = $after;
+        foreach ($rows as $r) {
+            $lastId = max($lastId, (int)$r['id']);
+            $out[]  = \App\Helpers\CommunityHelper::present($r, $userId);
+        }
+        echo json_encode([
+            'success'   => true,
+            'messages'  => $out,
+            'last_id'   => $lastId,
+            'can_post'  => (bool)$cSettings['enabled'],
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * Tasbih counter — increments today's dhikr count.
+     * POST /api/user/ibadat/dhikr  {phrase, delta}
+     */
+    public function api_ibadat_dhikr() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/IbadatHelper.php';
+        $phrase = (string)($_POST['phrase'] ?? '');
+        $delta  = (int)($_POST['delta'] ?? 1);
+        $reset  = !empty($_POST['reset']);
+        if ($reset) {
+            \App\Helpers\IbadatHelper::resetDhikr($userId, $phrase);
+        } else {
+            \App\Helpers\IbadatHelper::addDhikr($userId, $phrase, $delta);
+        }
+        $today = \App\Helpers\IbadatHelper::dayDhikr($userId);
+        echo json_encode([
+            'success'   => true,
+            'phrase'    => $phrase,
+            'count'     => (int)($today['by_phrase'][$phrase] ?? 0),
+            'total'     => (int)$today['total'],
+            'by_phrase' => $today['by_phrase'],
+        ], JSON_UNESCAPED_UNICODE);
         exit;
     }
 }

@@ -36,6 +36,41 @@ if (!empty($authorEdit)) { $activeTab = 'author'; }
 $authorCategories = $data['author_categories'] ?? [];
 $authorMyPosts = $data['author_my_posts'] ?? [];
 
+$activityTimeline    = $data['activity_timeline'] ?? [];
+$readStreak          = (int)($data['read_streak'] ?? 0);
+$activeToday         = !empty($data['active_today']);
+$quranHifzCount      = (int)($data['quran_hifz_count'] ?? 0);
+$quranTotalAyahs     = (int)($data['quran_total_ayahs'] ?? 6236);
+$quranProgressPct    = (float)($data['quran_progress_pct'] ?? 0);
+$quranTouched        = (int)($data['quran_touched'] ?? 0);
+$recentPosts         = $data['recent_posts'] ?? [];
+$profileCompleteness = (int)($data['profile_completeness'] ?? 0);
+$profileMissing      = $data['profile_missing'] ?? [];
+$prayer              = $data['prayer'] ?? null;
+$community           = $data['community'] ?? ['settings' => ['enabled' => true, 'read_enabled' => true], 'messages' => [], 'count' => 0, 'active_now' => 0, 'users' => 0];
+$cSettings           = $community['settings'] ?? ['enabled' => true, 'read_enabled' => true];
+$cMessages           = $community['messages'] ?? [];
+$cCount              = (int)($community['count'] ?? 0);
+$cActiveNow          = (int)($community['active_now'] ?? 0);
+$cUsers              = (int)($community['users'] ?? 0);
+
+$ibadat      = $data['ibadat'] ?? [];
+$ibToday     = (string)($ibadat['today'] ?? date('Y-m-d'));
+$ibTodayLbl  = (string)($ibadat['today_label'] ?? $ibToday);
+$ibPrayers   = $ibadat['prayers'] ?? ['fajr'=>0,'dhuhr'=>0,'asr'=>0,'maghrib'=>0,'isha'=>0];
+$ibFast      = (string)($ibadat['fast'] ?? '');
+$ibDhikr     = $ibadat['dhikr'] ?? ['by_phrase'=>[], 'total'=>0];
+$ibReports   = $ibadat['reports'] ?? ['weekly'=>[], 'monthly'=>[], 'yearly'=>[]];
+$ibHijri     = $ibadat['hijri'] ?? ['label'=>'', 'month_name'=>'', 'month_ar'=>'', 'day_bn'=>'', 'year_bn'=>''];
+$ibCalendar  = $ibadat['calendar'] ?? ['cells'=>[], 'month_name'=>'', 'month_ar'=>'', 'year_bn'=>'', 'prev'=>[], 'next'=>[], 'days'=>30];
+$ibWeekdays  = $ibadat['weekday_labels'] ?? ['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র'];
+$ibPrayerNames = $ibadat['names']['prayers'] ?? ['fajr'=>'ফজর','dhuhr'=>'যোহর','asr'=>'আসর','maghrib'=>'মাগরিব','isha'=>'এশা'];
+$ibDhikrNames  = $ibadat['names']['dhikr'] ?? ['subhanallah'=>'সুবহানাল্লাহ'];
+$ibDoneToday = 0;
+foreach ($ibPrayerNames as $k => $v) { if (!empty($ibPrayers[$k])) $ibDoneToday++; }
+$ibView = trim((string)($_GET['view'] ?? ''));
+if (!in_array($ibView, ['namaz', 'roja', 'zikir', 'report'], true)) $ibView = 'namaz';
+
 $panelTitleMap = [
     'overview'         => 'ড্যাশবোর্ড',
     'quran-bookmarks'  => 'কুরআন বুকমার্ক',
@@ -45,6 +80,8 @@ $panelTitleMap = [
     'saved-posts'      => 'আর্টিকেল বুকমার্ক',
     'highlights'       => 'মার্ক করা অংশ',
     'notifications'    => 'নোটিফিকেশন',
+    'community'        => 'কমিউনিটি মেসেজ',
+    'ibadat'           => 'ইবাদত',
     'qa'               => 'প্রশ্নোত্তর',
     'profile'          => 'প্রোফাইল',
     'author'           => 'লেখক প্যানেল',
@@ -61,6 +98,8 @@ $panelIconMap = [
     'saved-posts'      => 'fa-bookmark',
     'highlights'       => 'fa-highlighter',
     'notifications'    => 'fa-bell',
+    'community'        => 'fa-comments',
+    'ibadat'           => 'fa-hands-praying',
     'qa'               => 'fa-circle-question',
     'profile'          => 'fa-user-edit',
     'author'           => 'fa-pen-nib',
@@ -234,6 +273,12 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
         .user-panel-sidebar .up-nav-btn { width: auto; flex: 0 0 auto; margin-bottom: 0; padding: 8px 14px; border-radius: 999px; border: 1px solid #e2e8f0; background: #ffffff; font-size: 0.88rem; }
         .user-panel-sidebar .up-nav-btn.active { border-color: #10b981; background: #ecfdf5; }
         .user-panel-main { width: 100%; }
+        .up-nav-group { display: flex; align-items: center; gap: 6px; margin-bottom: 0; flex: 0 0 auto; }
+        .up-nav-parent { width: auto; padding: 8px 14px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 0.88rem; }
+        .up-nav-right .up-badge { display: none; }
+        .up-nav-caret { display: none; }
+        .up-nav-sub { display: flex !important; gap: 6px; padding: 0; margin: 0; border-left: none; }
+        .up-nav-sub-btn { width: auto; padding: 7px 13px; margin-bottom: 0; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 0.84rem; }
         .up-aw-grid { grid-template-columns: minmax(0, 1fr); }
         .up-ap-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         .up-section table, .up-ap-table { display: block; overflow-x: auto; white-space: nowrap; }
@@ -438,6 +483,12 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
         .user-panel-sidebar .up-nav-btn { width: auto; flex: 0 0 auto; height: auto; min-height: 32px; padding: 6px 12px; border-radius: 999px; border-color: #e2e8f0; background: #ffffff; }
         .user-panel-sidebar .up-nav-btn.active { border-color: #10b981; background: #ecfdf5; }
         .user-panel-main { width: 100%; }
+        .up-nav-group { display: flex; align-items: center; gap: 6px; margin-bottom: 0; flex: 0 0 auto; }
+        .up-nav-parent { width: auto; padding: 8px 14px; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 0.88rem; }
+        .up-nav-right .up-badge { display: none; }
+        .up-nav-caret { display: none; }
+        .up-nav-sub { display: flex !important; gap: 6px; padding: 0; margin: 0; border-left: none; }
+        .up-nav-sub-btn { width: auto; padding: 7px 13px; margin-bottom: 0; border-radius: 999px; border: 1px solid #e2e8f0; background: #fff; font-size: 0.84rem; }
         .up-pagehead { margin-bottom: 16px; padding-bottom: 12px; }
         .up-pagehead-title { font-size: 1.15rem; }
     }
@@ -590,6 +641,532 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     }
 
 </style>
+<style>
+    /* ---- Dashboard overview: new widgets ---- */
+    .up-ov-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+    .up-ov-main { min-width: 0; }
+    .up-ov-side { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 16px; }
+    .up-ov-side .up-ov-card { margin-bottom: 0; }
+
+    .up-ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .up-ov-stat { display: flex; flex-direction: column; gap: 6px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; text-decoration: none; transition: box-shadow .2s, transform .2s, border-color .2s; }
+    .up-ov-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); border-color: #cbd5e1; }
+    .up-ov-stat-label { font-size: 0.8rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 6px; }
+    .up-ov-stat-value { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+
+    .up-ov-strip { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 18px; }
+    .up-ov-strip-item { display: flex; align-items: center; gap: 12px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; flex: 0 1 auto; }
+    .up-ov-strip-grow { flex: 1 1 300px; }
+    .up-ov-strip-ico { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: #fff7ed; color: #ea580c; font-size: 1.05rem; flex-shrink: 0; }
+    .up-ov-strip-title { font-size: 0.92rem; font-weight: 800; color: #0f172a; }
+    .up-ov-strip-sub { font-size: 0.78rem; color: #64748b; margin-top: 2px; }
+    .up-ov-bar { height: 8px; border-radius: 99px; background: #e2e8f0; overflow: hidden; margin: 8px 0 0; }
+    .up-ov-bar > span { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #10b981, #059669); min-width: 4px; }
+
+    .up-ov-alert { display: flex; align-items: center; gap: 10px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; text-decoration: none; font-weight: 700; font-size: 0.9rem; }
+    .up-ov-alert i:last-child { margin-left: auto; }
+
+    .up-ov-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px; margin-bottom: 18px; }
+    .up-ov-h { margin: 0 0 12px; font-size: 1.02rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
+    .up-ov-h i { color: #059669; }
+    .up-ov-empty { color: #64748b; font-size: 0.86rem; margin: 0; }
+    .up-ov-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.84rem; font-weight: 800; color: #0f766e; text-decoration: none; }
+
+    .up-tl { list-style: none; margin: 0; padding: 0; position: relative; }
+    .up-tl li { display: flex; gap: 12px; padding: 0 0 14px; position: relative; }
+    .up-tl li:last-child { padding-bottom: 0; }
+    .up-tl li:not(:last-child)::before { content: ''; position: absolute; left: 15px; top: 34px; bottom: 2px; width: 2px; background: #e2e8f0; }
+    .up-tl-dot { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #ffffff; font-size: 0.78rem; flex-shrink: 0; box-shadow: 0 0 0 3px #ffffff; }
+    .up-tl-body { display: flex; flex-direction: column; gap: 2px; text-decoration: none; min-width: 0; }
+    .up-tl-text { font-size: 0.88rem; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+    .up-tl-time { font-size: 0.74rem; color: #94a3b8; }
+
+    .up-ov-posts { display: flex; flex-direction: column; gap: 8px; }
+    .up-ov-post { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; padding: 10px 12px; text-decoration: none; }
+    .up-ov-post:hover { border-color: #cbd5e1; background: #f1f5f9; }
+    .up-ov-post-t { font-size: 0.87rem; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+    .up-ov-post-d { font-size: 0.72rem; color: #94a3b8; white-space: nowrap; }
+
+    .up-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .up-quick a { display: flex; align-items: center; gap: 7px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px 10px; font-size: 0.82rem; font-weight: 700; color: #0f172a; text-decoration: none; }
+    .up-quick a:hover { background: #ecfdf5; border-color: #a7f3d0; color: #047857; }
+    .up-quick i { color: #059669; }
+
+    .up-pc-row { display: flex; align-items: center; gap: 12px; }
+    .up-pc-row .up-ov-bar { flex: 1; margin: 0; }
+    .up-pc-pct { font-size: 1.1rem; font-weight: 800; color: #0f766e; }
+
+    /* Live Bangladesh clock */
+    .up-clock-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
+    .up-clock-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.76rem; font-weight: 700; color: #475569; }
+    .up-clock-place i { color: #059669; }
+    .up-clock-tz { color: #94a3b8; font-weight: 600; }
+    .up-clock-time { font-size: 2.35rem; font-weight: 800; letter-spacing: 0.02em; color: #0f172a; font-variant-numeric: tabular-nums; line-height: 1.15; margin: 6px 0 2px; }
+    .up-clock-bottom { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: #64748b; font-weight: 600; }
+    .up-clock-period { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; border-radius: 99px; padding: 2px 9px; font-size: 0.72rem; font-weight: 800; }
+    html.up-dark .up-clock-card { background: #111c2e !important; border-color: #1e2b40 !important; }
+    html.up-dark .up-clock-time { color: #e2e8f0 !important; }
+    html.up-dark .up-clock-top { color: #93a4bb !important; }
+    html.up-dark .up-clock-tz, html.up-dark .up-clock-bottom { color: #7f92ab !important; }
+    html.up-dark .up-clock-period { background: rgba(16, 185, 129, 0.14) !important; border-color: rgba(16, 185, 129, 0.4) !important; color: #6ee7b7 !important; }
+    @media (max-width: 760px) { .up-clock-time { font-size: 1.9rem; } }
+
+    /* Prayer times widget */
+    .up-prayer-card { background: linear-gradient(160deg, #065f46 0%, #047857 55%, #0f766e 100%); border-radius: 18px; padding: 18px; color: #ecfdf5; box-shadow: 0 12px 28px rgba(4, 120, 87, 0.22); }
+    .up-prayer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .up-prayer-title { font-size: 1.02rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .up-prayer-sub { font-size: 0.76rem; color: rgba(236, 253, 245, 0.78); margin-top: 3px; }
+    .up-prayer-live { display: inline-flex; align-items: center; gap: 5px; background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22); padding: 3px 9px; border-radius: 99px; font-size: 0.7rem; font-weight: 800; white-space: nowrap; }
+    .up-prayer-dot { width: 6px; height: 6px; border-radius: 50%; background: #34d399; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.7); animation: upPulse 1.8s infinite; }
+    @keyframes upPulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.7); } 70% { box-shadow: 0 0 0 7px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+    .up-prayer-next { background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .up-prayer-next-label { font-size: 0.7rem; letter-spacing: 0.04em; color: rgba(236, 253, 245, 0.72); font-weight: 700; }
+    .up-prayer-next-name { font-size: 0.98rem; font-weight: 800; }
+    .up-prayer-next-count { margin-left: auto; font-size: 0.82rem; font-weight: 800; color: #fde68a; font-variant-numeric: tabular-nums; }
+    .up-prayer-list { list-style: none; margin: 0; padding: 0; }
+    .up-prayer-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.88rem; }
+    .up-prayer-list li:last-child { border-bottom: none; }
+    .up-prayer-name { display: flex; align-items: center; gap: 8px; font-weight: 700; color: rgba(236, 253, 245, 0.92); }
+    .up-prayer-name i { width: 14px; text-align: center; opacity: 0.85; font-size: 0.8rem; }
+    .up-prayer-time { font-weight: 800; font-variant-numeric: tabular-nums; }
+    .up-prayer-list li.is-next { background: rgba(253, 230, 138, 0.18); border-radius: 9px; border-bottom-color: transparent; padding-left: 8px; padding-right: 8px; }
+    .up-prayer-list li.is-next .up-prayer-time { color: #fde68a; }
+    .up-prayer-list li.is-past { opacity: 0.55; }
+    .up-prayer-special .up-prayer-name { color: #fde68a; }
+    .up-prayer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.14); font-size: 0.74rem; color: rgba(236, 253, 245, 0.8); }
+    .up-prayer-foot button { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
+    .up-prayer-foot button:hover { background: rgba(255, 255, 255, 0.28); }
+    .up-prayer-foot button.is-busy i { animation: upSpin 1s linear infinite; }
+    @keyframes upSpin { to { transform: rotate(360deg); } }
+
+    /* Dark mode */
+    html.up-dark .up-ov-stat, html.up-dark .up-ov-strip-item, html.up-dark .up-ov-card { background: #111c2e !important; border-color: #1e2b40 !important; }
+    html.up-dark .up-ov-stat-label, html.up-dark .up-ov-strip-sub, html.up-dark .up-ov-empty, html.up-dark .up-tl-time { color: #93a4bb !important; }
+    html.up-dark .up-ov-strip-title, html.up-dark .up-ov-h, html.up-dark .up-tl-text, html.up-dark .up-ov-post-t, html.up-dark .up-quick a { color: #e2e8f0 !important; }
+    html.up-dark .up-ov-bar { background: #1e2b40 !important; }
+    html.up-dark .up-ov-post, html.up-dark .up-quick a { background: #0d1726 !important; border-color: #1e2b40 !important; }
+    html.up-dark .up-ov-post:hover, html.up-dark .up-quick a:hover { background: #132135 !important; border-color: #2b3c56 !important; }
+    html.up-dark .up-tl li:not(:last-child)::before { background: #1e2b40; }
+    html.up-dark .up-tl-dot { box-shadow: 0 0 0 3px #111c2e; }
+    html.up-dark .up-ov-alert { background: rgba(239, 68, 68, 0.12) !important; border-color: rgba(239, 68, 68, 0.4) !important; color: #fca5a5 !important; }
+    html.up-dark .up-pc-pct { color: #34d399; }
+
+    @media (max-width: 1180px) {
+        .up-ov-grid { grid-template-columns: minmax(0, 1fr); }
+        .up-ov-side { position: static; }
+    }
+    @media (max-width: 760px) {
+        .up-quick { grid-template-columns: 1fr; }
+        .up-ov-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .up-ov-stat { padding: 12px; }
+        .up-ov-stat-value { font-size: 1.3rem; }
+    }
+
+
+    /* ---------------- ইবাদত ---------------- */
+    .up-ib-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px 20px; margin-bottom: 14px; }
+    .up-ib-title { margin: 0 0 4px; font-size: 1.18rem; font-weight: 800; color: #6d28d9; display: flex; align-items: center; gap: 8px; }
+    .up-ib-sub { margin: 0; font-size: 0.82rem; color: #64748b; }
+    .up-ib-summary { display: flex; gap: 8px; flex-wrap: wrap; }
+    .up-ib-chip { display: inline-flex; align-items: center; gap: 6px; background: #f5f3ff; border: 1px solid #ddd6fe; color: #5b21b6; border-radius: 999px; padding: 5px 11px; font-size: 0.76rem; font-weight: 600; }
+    .up-ib-chip strong { font-weight: 800; }
+    .up-ib-chip.ok { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
+    .up-ib-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px; margin-bottom: 14px; }
+    .up-ib-card-title { margin: 0 0 14px; font-size: 1rem; font-weight: 800; color: #1e293b; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .up-ib-muted { font-size: 0.76rem; font-weight: 600; color: #94a3b8; }
+    .up-ib-hint { margin: 0 0 14px; font-size: 0.82rem; color: #64748b; }
+    .up-ib-prayers { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .up-ib-prayer button { width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: pointer; font-family: inherit; transition: all .15s; }
+    .up-ib-prayer button:hover { border-color: #c4b5fd; background: #faf5ff; }
+    .up-ib-prayer.done button { background: #f0fdf4; border-color: #86efac; }
+    .up-ib-check { font-size: 1.25rem; color: #cbd5e1; line-height: 1; }
+    .up-ib-prayer.done .up-ib-check { color: #16a34a; }
+    .up-ib-pname { font-size: 0.9rem; font-weight: 800; color: #1e293b; }
+    .up-ib-pstate { font-size: 0.7rem; color: #94a3b8; font-weight: 600; }
+    .up-ib-prayer.done .up-ib-pstate { color: #15803d; }
+    .up-ib-bar-wrap { margin-top: 16px; }
+    .up-ib-bar { height: 8px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+    .up-ib-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #8b5cf6, #6d28d9); border-radius: 999px; transition: width .4s; }
+    .up-ib-bar-lbl { display: block; margin-top: 6px; font-size: 0.74rem; color: #64748b; font-weight: 600; }
+    .up-ib-fasts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .up-ib-fast { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 16px; font-size: 0.86rem; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; }
+    .up-ib-fast:hover { border-color: var(--fc); color: var(--fc); }
+    .up-ib-fast.active { background: var(--fc); border-color: var(--fc); color: #fff; }
+    .up-ib-note { margin-top: 14px; background: #f0fdf4; border: 1px solid #bbf7d0; color: #15803d; border-radius: 10px; padding: 9px 12px; font-size: 0.8rem; font-weight: 600; }
+    .up-ib-phrases { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .up-ib-phrase { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 999px; padding: 7px 15px; font-size: 0.82rem; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; }
+    .up-ib-phrase.active { background: #b45309; border-color: #b45309; color: #fff; }
+    .up-ib-tasbih { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .up-ib-tap { width: 168px; height: 168px; border-radius: 50%; border: none; background: radial-gradient(circle at 35% 30%, #fbbf24, #b45309); color: #fff; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(180, 83, 9, 0.32); transition: transform .08s; user-select: none; }
+    .up-ib-tap:active { transform: scale(0.96); }
+    .up-ib-tap span { font-size: 2.5rem; font-weight: 800; line-height: 1; }
+    .up-ib-tap small { font-size: 0.72rem; opacity: .9; margin-top: 6px; }
+    .up-ib-tasbih-lbl { font-size: 0.72rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .up-ib-tasbih-name { font-size: 1.3rem; font-weight: 800; color: #b45309; margin: 4px 0 12px; }
+    .up-ib-reset { background: #f1f5f9; border: 1px solid #e2e8f0; color: #475569; border-radius: 9px; padding: 7px 13px; font-size: 0.78rem; font-weight: 700; cursor: pointer; font-family: inherit; }
+    .up-ib-phrase-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 20px; }
+    .up-ib-pc { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .up-ib-pc em { font-style: normal; font-size: 0.76rem; color: #64748b; font-weight: 600; }
+    .up-ib-pc b { font-size: 0.9rem; color: #b45309; font-weight: 800; }
+    .up-ib-rep-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    .up-ib-rep-box { background: #f8fafc; border: 1px solid #eef2f7; border-radius: 12px; padding: 13px; }
+    .up-ib-rep-lbl { font-size: 0.72rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+    .up-ib-rep-val { font-size: 1.35rem; font-weight: 800; color: #1e293b; margin: 4px 0 8px; }
+    .up-ib-rep-val span { font-size: 0.8rem; font-weight: 600; color: #94a3b8; }
+    .up-ib-rep-meta { margin-top: 7px; font-size: 0.74rem; color: #64748b; }
+    .up-ib-details { margin-top: 14px; border-top: 1px solid #eef2f7; padding-top: 12px; }
+    .up-ib-details summary { cursor: pointer; font-size: 0.82rem; font-weight: 700; color: #475569; }
+    .up-ib-missed { margin-top: 10px; max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+    .up-ib-missed-row { display: flex; justify-content: space-between; gap: 10px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 8px; padding: 7px 10px; font-size: 0.78rem; flex-wrap: wrap; }
+    .up-ib-missed-date { color: #334155; font-weight: 600; }
+    .up-ib-missed-tags em { font-style: normal; background: #fee2e2; color: #b91c1c; border-radius: 6px; padding: 2px 7px; font-size: 0.7rem; font-weight: 700; margin-left: 4px; }
+    html.up-dark .up-ib-head, html.up-dark .up-ib-card { background: #0d1726; border-color: #1e2b40; }
+    html.up-dark .up-ib-title { color: #c4b5fd; }
+    html.up-dark .up-ib-sub, html.up-dark .up-ib-hint, html.up-dark .up-ib-rep-meta, html.up-dark .up-ib-bar-lbl { color: #94a3b8; }
+    html.up-dark .up-ib-chip { background: #1e1b4b; border-color: #312e81; color: #c7d2fe; }
+    html.up-dark .up-ib-chip.ok { background: #052e16; border-color: #14532d; color: #86efac; }
+    html.up-dark .up-ib-card-title { color: #e2e8f0; }
+    html.up-dark .up-ib-prayer button, html.up-dark .up-ib-fast, html.up-dark .up-ib-phrase,
+    html.up-dark .up-ib-rep-box, html.up-dark .up-ib-pc, html.up-dark .up-ib-missed-row { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
+    html.up-dark .up-ib-prayer.done button { background: #052e16; border-color: #166534; }
+    html.up-dark .up-ib-pname, html.up-dark .up-ib-rep-val, html.up-dark .up-ib-missed-date { color: #e2e8f0; }
+    html.up-dark .up-ib-bar { background: #1e2b40; }
+    html.up-dark .up-ib-details { border-color: #1e2b40; }
+    html.up-dark .up-ib-details summary { color: #cbd5e1; }
+    html.up-dark .up-ib-reset { background: #132135; border-color: #1e2b40; color: #cbd5e1; }
+    /* হিজরি ক্যালেন্ডার */
+    .up-ib-cal-today { display: flex; align-items: center; gap: 11px; background: linear-gradient(135deg, #f0fdf4, #f7fee7); border: 1px solid #bbf7d0; border-radius: 12px; padding: 11px 13px; margin-bottom: 16px; flex-wrap: wrap; }
+    .up-ib-cal-today-ic { width: 36px; height: 36px; border-radius: 50%; background: #15803d; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .up-ib-cal-today-lbl { font-size: 0.7rem; color: #15803d; font-weight: 700; }
+    .up-ib-cal-today-val { font-size: 1rem; font-weight: 800; color: #14532d; }
+    .up-ib-cal-tag { margin-left: auto; font-size: 0.72rem; font-weight: 800; border-radius: 999px; padding: 4px 11px; }
+    .up-ib-cal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .up-ib-cal-nav { width: 32px; height: 32px; border-radius: 50%; background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; display: flex; align-items: center; justify-content: center; text-decoration: none; flex-shrink: 0; }
+    .up-ib-cal-nav:hover { background: #f5f3ff; border-color: #c4b5fd; color: #6d28d9; }
+    .up-ib-cal-title { text-align: center; }
+    .up-ib-cal-title strong { display: block; font-size: 0.98rem; font-weight: 800; color: #1e293b; }
+    .up-ib-cal-title small { font-size: 0.72rem; color: #94a3b8; font-weight: 600; }
+    .up-ib-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .up-ib-cal-wd { text-align: center; font-size: 0.68rem; font-weight: 800; color: #94a3b8; padding: 4px 0; }
+    .up-ib-cal-cell { position: relative; aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 9px; background: #f8fafc; border: 1px solid #eef2f7; }
+    .up-ib-cal-cell.empty { background: transparent; border-color: transparent; }
+    .up-ib-cal-cell.past { opacity: 0.65; }
+    .up-ib-cal-cell.today { background: #ecfdf5; border-color: #10b981; box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.18); }
+    .up-ib-cal-d { font-size: 0.84rem; font-weight: 800; color: #334155; line-height: 1; }
+    .up-ib-cal-cell.today .up-ib-cal-d { color: #047857; }
+    .up-ib-cal-g { font-size: 0.6rem; color: #94a3b8; line-height: 1; }
+    .up-ib-cal-dot { position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; }
+    .up-ib-cal-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; padding-top: 12px; border-top: 1px solid #eef2f7; }
+    .up-ib-cal-legend span { display: inline-flex; align-items: center; gap: 5px; font-size: 0.72rem; color: #64748b; font-weight: 600; }
+    .up-ib-cal-legend .up-ib-cal-dot { position: static; display: inline-block; width: 7px; height: 7px; }
+    html.up-dark .up-ib-cal-today { background: #052e16; border-color: #14532d; }
+    html.up-dark .up-ib-cal-today-val { color: #86efac; }
+    html.up-dark .up-ib-cal-nav { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
+    html.up-dark .up-ib-cal-title strong { color: #e2e8f0; }
+    html.up-dark .up-ib-cal-cell { background: #0a1320; border-color: #1e2b40; }
+    html.up-dark .up-ib-cal-cell.today { background: #052e16; border-color: #10b981; }
+    html.up-dark .up-ib-cal-d { color: #cbd5e1; }
+    html.up-dark .up-ib-cal-legend { border-color: #1e2b40; }
+    @media (max-width: 480px) {
+        .up-ib-cal-cell { border-radius: 7px; }
+        .up-ib-cal-d { font-size: 0.76rem; }
+        .up-ib-cal-g { display: none; }
+    }
+    @media (max-width: 760px) {
+        .up-ib-head { padding: 14px; }
+        .up-ib-card { padding: 15px; }
+        .up-ib-tap { width: 140px; height: 140px; }
+        .up-ib-tap span { font-size: 2rem; }
+        .up-ib-prayers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* ---------------- Dashboard ইবাদত widget ---------------- */
+    .up-ibw-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .up-ibw-head .up-ov-h { margin: 0; }
+    .up-ibw-more { font-size: 0.74rem; font-weight: 700; color: #6d28d9; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .up-ibw-more:hover { text-decoration: underline; }
+    .up-ibw-hijri { display: flex; align-items: center; gap: 10px; background: linear-gradient(135deg, #f5f3ff, #faf5ff); border: 1px solid #ddd6fe; border-radius: 12px; padding: 10px 12px; margin-bottom: 14px; }
+    .up-ibw-hijri-ic { width: 34px; height: 34px; border-radius: 50%; background: #6d28d9; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.9rem; }
+    .up-ibw-hijri-lbl { font-size: 0.7rem; color: #7c3aed; font-weight: 700; }
+    .up-ibw-hijri-val { font-size: 0.92rem; font-weight: 800; color: #4c1d95; }
+    /* ---- ড্যাশবোর্ড হিজরি ক্যালেন্ডার ---- */
+    .up-hc { background: linear-gradient(160deg, #faf5ff, #f5f3ff); border: 1px solid #ddd6fe; border-radius: 14px; padding: 13px; margin-bottom: 14px; }
+    .up-hc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .up-hc-month-bn { font-size: 1.32rem; font-weight: 800; color: #4c1d95; line-height: 1.15; }
+    .up-hc-month-ar { font-size: 0.86rem; font-weight: 700; color: #7c3aed; margin-top: 1px; }
+    .up-hc-year { text-align: right; line-height: 1.1; }
+    .up-hc-year strong { display: block; font-size: 1.02rem; font-weight: 800; color: #6d28d9; }
+    .up-hc-year small { font-size: 0.64rem; color: #a78bfa; font-weight: 700; }
+    .up-hc-today { display: flex; align-items: center; gap: 10px; background: #fff; border: 1px solid #ddd6fe; border-radius: 11px; padding: 9px 11px; margin-bottom: 11px; }
+    .up-hc-today-d { font-size: 1.85rem; font-weight: 800; color: #6d28d9; line-height: 1; min-width: 34px; text-align: center; }
+    .up-hc-today-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .up-hc-today-info b { font-size: 0.82rem; font-weight: 800; color: #4c1d95; }
+    .up-hc-today-info em { font-style: normal; font-size: 0.7rem; color: #64748b; font-weight: 600; }
+    .up-hc-today-info i { font-style: normal; font-size: 0.64rem; color: #94a3b8; }
+    .up-hc-tag { margin-left: auto; font-size: 0.66rem; font-weight: 800; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+    .up-hc-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .up-hc-wd { text-align: center; font-size: 0.6rem; font-weight: 800; color: #a78bfa; padding-bottom: 3px; }
+    .up-hc-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 0 5px; border-radius: 7px; background: rgba(255,255,255,0.72); border: 1px solid transparent; }
+    .up-hc-cell.empty { background: transparent; }
+    .up-hc-cell.today { background: #6d28d9; border-color: #5b21b6; box-shadow: 0 3px 10px rgba(109, 40, 217, 0.3); }
+    .up-hc-h { font-size: 0.9rem; font-weight: 800; color: #4c1d95; line-height: 1.1; }
+    .up-hc-en { font-size: 0.54rem; color: #94a3b8; line-height: 1.1; }
+    .up-hc-bn { font-size: 0.54rem; color: #b8a9d9; line-height: 1.1; }
+    .up-hc-cell.today .up-hc-h, .up-hc-cell.today .up-hc-en, .up-hc-cell.today .up-hc-bn { color: #fff; }
+    .up-hc-dot { position: absolute; top: 2px; right: 3px; width: 4px; height: 4px; border-radius: 50%; }
+    html.up-dark .up-hc { background: #1e1b4b; border-color: #312e81; }
+    html.up-dark .up-hc-month-bn, html.up-dark .up-hc-today-info b, html.up-dark .up-hc-h { color: #c4b5fd; }
+    html.up-dark .up-hc-today { background: #0f1c2e; border-color: #312e81; }
+    html.up-dark .up-hc-cell { background: #0a1320; }
+    html.up-dark .up-hc-cell.today { background: #6d28d9; }
+    html.up-dark .up-hc-cell.today .up-hc-h { color: #fff; }
+    .up-ibw-sect { margin-bottom: 13px; }
+    .up-ibw-lbl { display: flex; justify-content: space-between; align-items: center; font-size: 0.76rem; font-weight: 700; color: #64748b; margin-bottom: 7px; }
+    .up-ibw-lbl span { color: #6d28d9; font-weight: 800; }
+    .up-ibw-pills { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .up-ibw-pill { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 2px; border-radius: 9px; background: #f8fafc; border: 1px solid #eef2f7; color: #94a3b8; font-size: 0.62rem; font-weight: 700; text-decoration: none; transition: all .15s; }
+    .up-ibw-pill i { font-size: 0.95rem; }
+    .up-ibw-pill:hover { border-color: #c4b5fd; color: #6d28d9; }
+    .up-ibw-pill.done { background: #f0fdf4; border-color: #bbf7d0; color: #15803d; }
+    .up-ibw-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 13px; }
+    .up-ibw-box { display: flex; flex-direction: column; gap: 4px; background: #f8fafc; border: 1px solid #eef2f7; border-radius: 10px; padding: 9px 11px; text-decoration: none; transition: border-color .15s; }
+    .up-ibw-box:hover { border-color: #c4b5fd; }
+    .up-ibw-box-lbl { font-size: 0.68rem; color: #64748b; font-weight: 700; display: flex; align-items: center; gap: 4px; }
+    .up-ibw-box-val { font-size: 0.86rem; font-weight: 800; color: #475569; }
+    .up-ibw-box-val.ok { color: #15803d; }
+    .up-ibw-box-val.amber { color: #b45309; }
+    .up-ibw-bar { height: 7px; background: #eef2f7; border-radius: 999px; overflow: hidden; }
+    .up-ibw-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #a78bfa, #6d28d9); border-radius: 999px; }
+    .up-ibw-bar-lbl { margin-top: 5px; font-size: 0.7rem; color: #94a3b8; font-weight: 600; }
+    html.up-dark .up-ibw-hijri { background: #1e1b4b; border-color: #312e81; }
+    html.up-dark .up-ibw-hijri-val { color: #c4b5fd; }
+    html.up-dark .up-ibw-pill, html.up-dark .up-ibw-box { background: #0a1320; border-color: #1e2b40; color: #94a3b8; }
+    html.up-dark .up-ibw-pill.done { background: #052e16; border-color: #166534; color: #86efac; }
+    html.up-dark .up-ibw-box-val { color: #cbd5e1; }
+    html.up-dark .up-ibw-bar { background: #1e2b40; }
+    /* ---------------- Collapsible sidebar group ---------------- */
+    .up-nav-group { margin-bottom: 6px; }
+    .up-nav-parent { width: 100%; margin-bottom: 0; font-size: 0.92rem; font-weight: 700; }
+    .up-nav-parent.active { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+    .up-nav-right { display: flex; align-items: center; gap: 6px; }
+    .up-nav-caret { font-size: 0.7rem; color: #94a3b8; transition: transform 0.22s ease; }
+    .up-nav-group.open .up-nav-caret { transform: rotate(180deg); }
+    .up-nav-sub { display: none; padding: 4px 0 2px 6px; margin: 4px 0 0 8px; border-left: 2px solid #ede9fe; }
+    .up-nav-group.open .up-nav-sub { display: block; }
+    .up-nav-sub-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; margin-bottom: 3px; border-radius: 9px; border: 1px solid transparent; color: #475569; font-size: 0.92rem; font-weight: 700; text-decoration: none; transition: background 0.15s, color 0.15s; }
+    .up-nav-sub-btn:hover { background: #f5f3ff; color: #6d28d9; }
+    .up-nav-sub-btn.active { background: #f5f3ff; border-color: #ddd6fe; color: #6d28d9; }
+    html.up-dark .up-nav-parent.active { background: #1e1b4b; border-color: #312e81; color: #c4b5fd; }
+    html.up-dark .up-nav-sub { border-left-color: #312e81; }
+    html.up-dark .up-nav-sub-btn { color: #94a3b8; }
+    html.up-dark .up-nav-sub-btn:hover, html.up-dark .up-nav-sub-btn.active { background: #1e1b4b; border-color: #312e81; color: #c4b5fd; }
+    /* ---------------- Community chat ---------------- */
+    .up-cm-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
+    .up-cm-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 18px 20px; border-bottom: 1px solid #eef2f7; background: linear-gradient(135deg, #f8fafc, #fff); }
+    .up-cm-title { margin: 0 0 4px; font-size: 1.15rem; font-weight: 800; color: #0e7490; display: flex; align-items: center; gap: 8px; }
+    .up-cm-sub { margin: 0; font-size: 0.82rem; color: #64748b; }
+    .up-cm-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+    .up-cm-stat { display: inline-flex; align-items: center; gap: 5px; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 999px; padding: 5px 11px; font-size: 0.74rem; color: #475569; font-weight: 600; }
+    .up-cm-stat strong { color: #0f172a; font-weight: 800; }
+    .up-cm-dot { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18); }
+    .up-cm-list { flex: 1 1 auto; max-height: 520px; min-height: 220px; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; background: #f8fafc; }
+    .up-cm-row { display: flex; gap: 10px; align-items: flex-start; }
+    .up-cm-row.mine { flex-direction: row-reverse; }
+    .up-cm-av { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; background: #0891b2; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.9rem; }
+    .up-cm-row.mine .up-cm-av { background: #16a34a; }
+    .up-cm-body { max-width: 76%; }
+    .up-cm-row.mine .up-cm-body { text-align: right; }
+    .up-cm-name { font-size: 0.74rem; font-weight: 700; color: #475569; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+    .up-cm-row.mine .up-cm-name { justify-content: flex-end; }
+    .up-cm-you { background: #dcfce7; color: #15803d; border-radius: 999px; padding: 1px 7px; font-size: 0.66rem; font-weight: 700; }
+    .up-cm-bubble { background: #fff; border: 1px solid #e2e8f0; border-radius: 14px 14px 14px 4px; padding: 10px 13px; font-size: 0.9rem; color: #1e293b; line-height: 1.6; text-align: left; }
+    .up-cm-row.mine .up-cm-bubble { background: #dcfce7; border-color: #bbf7d0; border-radius: 14px 14px 4px 14px; color: #14532d; }
+    .up-cm-txt { white-space: pre-wrap; word-break: break-word; }
+    .up-cm-meta { margin-top: 4px; font-size: 0.68rem; color: #94a3b8; display: flex; gap: 10px; align-items: center; }
+    .up-cm-row.mine .up-cm-meta { justify-content: flex-end; }
+    .up-cm-report { background: none; border: none; padding: 0; color: #b91c1c; font-size: 0.68rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+    .up-cm-report:hover { text-decoration: underline; }
+    .up-cm-empty { text-align: center; color: #94a3b8; font-size: 0.85rem; padding: 30px 10px; }
+    .up-cm-form { display: flex; gap: 10px; align-items: flex-end; padding: 14px 18px; border-top: 1px solid #eef2f7; background: #fff; }
+    .up-cm-input { flex: 1 1 auto; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font-size: 0.9rem; font-family: inherit; resize: vertical; min-height: 44px; max-height: 140px; color: #0f172a; background: #fff; }
+    .up-cm-input:focus { outline: none; border-color: #0891b2; box-shadow: 0 0 0 3px rgba(8, 145, 178, 0.12); }
+    .up-cm-send { flex: 0 0 auto; background: #0891b2; color: #fff; border: none; border-radius: 12px; padding: 11px 18px; font-weight: 700; font-size: 0.86rem; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+    .up-cm-send:hover { background: #0e7490; }
+    .up-cm-closed, .up-cm-note { padding: 18px 20px; background: #fef3c7; border-top: 1px solid #fde68a; color: #92400e; font-size: 0.84rem; font-weight: 600; }
+    .up-cm-closed { border: 1px solid #fde68a; border-radius: 14px; }
+    .up-cm-modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); display: none; align-items: center; justify-content: center; padding: 18px; z-index: 9999; }
+    .up-cm-modal.open { display: flex; }
+    .up-cm-modal-box { background: #fff; border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.28); }
+    .up-cm-modal-box h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; color: #b91c1c; display: flex; align-items: center; gap: 8px; }
+    .up-cm-modal-msg { margin: 0 0 12px; font-size: 0.82rem; color: #475569; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 9px 11px; max-height: 110px; overflow: auto; }
+    .up-cm-modal-box textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 10px; padding: 9px 11px; font-family: inherit; font-size: 0.86rem; resize: vertical; }
+    .up-cm-modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+    .up-cm-btn-ghost { background: #f1f5f9; border: 1px solid #e2e8f0; color: #334155; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    .up-cm-btn-danger { background: #dc2626; border: none; color: #fff; border-radius: 10px; padding: 9px 16px; font-weight: 700; font-size: 0.84rem; cursor: pointer; }
+    html.up-dark .up-cm-wrap { background: #0d1726; border-color: #1e2b40; }
+    html.up-dark .up-cm-head { background: #0f1c2e; border-color: #1e2b40; }
+    html.up-dark .up-cm-title { color: #67e8f9; }
+    html.up-dark .up-cm-sub { color: #94a3b8; }
+    html.up-dark .up-cm-stat { background: #132135; border-color: #1e2b40; color: #94a3b8; }
+    html.up-dark .up-cm-stat strong { color: #e2e8f0; }
+    html.up-dark .up-cm-list { background: #0a1320; }
+    html.up-dark .up-cm-bubble { background: #132135; border-color: #1e2b40; color: #e2e8f0; }
+    html.up-dark .up-cm-row.mine .up-cm-bubble { background: #14532d; border-color: #166534; color: #dcfce7; }
+    html.up-dark .up-cm-name { color: #94a3b8; }
+    html.up-dark .up-cm-form { background: #0d1726; border-color: #1e2b40; }
+    html.up-dark .up-cm-input { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    html.up-dark .up-cm-modal-box { background: #0d1726; }
+    html.up-dark .up-cm-modal-msg { background: #0a1320; border-color: #1e2b40; color: #94a3b8; }
+    html.up-dark .up-cm-modal-box textarea { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
+    @media (max-width: 760px) {
+        .up-cm-head { padding: 14px; }
+        .up-cm-list { max-height: 60vh; padding: 14px; }
+        .up-cm-body { max-width: 84%; }
+        .up-cm-form { padding: 10px 12px; }
+    }
+</style>
+
+<script>
+window.UP_PRAYER = <?= json_encode($prayer, JSON_UNESCAPED_UNICODE) ?>;
+document.addEventListener('DOMContentLoaded', function () {
+    var card = document.getElementById('up-prayer-card');
+    if (!card) return;
+    var api = card.getAttribute('data-api');
+    var list = document.getElementById('up-prayer-list');
+    var nextName = document.getElementById('up-prayer-next-name');
+    var nextCount = document.getElementById('up-prayer-next-count');
+    var subEl = document.getElementById('up-prayer-sub');
+    var hijriEl = document.getElementById('up-prayer-hijri');
+    var refreshBtn = document.getElementById('up-prayer-refresh');
+    var ORDER = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+    var LABELS = <?= json_encode($prayer['labels'] ?? [], JSON_UNESCAPED_UNICODE) ?>;
+    var data = window.UP_PRAYER || null;
+
+    function fmt12(hm) {
+        if (!hm || !/^\d{1,2}:\d{2}$/.test(hm)) return '—';
+        var p = hm.split(':'), h = parseInt(p[0], 10), m = p[1];
+        var ap = h >= 12 ? 'PM' : 'AM';
+        var hh = h % 12; if (hh === 0) { hh = 12; }
+        return hh + ':' + m + ' ' + ap;
+    }
+    function rowEl(key) { return list ? list.querySelector('li[data-key="' + key + '"]') : null; }
+
+    function tick() {
+        if (!data || !data.iso) return;
+        var now = Date.now(), nextKey = null, nextAt = 0;
+        ORDER.forEach(function (k) {
+            var iso = data.iso[k]; if (!iso) return;
+            var t = Date.parse(iso);
+            if (t > now && (!nextKey || t < nextAt)) { nextKey = k; nextAt = t; }
+        });
+        if (!nextKey) {
+            var fk = data.iso.imsak ? 'imsak' : 'fajr';
+            if (data.iso[fk]) { nextKey = fk; nextAt = Date.parse(data.iso[fk]) + 86400000; }
+        }
+        ORDER.forEach(function (k) {
+            var el = rowEl(k); if (!el) return;
+            var t = data.iso[k] ? Date.parse(data.iso[k]) : 0;
+            el.classList.toggle('is-next', k === nextKey);
+            el.classList.toggle('is-past', !!t && t < now && k !== nextKey);
+        });
+        if (nextKey) {
+            if (nextName) nextName.textContent = (LABELS[nextKey] || nextKey);
+            var diff = Math.max(0, nextAt - now);
+            var h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+            if (nextCount) nextCount.textContent = (h > 0 ? h + ' ঘণ্টা ' : '') + m + ' মিনিট বাকি';
+        }
+    }
+
+    function paint() {
+        if (!data) return;
+        ORDER.forEach(function (k) {
+            var el = rowEl(k); if (!el) return;
+            var nameEl = el.querySelector('.up-prayer-name');
+            if (nameEl && LABELS[k]) {
+                var icon = nameEl.querySelector('i');
+                nameEl.innerHTML = (icon ? icon.outerHTML + ' ' : '') + LABELS[k];
+            }
+            var t = el.querySelector('.up-prayer-time');
+            if (t) { t.textContent = fmt12(data.times ? data.times[k] : ''); }
+        });
+        if (subEl) {
+            subEl.textContent = (data.city || '') + (data.country ? ', ' + data.country : '') + (data.date ? ' • ' + data.date : '');
+        }
+        if (hijriEl) { hijriEl.textContent = data.hijri || ''; }
+        tick();
+    }
+
+    function load(force) {
+        if (refreshBtn) refreshBtn.classList.add('is-busy');
+        fetch(api + (force ? '?refresh=1' : ''), { headers: { 'Accept': 'application/json' }, cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { if (j && j.success) { data = j; paint(); } })
+            .catch(function () {})
+            .then(function () { if (refreshBtn) refreshBtn.classList.remove('is-busy'); });
+    }
+
+    if (data) { paint(); } else { load(false); }
+    setInterval(tick, 1000);
+    setInterval(function () { load(false); }, 15 * 60 * 1000);
+    if (refreshBtn) { refreshBtn.addEventListener('click', function () { load(true); }); }
+});
+</script>
+
+<script>
+/* Live Bangladesh (Asia/Dhaka) clock — independent of the visitor's device timezone */
+(function () {
+    function init() {
+    var timeEl = document.getElementById('up-clock-time');
+    if (!timeEl) return;
+    var dateEl = document.getElementById('up-clock-date');
+    var periodEl = document.getElementById('up-clock-period');
+    var BN_MONTHS = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+    var BN_DAYS = ['রবিবার','সোমবার','মঙ্গলবার','বুধবার','বৃহস্পতিবার','শুক্রবার','শনিবার'];
+    var BN_DIGITS = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    function bn(n) { return String(n).replace(/\d/g, function (d) { return BN_DIGITS[+d]; }); }
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    var fmt;
+    try {
+        fmt = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Asia/Dhaka', hour: '2-digit', minute: '2-digit', second: '2-digit',
+            hour12: false, weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric'
+        });
+    } catch (e) { fmt = null; }
+    function parts() {
+        if (!fmt) {
+            // Fallback: shift UTC by +6h
+            var d = new Date(Date.now() + 6 * 3600000);
+            return { h: d.getUTCHours(), m: d.getUTCMinutes(), s: d.getUTCSeconds(), day: d.getUTCDate(), mon: d.getUTCMonth() + 1, yr: d.getUTCFullYear(), wd: d.getUTCDay() };
+        }
+        var o = {}, arr = fmt.formatToParts(new Date());
+        arr.forEach(function (p) { o[p.type] = p.value; });
+        var wdMap = { Monday: 1, Tuesday: 2, Wednesday: 3, Thursday: 4, Friday: 5, Saturday: 6, Sunday: 0 };
+        return {
+            h: parseInt(o.hour, 10) % 24,
+            m: parseInt(o.minute, 10),
+            s: parseInt(o.second, 10),
+            day: parseInt(o.day, 10),
+            mon: parseInt(o.month, 10),
+            yr: parseInt(o.year, 10),
+            wd: wdMap[o.weekday] !== undefined ? wdMap[o.weekday] : new Date().getDay()
+        };
+    }
+    function render() {
+        var p = parts();
+        timeEl.textContent = bn(pad(p.h)) + ':' + bn(pad(p.m)) + ':' + bn(pad(p.s));
+        if (dateEl) dateEl.textContent = BN_DAYS[p.wd] + ', ' + bn(p.day) + ' ' + BN_MONTHS[p.mon - 1] + ' ' + bn(p.yr);
+        if (periodEl) periodEl.textContent = p.h < 4 ? 'রাত' : (p.h < 6 ? 'ভোর' : (p.h < 12 ? 'সকাল' : (p.h < 16 ? 'দুপুর' : (p.h < 18 ? 'বিকাল' : (p.h < 20 ? 'সন্ধ্যা' : 'রাত')))));
+    }
+    render();
+    setInterval(render, 1000);
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();
+</script>
 
 <div class="up-wrap">
     <div class="up-wrap-inner">
@@ -648,6 +1225,36 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                     <span><i class="fas fa-bell" style="width: 18px; color: #b45309;"></i> নোটিফিকেশন</span>
                     <?php if ($notifUnread > 0): ?><span class="up-badge" style="background: #ef4444; color: #fff;"><?= $notifUnread > 99 ? '99+' : $notifUnread ?></span><?php endif; ?>
                 </a>
+                <a href="<?= URLROOT ?>/user/community" class="up-nav-btn <?= $activeTab === 'community' ? 'active' : '' ?>">
+                    <span><i class="fas fa-comments" style="width: 18px; color: #0891b2;"></i> কমিউনিটি মেসেজ</span>
+                    <?php if ($cCount > 0): ?><span class="up-badge"><?= $cCount > 999 ? '999+' : $cCount ?></span><?php endif; ?>
+                </a>
+                <?php $ibOpen = $activeTab === 'ibadat' ? 'open' : ''; ?>
+                <div class="up-nav-group <?= $ibOpen ?>" id="up-nav-ibadat">
+                    <button type="button" class="up-nav-btn up-nav-parent <?= $activeTab === 'ibadat' ? 'active' : '' ?>" data-nav-toggle="up-nav-ibadat" aria-expanded="<?= $activeTab === 'ibadat' ? 'true' : 'false' ?>">
+                        <span><i class="fas fa-hands-praying" style="width: 18px; color: #7c3aed;"></i> ইবাদত</span>
+                        <span class="up-nav-right">
+                            <i class="fas fa-chevron-down up-nav-caret"></i>
+                        </span>
+                    </button>
+                    <div class="up-nav-sub">
+                        <a href="<?= URLROOT ?>/user/ibadat?view=namaz" class="up-nav-sub-btn <?= $activeTab === 'ibadat' && $ibView === 'namaz' ? 'active' : '' ?>">
+                            <span><i class="fas fa-hands-praying" style="width: 16px; color: #7c3aed;"></i> নামাজ</span>
+                            <span class="up-badge" style="background: <?= $ibDoneToday === 5 ? '#dcfce7' : '#f1f5f9' ?>; color: <?= $ibDoneToday === 5 ? '#15803d' : '#475569' ?>;"><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?>/৫</span>
+                        </a>
+                        <a href="<?= URLROOT ?>/user/ibadat?view=roja" class="up-nav-sub-btn <?= $activeTab === 'ibadat' && $ibView === 'roja' ? 'active' : '' ?>">
+                            <span><i class="fas fa-moon" style="width: 16px; color: #0f766e;"></i> রোজা</span>
+                            <?php if ($ibFast === 'fasted'): ?><span class="up-badge" style="background:#dcfce7;color:#15803d;">✔</span><?php endif; ?>
+                        </a>
+                        <a href="<?= URLROOT ?>/user/ibadat?view=zikir" class="up-nav-sub-btn <?= $activeTab === 'ibadat' && $ibView === 'zikir' ? 'active' : '' ?>">
+                            <span><i class="fas fa-circle-dot" style="width: 16px; color: #b45309;"></i> জিকির</span>
+                            <?php if ((int)($ibDhikr['total'] ?? 0) > 0): ?><span class="up-badge"><?= \App\Helpers\IbadatHelper::bnNumber((int)$ibDhikr['total']) ?></span><?php endif; ?>
+                        </a>
+                        <a href="<?= URLROOT ?>/user/ibadat?view=report" class="up-nav-sub-btn <?= $activeTab === 'ibadat' && $ibView === 'report' ? 'active' : '' ?>">
+                            <span><i class="fas fa-chart-line" style="width: 16px; color: #1d4ed8;"></i> রিপোর্ট</span>
+                        </a>
+                    </div>
+                </div>
                 <div class="up-nav-label">কুরআন ও হাদিস</div>
                 <a href="<?= URLROOT ?>/user/bookmarks" class="up-nav-btn <?= $activeTab === 'quran-bookmarks' ? 'active' : '' ?>">
                     <span><i class="fas fa-star" style="width: 18px; color: #b45309;"></i> কুরআন বুকমার্ক</span>
@@ -759,41 +1366,84 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
 
                 <!-- 1. Overview Section -->
                 <div id="up-sec-overview" class="up-section <?= $activeTab === 'overview' ? 'active' : '' ?>">
-                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 14px; margin-bottom: 20px;">
-<a href="<?= URLROOT ?>/user/bookmarks" style="text-decoration:none; display:block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; transition: box-shadow .2s, transform .2s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
-                            <div style="font-size: 0.82rem; color: #475569; font-weight: 700;">কুরআন বুকমার্ক</div>
-                            <div style="font-size: 1.7rem; font-weight: 800; color: #2563eb; margin-top: 4px;"><?= count($qBookmarks) ?>টি</div>
+                    <div class="up-ov-grid">
+                    <div class="up-ov-main">
+                    <?php
+                    $ovCards = [
+                        ['href' => URLROOT . '/user/bookmarks', 'label' => 'কুরআন বুকমার্ক', 'value' => count($qBookmarks), 'color' => '#2563eb', 'icon' => 'fa-star'],
+                        ['href' => URLROOT . '/user/notes', 'label' => 'ব্যক্তিগত নোট', 'value' => count($qNotes), 'color' => '#0f766e', 'icon' => 'fa-sticky-note'],
+                        ['href' => URLROOT . '/user/hifz', 'label' => 'হিফয (মুখস্থ)', 'value' => count($qHifz), 'color' => '#10b981', 'icon' => 'fa-brain'],
+                        ['href' => URLROOT . '/user/hadith_bookmarks', 'label' => 'হাদিস বুকমার্ক', 'value' => count($hBookmarks), 'color' => '#3b82f6', 'icon' => 'fa-bookmark'],
+                        ['href' => URLROOT . '/user/saved_posts', 'label' => 'আর্টিকেল বুকমার্ক', 'value' => $postBookmarkCount, 'color' => '#7c3aed', 'icon' => 'fa-newspaper'],
+                        ['href' => URLROOT . '/user/highlights', 'label' => 'মার্ক করা অংশ', 'value' => $postHighlightCount, 'color' => '#ca8a04', 'icon' => 'fa-highlighter'],
+                        ['href' => URLROOT . '/user/questions', 'label' => 'আমার প্রশ্ন (Q&amp;A)', 'value' => count($myQuestions), 'color' => '#db2777', 'icon' => 'fa-circle-question'],
+                    ];
+                    ?>
+                    <div class="up-ov-stats">
+                        <?php foreach ($ovCards as $c): ?>
+                        <a class="up-ov-stat" href="<?= $c['href'] ?>">
+                            <span class="up-ov-stat-label"><i class="fas <?= $c['icon'] ?>"></i> <?= $c['label'] ?></span>
+                            <span class="up-ov-stat-value" style="color: <?= $c['color'] ?>"><?= (int)$c['value'] ?>টি</span>
                         </a>
-                        <a href="<?= URLROOT ?>/user/notes" style="text-decoration:none; display:block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; transition: box-shadow .2s, transform .2s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
-                            <div style="font-size: 0.82rem; color: #475569; font-weight: 700;">ব্যক্তিগত নোট</div>
-                            <div style="font-size: 1.7rem; font-weight: 800; color: #0f766e; margin-top: 4px;"><?= count($qNotes) ?>টি</div>
-                        </a>
-                        <a href="<?= URLROOT ?>/user/hifz" style="text-decoration:none; display:block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; transition: box-shadow .2s, transform .2s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
-                            <div style="font-size: 0.82rem; color: #475569; font-weight: 700;">হিফয (মুখস্থ)</div>
-                            <div style="font-size: 1.7rem; font-weight: 800; color: #10b981; margin-top: 4px;"><?= count($qHifz) ?>টি</div>
-                        </a>
-                        <a href="<?= URLROOT ?>/user/hadith_bookmarks" style="text-decoration:none; display:block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; transition: box-shadow .2s, transform .2s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
-                            <div style="font-size: 0.82rem; color: #475569; font-weight: 700;">হাদিস বুকমার্ক</div>
-                            <div style="font-size: 1.7rem; font-weight: 800; color: #3b82f6; margin-top: 4px;"><?= count($hBookmarks) ?>টি</div>
-                        </a>
-                        <a href="<?= URLROOT ?>/user/questions" style="text-decoration:none; display:block; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 16px; transition: box-shadow .2s, transform .2s;" onmouseover="this.style.boxShadow='0 8px 20px rgba(15,23,42,0.08)';this.style.transform='translateY(-2px)'" onmouseout="this.style.boxShadow='none';this.style.transform='none'">
-                            <div style="font-size: 0.82rem; color: #475569; font-weight: 700;">আমার প্রশ্ন (Q&amp;A)</div>
-                            <div style="font-size: 1.7rem; font-weight: 800; color: #db2777; margin-top: 4px;"><?= count($myQuestions) ?>টি</div>
-                        </a>
+                        <?php endforeach; ?>
                     </div>
+
+                    <div class="up-ov-strip">
+                        <div class="up-ov-strip-item">
+                            <div class="up-ov-strip-ico"><i class="fas fa-fire"></i></div>
+                            <div>
+                                <div class="up-ov-strip-title">টানা <?= (int)$readStreak ?> দিন সক্রিয়</div>
+                                <div class="up-ov-strip-sub"><?= $activeToday ? 'আজকের কার্যক্রম সম্পন্ন হয়েছে ✅' : 'আজ এখনো কিছু করেননি — এক আয়াত পড়েই শুরু করুন' ?></div>
+                            </div>
+                        </div>
+                        <div class="up-ov-strip-item up-ov-strip-grow">
+                            <div style="width:100%;">
+                                <div class="up-ov-strip-title">হিফয অগ্রগতি — <?= (int)$quranHifzCount ?> / <?= (int)$quranTotalAyahs ?> আয়াত (<?= rtrim(rtrim(number_format($quranProgressPct, 2), '0'), '.') ?>%)</div>
+                                <div class="up-ov-bar"><span style="width: <?= max(0.6, min(100, $quranProgressPct)) ?>%"></span></div>
+                                <div class="up-ov-strip-sub"><?= (int)$quranTouched ?>টি আয়াতে সক্রিয় (বুকমার্ক / নোট / হিফয)</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <?php if ($notifUnread > 0): ?>
+                    <a class="up-ov-alert" href="<?= URLROOT ?>/user/notifications">
+                        <i class="fas fa-bell"></i>
+                        <span>আপনার <strong><?= (int)$notifUnread ?></strong>টি নতুন নোটিফিকেশন অপেক্ষা করছে</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <?php endif; ?>
 
                     <?php if ($qLastRead): ?>
                     <div style="background: #fffbeb; border: 1px solid #fcd34d; border-radius: 14px; padding: 14px 20px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-                        <div style="font-weight: 700; color: #b45309;"><i class="fas fa-history"></i> সর্বশেষ পঠিত: <?= htmlspecialchars($qLastRead['surahName'] ?: ('সূরা ' . $qLastRead['surah'])) ?> — আয়াত <?= (int)$qLastRead['ayah'] ?></div>
-                        <a href="<?= URLROOT ?>/quran/<?= (int)$qLastRead['surah'] ?>/<?= (int)$qLastRead['ayah'] ?>" style="background: #f59e0b; color: #0f172a; padding: 7px 16px; border-radius: 20px; font-weight: 800; text-decoration: none; font-size: 0.86rem;">পড়া চালিয়ে যান</a>
+                        <div style="font-weight: 700; color: #b45309;"><i class="fas fa-history"></i> সর্বশেষ পঠিত: <?= htmlspecialchars($qLastRead['surahName'] ?: ('সূরা ' . $qLastRead['surah'])) ?> — আয়াত <?= (int)$qLastRead['ayah'] ?></div>
+                        <a href="<?= URLROOT ?>/quran/<?= (int)$qLastRead['surah'] ?>/<?= (int)$qLastRead['ayah'] ?>" style="background: #f59e0b; color: #0f172a; padding: 7px 16px; border-radius: 20px; font-weight: 800; text-decoration: none; font-size: 0.86rem;">পড়া চালিয়ে যান</a>
                     </div>
                     <?php endif; ?>
+
+                    <div class="up-ov-card">
+                        <h3 class="up-ov-h"><i class="fas fa-clock-rotate-left"></i> সাম্প্রতিক কার্যক্রম</h3>
+                        <?php if (empty($activityTimeline)): ?>
+                            <p class="up-ov-empty">এখনো কোনো কার্যক্রম নেই। কুরআন পড়া বা আর্টিকেল বুকমার্ক করে শুরু করুন।</p>
+                        <?php else: ?>
+                            <ul class="up-tl">
+                                <?php foreach ($activityTimeline as $act): ?>
+                                <li>
+                                    <span class="up-tl-dot" style="background: <?= htmlspecialchars($act['color']) ?>"><i class="fas <?= htmlspecialchars($act['icon']) ?>"></i></span>
+                                    <a class="up-tl-body" href="<?= htmlspecialchars($act['link']) ?>">
+                                        <span class="up-tl-text"><?= htmlspecialchars($act['text']) ?></span>
+                                        <span class="up-tl-time"><?= date('d M Y, h:i A', (int)$act['ts']) ?></span>
+                                    </a>
+                                </li>
+                                <?php endforeach; ?>
+                            </ul>
+                        <?php endif; ?>
+                    </div>
 
                     <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-bottom: 20px;">
                         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px;">
                             <h3 style="margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; color: #b45309;"><i class="fas fa-star"></i> সাম্প্রতিক কুরআন বুকমার্ক</h3>
                             <?php if (empty($qBookmarks)): ?>
-                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো কুরআন আয়াত বুকমার্ক করা হয়নি।</p>
+                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো কুরআন আয়াত বুকমার্ক করা হয়নি।</p>
                             <?php else: foreach (array_slice($qBookmarks, 0, 5, true) as $k => $bm): list($s, $a) = array_map('intval', explode(':', $k)); ?>
                                 <div style="padding: 9px 12px; background: #f8fafc; border-radius: 9px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                                     <a href="<?= URLROOT ?>/quran/<?= $s ?>/<?= $a ?>" style="color: #0f766e; font-weight: 700; text-decoration: none;"><?= htmlspecialchars($bm['surahName'] ?: ('সূরা ' . $s)) ?> (<?= $s ?>:<?= $a ?>)</a>
@@ -804,7 +1454,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                         <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 18px;">
                             <h3 style="margin: 0 0 12px; font-size: 1.05rem; font-weight: 800; color: #1d4ed8;"><i class="fas fa-bookmark"></i> সাম্প্রতিক হাদিস বুকমার্ক</h3>
                             <?php if (empty($hBookmarks)): ?>
-                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো হাদিস বুকমার্ক করা হয়নি।</p>
+                                <p style="color: #64748b; font-size: 0.88rem;">এখনো কোনো হাদিস বুকমার্ক করা হয়নি।</p>
                             <?php else: foreach (array_slice($hBookmarks, 0, 5) as $hb): ?>
                                 <div style="padding: 9px 12px; background: #f8fafc; border-radius: 9px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center;">
                                     <a href="<?= URLROOT ?>/hadith/<?= urlencode($hb['book_key']) ?>/1" style="color: #1d4ed8; font-weight: 700; text-decoration: none;"><?= htmlspecialchars($hb['book_name'] ?: $hb['book_key']) ?> — #<?= htmlspecialchars($hb['hadith_num']) ?></a>
@@ -814,6 +1464,35 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                         </div>
                     </div>
 
+                    <?php if (!empty($postBookmarks)): ?>
+                    <div class="up-ov-card">
+                        <h3 class="up-ov-h"><i class="fas fa-bookmark"></i> বুকমার্ক করা আর্টিকেল</h3>
+                        <div class="up-ov-posts">
+                            <?php foreach (array_slice($postBookmarks, 0, 3) as $pb): ?>
+                            <a class="up-ov-post" href="<?= URLROOT ?>/<?= rawurlencode((string)$pb['slug']) ?>">
+                                <span class="up-ov-post-t"><?= htmlspecialchars((string)$pb['title']) ?></span>
+                                <span class="up-ov-post-d"><?= htmlspecialchars(substr((string)($pb['bookmarked_at'] ?? ''), 0, 10)) ?></span>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                        <a class="up-ov-more" href="<?= URLROOT ?>/user/saved_posts">সব বুকমার্ক দেখুন <i class="fas fa-arrow-right"></i></a>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($recentPosts)): ?>
+                    <div class="up-ov-card">
+                        <h3 class="up-ov-h"><i class="fas fa-newspaper"></i> আপনার জন্য নতুন লেখা</h3>
+                        <div class="up-ov-posts">
+                            <?php foreach ($recentPosts as $rp): ?>
+                            <a class="up-ov-post" href="<?= URLROOT ?>/<?= rawurlencode((string)$rp['slug']) ?>">
+                                <span class="up-ov-post-t"><?= htmlspecialchars((string)$rp['title']) ?></span>
+                                <span class="up-ov-post-d"><?= htmlspecialchars(substr((string)($rp['created_at'] ?? ''), 0, 10)) ?></span>
+                            </a>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
                     <?php if (!$isPreview && !empty($u['id'])): ?>
                     <div style="background: #ffffff; border: 1px solid #fbcfe8; border-radius: 16px; padding: 20px; margin-bottom: 20px;">
                         <h3 style="margin: 0 0 12px; font-size: 1.12rem; font-weight: 800; color: #be185d;"><i class="fas fa-pen-to-square"></i> সরাসরি প্রশ্ন করুন (Q&amp;A)</h3>
@@ -822,13 +1501,13 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                             <input type="hidden" name="action" value="ask_question">
                             <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 10px;">
                                 <select name="category_id" style="width: 100%; max-width: 300px; padding: 9px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif;">
-                                    <option value="">সাধারণ বিষয়</option>
+                                    <option value="">সাধারণ বিষয়</option>
                                     <?php foreach ($questionCategories as $cat): ?>
                                         <option value="<?= (int)$cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
-                            <textarea name="question" rows="3" required minlength="10" placeholder="আপনার দ্বীনি বা বিষয়ভিত্তিক প্রশ্নটি এখানে লিখুন (কমপক্ষে ১০ অক্ষর)..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; margin-bottom: 10px;"></textarea>
+                            <textarea name="question" rows="3" required minlength="10" placeholder="আপনার দ্বীনি বা বিষয়ভিত্তিক প্রশ্নটি এখানে লিখুন (কমপক্ষে ১০ অক্ষর)..." style="width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif; margin-bottom: 10px;"></textarea>
                             <button type="submit" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; padding: 9px 20px; border-radius: 8px; font-weight: 800; cursor: pointer;"><i class="fas fa-paper-plane"></i> প্রশ্ন জমা দিন</button>
                         </form>
                     </div>
@@ -843,7 +1522,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                                 <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
                                     <span style="font-size: 0.78rem; color: #475569; font-weight: 700;"><?= htmlspecialchars($mq['category_name'] ?: 'সাধারণ') ?> • <?= htmlspecialchars($mq['created_at'] ?? '') ?></span>
                                     <span style="background: <?= $isAns ? '#dcfce7' : '#fef3c7' ?>; color: <?= $isAns ? '#166534' : '#92400e' ?>; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 800;">
-                                        <?= $isAns ? 'উত্তর পাওয়া গেছে' : 'অপেক্ষমান' ?>
+                                        <?= $isAns ? 'উত্তর পাওয়া গেছে' : 'অপেক্ষমান' ?>
                                     </span>
                                 </div>
                                 <div style="font-size: 0.95rem; font-weight: 700; color: #0f172a; margin-bottom: 6px;">প্রশ্ন: <?= htmlspecialchars($mq['question']) ?></div>
@@ -855,6 +1534,175 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                             </div>
                         <?php endforeach; endif; ?>
                     </div>
+                    </div><!-- /.up-ov-main -->
+
+                    <aside class="up-ov-side">
+                    <?php
+                    $pTimes  = $prayer['times'] ?? [];
+                    $pLabels = $prayer['labels'] ?? [];
+                    $pRows   = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+                    $pFmt = function ($hm) {
+                        if (!$hm || !preg_match('/^\d{1,2}:\d{2}$/', (string)$hm)) return '—';
+                        $t = strtotime('1970-01-01 ' . $hm . ':00');
+                        return $t ? date('g:i A', $t) : $hm;
+                    };
+                    ?>
+                    <div class="up-clock-card" id="up-clock-card">
+                        <div class="up-clock-top">
+                            <span class="up-clock-place"><i class="fas fa-location-dot"></i> বাংলাদেশ সময়</span>
+                            <span class="up-clock-tz">ঢাকা • GMT+6</span>
+                        </div>
+                        <div class="up-clock-time" id="up-clock-time">--:--:--</div>
+                        <div class="up-clock-bottom">
+                            <span id="up-clock-date">—</span>
+                            <span class="up-clock-period" id="up-clock-period"></span>
+                        </div>
+                    </div>
+                    <div class="up-prayer-card" id="up-prayer-card" data-api="<?= URLROOT ?>/api/prayer_times">
+                        <div class="up-prayer-head">
+                            <div>
+                                <div class="up-prayer-title"><i class="fas fa-mosque"></i> নামাজের সময়সূচি</div>
+                                <div class="up-prayer-sub" id="up-prayer-sub">
+                                    <?= htmlspecialchars((string)($prayer['city'] ?? 'ঢাকা')) ?><?= !empty($prayer['country']) ? ', ' . htmlspecialchars((string)$prayer['country']) : '' ?>
+                                    <?= !empty($prayer['date']) ? ' • ' . htmlspecialchars((string)$prayer['date']) : '' ?>
+                                </div>
+                            </div>
+                            <span class="up-prayer-live" id="up-prayer-live"><span class="up-prayer-dot"></span> লাইভ</span>
+                        </div>
+
+                        <div class="up-prayer-next">
+                            <span class="up-prayer-next-label">পরবর্তী ওয়াক্ত</span>
+                            <span class="up-prayer-next-name" id="up-prayer-next-name">—</span>
+                            <span class="up-prayer-next-count" id="up-prayer-next-count">—</span>
+                        </div>
+
+                        <ul class="up-prayer-list" id="up-prayer-list">
+                            <?php foreach ($pRows as $key): ?>
+                            <li data-key="<?= $key ?>" class="<?= in_array($key, ['imsak', 'maghrib'], true) ? 'up-prayer-special' : '' ?>">
+                                <span class="up-prayer-name">
+                                    <i class="fas <?= $key === 'imsak' ? 'fa-utensils' : ($key === 'maghrib' ? 'fa-moon' : ($key === 'sunrise' ? 'fa-sun' : ($key === 'sunset' ? 'fa-cloud-sun' : 'fa-clock'))) ?>"></i>
+                                    <?= htmlspecialchars($pLabels[$key] ?? $key) ?>
+                                </span>
+                                <span class="up-prayer-time"><?= htmlspecialchars($pFmt($pTimes[$key] ?? '')) ?></span>
+                            </li>
+                            <?php endforeach; ?>
+                        </ul>
+
+                        <div class="up-prayer-foot">
+                            <span id="up-prayer-hijri"><?= htmlspecialchars((string)($prayer['hijri'] ?? '')) ?></span>
+                            <button type="button" id="up-prayer-refresh" title="সর্বশেষ সময়সূচি আনুন"><i class="fas fa-rotate"></i></button>
+                        </div>
+                    </div>
+
+                    <?php
+                    $ibWeek = $ibReports['weekly'] ?? null;
+                    $ibWeekPct = (int)($ibWeek['prayer']['pct'] ?? 0);
+                    $ibWeekDone = (int)($ibWeek['prayer']['done'] ?? 0);
+                    $ibWeekExp = (int)($ibWeek['prayer']['expected'] ?? 0);
+                    ?>
+                    <div class="up-ov-card up-ibw">
+                        <div class="up-ibw-head">
+                            <h3 class="up-ov-h"><i class="fas fa-hands-praying"></i> ইবাদতের অগ্রগতি</h3>
+                            <a href="<?= URLROOT ?>/user/ibadat?view=report" class="up-ibw-more">রিপোর্ট <i class="fas fa-arrow-right"></i></a>
+                        </div>
+
+                        <div class="up-hc">
+                            <div class="up-hc-top">
+                                <div class="up-hc-month">
+                                    <div class="up-hc-month-bn"><?= htmlspecialchars($ibCalendar['month_name'] ?: '—') ?></div>
+                                    <div class="up-hc-month-ar" dir="rtl"><?= htmlspecialchars($ibCalendar['month_ar'] ?: '') ?></div>
+                                </div>
+                                <div class="up-hc-year">
+                                    <strong><?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?></strong>
+                                    <small>হিজরি</small>
+                                </div>
+                            </div>
+                            <div class="up-hc-today">
+                                <span class="up-hc-today-d"><?= htmlspecialchars($ibHijri['day_bn'] ?? '') ?></span>
+                                <span class="up-hc-today-info">
+                                    <b><?= htmlspecialchars($ibCalendar['month_name'] ?: '') ?> <?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?> হিজরি</b>
+                                    <em><?= htmlspecialchars($ibTodayLbl) ?></em>
+                                    <i><?= htmlspecialchars(date('l, j F Y')) ?></i>
+                                </span>
+                                <?php if (!empty($ibHijri['today_fast'])): ?>
+                                    <span class="up-hc-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1f; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>
+                                <?php endif; ?>
+                            </div>
+                            <div class="up-hc-grid">
+                                <?php foreach ($ibWeekdays as $wd): ?><div class="up-hc-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>
+                                <?php foreach ($ibCalendar['cells'] as $cell): ?>
+                                    <?php if (!empty($cell['empty'])): ?>
+                                        <div class="up-hc-cell empty"></div>
+                                    <?php else: ?>
+                                        <div class="up-hc-cell <?= !empty($cell['is_today']) ? 'today' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">
+                                            <span class="up-hc-h"><?= htmlspecialchars($cell['day_bn']) ?></span>
+                                            <span class="up-hc-en"><?= $cell['greg_day'] ?></span>
+                                            <span class="up-hc-bn"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>
+                                            <?php if (!empty($cell['fast'])): ?><i class="up-hc-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <div class="up-ibw-sect">
+                            <div class="up-ibw-lbl">আজকের নামাজ <span><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?>/৫</span></div>
+                            <div class="up-ibw-pills">
+                                <?php foreach ($ibPrayerNames as $pk => $plabel): $pdone = !empty($ibPrayers[$pk]); ?>
+                                    <a href="<?= URLROOT ?>/user/ibadat?view=namaz" class="up-ibw-pill <?= $pdone ? 'done' : '' ?>" title="<?= htmlspecialchars($plabel) ?>">
+                                        <i class="fas <?= $pdone ? 'fa-circle-check' : 'fa-circle' ?>"></i>
+                                        <span><?= htmlspecialchars($plabel) ?></span>
+                                    </a>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <div class="up-ibw-row">
+                            <a href="<?= URLROOT ?>/user/ibadat?view=roja" class="up-ibw-box">
+                                <span class="up-ibw-box-lbl"><i class="fas fa-moon"></i> আজকের রোজা</span>
+                                <span class="up-ibw-box-val <?= $ibFast === 'fasted' ? 'ok' : '' ?>">
+                                    <?= $ibFast === 'fasted' ? 'রেখেছি' : ($ibFast === 'missed' ? 'কাজা' : ($ibFast === 'excused' ? 'ওজর' : 'হিসাব নেই')) ?>
+                                </span>
+                            </a>
+                            <a href="<?= URLROOT ?>/user/ibadat?view=zikir" class="up-ibw-box">
+                                <span class="up-ibw-box-lbl"><i class="fas fa-circle-dot"></i> আজকের জিকির</span>
+                                <span class="up-ibw-box-val amber"><?= \App\Helpers\IbadatHelper::bnNumber((int)($ibDhikr['total'] ?? 0)) ?> বার</span>
+                            </a>
+                        </div>
+
+                        <div class="up-ibw-sect">
+                            <div class="up-ibw-lbl">সাপ্তাহিক নামাজ <span><?= \App\Helpers\IbadatHelper::bnNumber($ibWeekDone) ?>/<?= \App\Helpers\IbadatHelper::bnNumber($ibWeekExp) ?></span></div>
+                            <div class="up-ibw-bar"><span style="width: <?= $ibWeekPct ?>%"></span></div>
+                            <div class="up-ibw-bar-lbl"><?= \App\Helpers\IbadatHelper::bnNumber($ibWeekPct) ?>% সম্পন্ন</div>
+                        </div>
+                    </div>
+                    <div class="up-ov-card">
+                        <h3 class="up-ov-h"><i class="fas fa-bolt"></i> দ্রুত লিংক</h3>
+                        <div class="up-quick">
+                            <a href="<?= URLROOT ?>/quran/1/1"><i class="fas fa-book-open"></i> কুরআন পড়ুন</a>
+                            <a href="<?= URLROOT ?>/hadith"><i class="fas fa-book"></i> হাদিস পড়ুন</a>
+                            <a href="<?= URLROOT ?>/ask"><i class="fas fa-circle-question"></i> প্রশ্ন করুন</a>
+                            <a href="<?= URLROOT ?>/prayer_times"><i class="fas fa-mosque"></i> নামাজের সময়</a>
+                            <a href="<?= URLROOT ?>/user/profile"><i class="fas fa-user-pen"></i> প্রোফাইল</a>
+                            <a href="<?= URLROOT ?>/user/notifications"><i class="fas fa-bell"></i> নোটিফিকেশন</a>
+                        </div>
+                    </div>
+
+                    <div class="up-ov-card">
+                        <h3 class="up-ov-h"><i class="fas fa-id-card"></i> প্রোফাইল সম্পূর্ণতা</h3>
+                        <div class="up-pc-row">
+                            <span class="up-pc-pct"><?= (int)$profileCompleteness ?>%</span>
+                            <div class="up-ov-bar"><span style="width: <?= (int)$profileCompleteness ?>%"></span></div>
+                        </div>
+                        <?php if ($profileCompleteness < 100 && !empty($profileMissing)): ?>
+                            <p class="up-ov-empty">বাকি আছে: <?= htmlspecialchars(implode(', ', $profileMissing)) ?></p>
+                            <a class="up-ov-more" href="<?= URLROOT ?>/user/profile">প্রোফাইল সম্পূর্ণ করুন <i class="fas fa-arrow-right"></i></a>
+                        <?php else: ?>
+                            <p class="up-ov-empty">আপনার প্রোফাইল সম্পূর্ণ ✅</p>
+                        <?php endif; ?>
+                    </div>
+                    </aside>
+                    </div><!-- /.up-ov-grid -->
                 </div>
 
                 <!-- 2. Quran Bookmarks Section -->
@@ -1063,6 +1911,254 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
                             <?php endforeach; ?>
                         </div>
                     <?php endif; ?>
+                </div>
+
+                <!-- ইবাদত: নামাজ, রোজা, জিকির ও রিপোর্ট -->
+                <div id="up-sec-ibadat" class="up-section <?= $activeTab === 'ibadat' ? 'active' : '' ?>">
+                    <div class="up-ib-head">
+                        <div>
+                            <h2 class="up-ib-title"><i class="fas fa-hands-praying"></i> ইবাদত</h2>
+                            <p class="up-ib-sub"><?= htmlspecialchars($ibTodayLbl) ?> — প্রতিদিনের নামাজ, রোজা ও জিকির এখানে হিসাব রাখুন।</p>
+                        </div>
+                        <div class="up-ib-summary">
+                            <span class="up-ib-chip"><i class="fas fa-hands-praying"></i> নামাজ <strong><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?>/৫</strong></span>
+                            <span class="up-ib-chip"><i class="fas fa-circle-dot"></i> জিকির <strong id="up-ib-total"><?= \App\Helpers\IbadatHelper::bnNumber((int)($ibDhikr['total'] ?? 0)) ?></strong></span>
+                            <?php if ($ibFast === 'fasted'): ?><span class="up-ib-chip ok"><i class="fas fa-moon"></i> আজ রোজা</span><?php endif; ?>
+                        </div>
+                    </div>
+
+
+                    <?php if ($ibView === 'namaz'): ?>
+                    <div class="up-ib-card">
+                        <h3 class="up-ib-card-title">আজকের নামাজ <span class="up-ib-muted"><?= htmlspecialchars($ibTodayLbl) ?></span></h3>
+                        <div class="up-ib-prayers">
+                            <?php foreach ($ibPrayerNames as $key => $label): $done = !empty($ibPrayers[$key]); ?>
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-prayer <?= $done ? 'done' : '' ?>">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_prayer">
+                                <input type="hidden" name="log_date" value="<?= htmlspecialchars($ibToday) ?>">
+                                <input type="hidden" name="waqt" value="<?= htmlspecialchars($key) ?>">
+                                <input type="hidden" name="done" value="<?= $done ? '0' : '1' ?>">
+                                <button type="submit">
+                                    <span class="up-ib-check"><i class="fas <?= $done ? 'fa-circle-check' : 'fa-circle' ?>"></i></span>
+                                    <span class="up-ib-pname"><?= htmlspecialchars($label) ?></span>
+                                    <span class="up-ib-pstate"><?= $done ? 'পড়া হয়েছে' : 'বাকি আছে' ?></span>
+                                </button>
+                            </form>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="up-ib-bar-wrap">
+                            <div class="up-ib-bar"><span style="width: <?= (int)round(($ibDoneToday / 5) * 100) ?>%"></span></div>
+                            <span class="up-ib-bar-lbl"><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?> / ৫ ওয়াক্ত সম্পন্ন</span>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($ibView === 'roja'): ?>
+                    <div class="up-ib-card">
+                        <h3 class="up-ib-card-title">আজকের রোজা <span class="up-ib-muted"><?= htmlspecialchars($ibTodayLbl) ?></span></h3>
+                        <p class="up-ib-hint">রোজা রাখলে, কাজা করলে বা অসুস্থতার কারণে ছাড় দিলে নিচে নির্বাচন করুন।</p>
+                        <div class="up-ib-fasts">
+                            <?php
+                            $fastOpts = [
+                                'fasted'  => ['রোজা রেখেছি', 'fa-moon', '#15803d'],
+                                'missed'  => ['রাখিনি (কাজা)', 'fa-circle-exclamation', '#b91c1c'],
+                                'excused' => ['ছাড় ছিল (ওজর)', 'fa-hand-holding-heart', '#b45309'],
+                            ];
+                            foreach ($fastOpts as $fk => $fo):
+                            ?>
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_fast">
+                                <input type="hidden" name="log_date" value="<?= htmlspecialchars($ibToday) ?>">
+                                <input type="hidden" name="status" value="<?= $fk ?>">
+                                <button type="submit" class="up-ib-fast <?= $ibFast === $fk ? 'active' : '' ?>" style="--fc: <?= $fo[2] ?>">
+                                    <i class="fas <?= $fo[1] ?>"></i> <?= $fo[0] ?>
+                                </button>
+                            </form>
+                            <?php endforeach; ?>
+                        </div>
+                        <?php if ($ibFast !== ''): ?>
+                            <div class="up-ib-note"><i class="fas fa-circle-info"></i> আজকের রোজার অবস্থা সংরক্ষিত আছে।</div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+                    <?php if ($ibView === 'roja'): ?>                    <div class="up-ib-card">                        <h3 class="up-ib-card-title"><i class="fas fa-calendar-days"></i> রোজার হিজরি ক্যালেন্ডার                            <span class="up-ib-muted"><?= htmlspecialchars($ibCalendar['month_name']) ?> <?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি</span>                        </h3>                        <div class="up-ib-cal-today">                            <span class="up-ib-cal-today-ic"><i class="fas fa-moon"></i></span>                            <div>                                <div class="up-ib-cal-today-lbl">আজকের আরবি তারিখ</div>                                <div class="up-ib-cal-today-val"><?= htmlspecialchars($ibHijri['label']) ?></div>                            </div>                            <?php if (!empty($ibHijri['today_fast'])): ?>                                <span class="up-ib-cal-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1a; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>                            <?php endif; ?>                        </div>                        <div class="up-ib-cal-head">                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['prev']['y'] ?>&hm=<?= (int)$ibCalendar['prev']['m'] ?>" title="আগের মাস"><i class="fas fa-chevron-left"></i></a>                            <div class="up-ib-cal-title">                                <strong><?= htmlspecialchars($ibCalendar['month_name']) ?> <span dir="rtl" style="font-size:0.9em;color:#94a3b8;"><?= htmlspecialchars($ibCalendar['month_ar']) ?></span></strong>                                <small><?= htmlspecialchars($ibCalendar['year_bn']) ?> হিজরি · <?= \App\Helpers\IbadatHelper::bnNumber($ibCalendar['days']) ?> দিন</small>                            </div>                            <a class="up-ib-cal-nav" href="<?= URLROOT ?>/user/ibadat?view=roja&hy=<?= (int)$ibCalendar['next']['y'] ?>&hm=<?= (int)$ibCalendar['next']['m'] ?>" title="পরের মাস"><i class="fas fa-chevron-right"></i></a>                        </div>                        <div class="up-ib-cal-grid">                            <?php foreach ($ibWeekdays as $wd): ?><div class="up-ib-cal-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>                            <?php foreach ($ibCalendar['cells'] as $cell): ?>                                <?php if (!empty($cell['empty'])): ?>                                    <div class="up-ib-cal-cell empty"></div>                                <?php else: ?>                                    <div class="up-ib-cal-cell <?= !empty($cell['is_today']) ? 'today' : '' ?> <?= !empty($cell['past']) ? 'past' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">                                        <span class="up-ib-cal-d"><?= htmlspecialchars($cell['day_bn']) ?></span>                                        <span class="up-ib-cal-g"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>                                        <?php if (!empty($cell['fast'])): ?><i class="up-ib-cal-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>                                    </div>                                <?php endif; ?>                            <?php endforeach; ?>                        </div>                        <div class="up-ib-cal-legend">                            <span><i class="up-ib-cal-dot" style="background:#15803d;"></i> রমজান</span>                            <span><i class="up-ib-cal-dot" style="background:#0f766e;"></i> আইয়ামে বীজ</span>                            <span><i class="up-ib-cal-dot" style="background:#64748b;"></i> সোম/বৃহস্পতি</span>                            <span><i class="up-ib-cal-dot" style="background:#0891b2;"></i> আশুরা</span>                            <span><i class="up-ib-cal-dot" style="background:#7c3aed;"></i> আরাফাহ</span>                        </div>                    </div>                    <?php endif; ?>
+                    <?php if ($ibView === 'zikir'): ?>
+                    <div class="up-ib-card">
+                        <h3 class="up-ib-card-title">জিকির ও তাসবিহ</h3>
+                        <p class="up-ib-hint">জিকির বেছে নিয়ে বড় বাটনে চাপ দিন, প্রতিটি চাপে গণনা বাড়বে এবং নিজে থেকেই সেভ হবে।</p>
+                        <div class="up-ib-phrases">
+                            <?php foreach ($ibDhikrNames as $pk => $pname): ?>
+                                <button type="button" class="up-ib-phrase <?= $pk === 'subhanallah' ? 'active' : '' ?>" data-phrase="<?= htmlspecialchars($pk) ?>"><?= htmlspecialchars($pname) ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                        <div class="up-ib-tasbih">
+                            <button type="button" id="up-ib-tap" class="up-ib-tap">
+                                <span id="up-ib-count"><?= \App\Helpers\IbadatHelper::bnNumber((int)($ibDhikr['by_phrase']['subhanallah'] ?? 0)) ?></span>
+                                <small>চাপ দিন</small>
+                            </button>
+                            <div class="up-ib-tasbih-side">
+                                <div class="up-ib-tasbih-lbl">নির্বাচিত জিকির</div>
+                                <div class="up-ib-tasbih-name" id="up-ib-current"><?= htmlspecialchars($ibDhikrNames['subhanallah'] ?? '') ?></div>
+                                <button type="button" id="up-ib-reset" class="up-ib-reset"><i class="fas fa-rotate-left"></i> রিসেট</button>
+                            </div>
+                        </div>
+                        <div class="up-ib-phrase-counts" id="up-ib-phrase-counts">
+                            <?php foreach ($ibDhikrNames as $pk => $pname): ?>
+                                <span class="up-ib-pc" data-phrase="<?= htmlspecialchars($pk) ?>">
+                                    <em><?= htmlspecialchars($pname) ?></em>
+                                    <b><?= \App\Helpers\IbadatHelper::bnNumber((int)($ibDhikr['by_phrase'][$pk] ?? 0)) ?></b>
+                                </span>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if ($ibView === 'report'): ?>
+                    <?php
+                    $bn = function ($n) { return \App\Helpers\IbadatHelper::bnNumber((int)$n); };
+                    $periods = [
+                        'weekly'  => ['সাপ্তাহিক রিপোর্ট', 'fa-calendar-week'],
+                        'monthly' => ['মাসিক রিপোর্ট', 'fa-calendar-days'],
+                        'yearly'  => ['বাৎসরিক রিপোর্ট', 'fa-calendar'],
+                    ];
+                    foreach ($periods as $pkey => $pinfo):
+                        $rep = $ibReports[$pkey] ?? null;
+                        if (!$rep) continue;
+                        $pDone = (int)$rep['prayer']['done'];
+                        $pExp  = (int)$rep['prayer']['expected'];
+                        $fFasted = (int)$rep['fast']['fasted'];
+                        $fExp  = (int)$rep['fast']['expected'];
+                    ?>
+                    <div class="up-ib-card up-ib-report">
+                        <h3 class="up-ib-card-title"><i class="fas <?= $pinfo[1] ?>"></i> <?= $pinfo[0] ?>
+                            <span class="up-ib-muted"><?= htmlspecialchars(\App\Helpers\IbadatHelper::bnDate($rep['start'])) ?> – <?= htmlspecialchars(\App\Helpers\IbadatHelper::bnDate($rep['end'])) ?></span>
+                        </h3>
+                        <div class="up-ib-rep-grid">
+                            <div class="up-ib-rep-box">
+                                <div class="up-ib-rep-lbl">নামাজ</div>
+                                <div class="up-ib-rep-val"><?= $bn($pDone) ?> <span>/ <?= $bn($pExp) ?></span></div>
+                                <div class="up-ib-bar"><span style="width: <?= (int)$rep['prayer']['pct'] ?>%"></span></div>
+                                <div class="up-ib-rep-meta">সম্পন্ন <?= $bn($pDone) ?> · বাকি <?= $bn((int)$rep['prayer']['missed']) ?></div>
+                            </div>
+                            <div class="up-ib-rep-box">
+                                <div class="up-ib-rep-lbl">রোজা</div>
+                                <div class="up-ib-rep-val"><?= $bn($fFasted) ?> <span>/ <?= $bn($fExp) ?></span></div>
+                                <div class="up-ib-bar"><span style="width: <?= (int)$rep['fast']['pct'] ?>%"></span></div>
+                                <div class="up-ib-rep-meta">কাজা <?= $bn((int)$rep['fast']['missed']) ?> · ওজর <?= $bn((int)$rep['fast']['excused']) ?></div>
+                            </div>
+                            <div class="up-ib-rep-box">
+                                <div class="up-ib-rep-lbl">জিকির</div>
+                                <div class="up-ib-rep-val"><?= $bn((int)$rep['dhikr']['total']) ?> <span>বার</span></div>
+                                <div class="up-ib-rep-meta"><?= $bn((int)$rep['dhikr']['days']) ?> দিনে জিকির করেছেন</div>
+                            </div>
+                        </div>
+
+                        <?php if (!empty($rep['prayer']['missed_dates'])): ?>
+                        <details class="up-ib-details">
+                            <summary><i class="fas fa-list"></i> কোন কোন দিনের নামাজ বাকি (<?= $bn(count($rep['prayer']['missed_dates'])) ?> দিন)</summary>
+                            <div class="up-ib-missed">
+                                <?php foreach ($rep['prayer']['missed_dates'] as $md): ?>
+                                    <div class="up-ib-missed-row">
+                                        <span class="up-ib-missed-date"><?= htmlspecialchars($md['label']) ?></span>
+                                        <span class="up-ib-missed-tags">
+                                            <?php foreach ($md['missing'] as $mw): ?><em><?= htmlspecialchars($mw) ?></em><?php endforeach; ?>
+                                        </span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                        <?php endif; ?>
+
+                        <?php if (!empty($rep['fast']['missed_dates'])): ?>
+                        <details class="up-ib-details">
+                            <summary><i class="fas fa-moon"></i> রোজার দিনসমূহ (<?= $bn(count($rep['fast']['missed_dates'])) ?> দিন)</summary>
+                            <div class="up-ib-missed">
+                                <?php foreach ($rep['fast']['missed_dates'] as $fd):
+                                    $stLbl = $fd['status'] === 'missed' ? 'কাজা' : ($fd['status'] === 'excused' ? 'ওজর' : 'হিসাব নেই');
+                                ?>
+                                    <div class="up-ib-missed-row">
+                                        <span class="up-ib-missed-date"><?= htmlspecialchars($fd['label']) ?></span>
+                                        <span class="up-ib-missed-tags"><em><?= $stLbl ?></em></span>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </details>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Community group chat -->
+                <div id="up-sec-community" class="up-section <?= $activeTab === 'community' ? 'active' : '' ?>">
+                    <?php if (empty($cSettings['read_enabled'])): ?>
+                        <div class="up-cm-closed"><i class="fas fa-lock"></i> কমিউনিটি মেসেজিং বর্তমানে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।</div>
+                    <?php else: ?>
+                    <div class="up-cm-wrap">
+                        <div class="up-cm-head">
+                            <div>
+                                <h2 class="up-cm-title"><i class="fas fa-comments"></i> কমিউনিটি মেসেজ</h2>
+                                <p class="up-cm-sub">সাইটের সব ব্যবহারকারী একসাথে এখানে কথা বলতে পারেন।</p>
+                            </div>
+                            <div class="up-cm-stats">
+                                <span class="up-cm-stat"><span class="up-cm-dot"></span> <strong id="up-cm-active"><?= $cActiveNow ?></strong> সক্রিয়</span>
+                                <span class="up-cm-stat"><i class="fas fa-users"></i> <strong><?= $cUsers ?></strong> সদস্য</span>
+                                <span class="up-cm-stat"><i class="fas fa-comment-dots"></i> <strong id="up-cm-count"><?= $cCount ?></strong> মেসেজ</span>
+                            </div>
+                        </div>
+
+                        <div class="up-cm-list" id="up-cm-list" data-last="<?= $cMessages ? (int)end($cMessages)['id'] : 0 ?>">
+                            <?php if (empty($cMessages)): ?>
+                                <div class="up-cm-empty" id="up-cm-empty"><i class="fas fa-comment-slash" style="font-size:1.6rem;display:block;margin-bottom:8px;opacity:.5;"></i>এখনো কোনো মেসেজ নেই — আপনিই প্রথম মেসেজটি দিন।</div>
+                            <?php else: foreach ($cMessages as $m): ?>
+                                <div class="up-cm-row <?= $m['mine'] ? 'mine' : '' ?>" data-id="<?= (int)$m['id'] ?>">
+                                    <div class="up-cm-av"><?= htmlspecialchars($m['initial']) ?></div>
+                                    <div class="up-cm-body">
+                                        <div class="up-cm-name"><?= htmlspecialchars($m['name']) ?><?php if ($m['mine']): ?><span class="up-cm-you">আপনি</span><?php endif; ?></div>
+                                        <div class="up-cm-bubble"><div class="up-cm-txt"><?= htmlspecialchars($m['message']) ?></div></div>
+                                        <div class="up-cm-meta">
+                                            <span><i class="far fa-clock"></i> <?= htmlspecialchars($m['time']) ?></span>
+                                            <?php if (!$m['mine']): ?>
+                                                <button type="button" class="up-cm-report" data-id="<?= (int)$m['id'] ?>" data-name="<?= htmlspecialchars($m['name']) ?>" data-text="<?= htmlspecialchars(mb_substr($m['message'], 0, 160)) ?>"><i class="fas fa-flag"></i> রিপোর্ট</button>
+                                            <?php endif; ?>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; endif; ?>
+                        </div>
+
+                        <?php if (!empty($cSettings['enabled'])): ?>
+                            <form class="up-cm-form" method="POST" action="<?= URLROOT ?>/user/community">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="community_send">
+                                <textarea class="up-cm-input" name="message" id="up-cm-input" rows="1" maxlength="2000" placeholder="আপনার মেসেজ লিখুন..." required></textarea>
+                                <button type="submit" class="up-cm-send"><i class="fas fa-paper-plane"></i> পাঠান</button>
+                            </form>
+                        <?php else: ?>
+                            <div class="up-cm-note"><i class="fas fa-lock"></i> এই মুহূর্তে নতুন মেসেজ পাঠানো বন্ধ আছে। আপনি শুধু পড়তে পারবেন।</div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endif; ?>
+                </div>
+
+                <!-- Report modal -->
+                <div class="up-cm-modal" id="up-cm-modal">
+                    <div class="up-cm-modal-box">
+                        <h3><i class="fas fa-flag"></i> অ্যাডমিনকে রিপোর্ট করুন</h3>
+                        <div class="up-cm-modal-msg" id="up-cm-modal-text"></div>
+                        <form method="POST" action="<?= URLROOT ?>/user/community" id="up-cm-report-form">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="community_report">
+                            <input type="hidden" name="message_id" id="up-cm-report-id" value="0">
+                            <textarea name="reason" rows="3" maxlength="255" placeholder="কারণ লিখুন (ঐচ্ছিক)"></textarea>
+                            <div class="up-cm-modal-actions">
+                                <button type="button" class="up-cm-btn-ghost" id="up-cm-cancel">বাতিল</button>
+                                <button type="submit" class="up-cm-btn-danger"><i class="fas fa-paper-plane"></i> রিপোর্ট পাঠান</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
 
                 <!-- 6. Q&A Section (Ask Question, My Questions & Answers, Bookmarked Q&A) -->
@@ -1719,4 +2815,218 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
 })();
 </script>
 
+
+<script>
+(function () {
+    var list = document.getElementById('up-cm-list');
+    if (!list) { return; }
+    var api   = '<?= URLROOT ?>/api/user/community/messages';
+    var lastId = parseInt(list.getAttribute('data-last') || '0', 10) || 0;
+    var modal = document.getElementById('up-cm-modal');
+    var modalText = document.getElementById('up-cm-modal-text');
+    var reportId  = document.getElementById('up-cm-report-id');
+    var empty = document.getElementById('up-cm-empty');
+
+    function scrollBottom() { list.scrollTop = list.scrollHeight; }
+
+    function bindReport(btn) {
+        btn.addEventListener('click', function () {
+            if (!modal) return;
+            reportId.value = btn.getAttribute('data-id') || '0';
+            modalText.textContent = (btn.getAttribute('data-name') || '') + ': ' + (btn.getAttribute('data-text') || '');
+            modal.classList.add('open');
+        });
+    }
+    Array.prototype.forEach.call(list.querySelectorAll('.up-cm-report'), bindReport);
+
+    if (modal) {
+        var cancel = document.getElementById('up-cm-cancel');
+        if (cancel) cancel.addEventListener('click', function () { modal.classList.remove('open'); });
+        modal.addEventListener('click', function (e) { if (e.target === modal) modal.classList.remove('open'); });
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') modal.classList.remove('open');
+        });
+    }
+
+    function addRow(m) {
+        if (list.querySelector('.up-cm-row[data-id="' + m.id + '"]')) return;
+        if (empty) { empty.style.display = 'none'; }
+        var row = document.createElement('div');
+        row.className = 'up-cm-row' + (m.mine ? ' mine' : '');
+        row.setAttribute('data-id', m.id);
+        row.innerHTML = '<div class="up-cm-av"></div>'
+            + '<div class="up-cm-body">'
+            + '<div class="up-cm-name"></div>'
+            + '<div class="up-cm-bubble"><div class="up-cm-txt"></div></div>'
+            + '<div class="up-cm-meta"><span><i class="far fa-clock"></i> ' + (m.time || '') + '</span></div>'
+            + '</div>';
+        row.querySelector('.up-cm-av').textContent = m.initial || '';
+        var nameEl = row.querySelector('.up-cm-name');
+        nameEl.textContent = m.name || '';
+        if (m.mine) {
+            var you = document.createElement('span');
+            you.className = 'up-cm-you';
+            you.textContent = 'আপনি';
+            nameEl.appendChild(you);
+        }
+        row.querySelector('.up-cm-txt').textContent = m.message;
+        if (!m.mine) {
+            var meta = row.querySelector('.up-cm-meta');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'up-cm-report';
+            btn.setAttribute('data-id', m.id);
+            btn.setAttribute('data-name', m.name || '');
+            btn.setAttribute('data-text', String(m.message || '').slice(0, 160));
+            btn.innerHTML = '<i class="fas fa-flag"></i> রিপোর্ট';
+            bindReport(btn);
+            meta.appendChild(btn);
+        }
+        list.appendChild(row);
+    }
+
+    function poll() {
+        fetch(api + '?after=' + lastId, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d || !d.success) return;
+                if (d.messages && d.messages.length) {
+                    var atBottom = (list.scrollHeight - list.scrollTop - list.clientHeight) < 80;
+                    d.messages.forEach(addRow);
+                    if (atBottom) scrollBottom();
+                    var cnt = document.getElementById('up-cm-count');
+                    if (cnt) cnt.textContent = String((parseInt(cnt.textContent, 10) || 0) + d.messages.length);
+                }
+                if (d.last_id) lastId = d.last_id;
+            })
+            .catch(function () {});
+    }
+
+    var input = document.getElementById('up-cm-input');
+    if (input) {
+        input.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                var f = input.closest('form');
+                if (f && input.value.trim() !== '') f.submit();
+            }
+        });
+    }
+
+    scrollBottom();
+    setInterval(poll, 8000);
+})();
+</script>
+
+<script>
+(function () {
+    var tap = document.getElementById('up-ib-tap');
+    if (!tap) { return; }
+    var api      = '<?= URLROOT ?>/api/user/ibadat/dhikr';
+    var countEl  = document.getElementById('up-ib-count');
+    var totalEl  = document.getElementById('up-ib-total');
+    var curEl    = document.getElementById('up-ib-current');
+    var resetBtn = document.getElementById('up-ib-reset');
+    var phrase   = 'subhanallah';
+    var counts   = {};
+    var names    = {};
+
+    function bn(n) {
+        var map = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+        return String(n).replace(/[0-9]/g, function (d) { return map[d]; });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('.up-ib-pc'), function (el) {
+        var p = el.getAttribute('data-phrase');
+        counts[p] = parseInt((el.querySelector('b').textContent || '0').replace(/[^0-9]/g, ''), 10) || 0;
+        names[p]  = el.querySelector('em').textContent || '';
+    });
+
+    function paintTotal(t) {
+        if (totalEl) { totalEl.textContent = bn(t); }
+    }
+
+    function syncCounts(by) {
+        if (!by) return;
+        Object.keys(by).forEach(function (p) {
+            counts[p] = by[p];
+            var el = document.querySelector('.up-ib-pc[data-phrase="' + p + '"] b');
+            if (el) el.textContent = bn(by[p]);
+        });
+        if (countEl) countEl.textContent = bn(counts[phrase] || 0);
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('.up-ib-phrase'), function (btn) {
+        btn.addEventListener('click', function () {
+            Array.prototype.forEach.call(document.querySelectorAll('.up-ib-phrase'), function (b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+            phrase = btn.getAttribute('data-phrase');
+            if (curEl) curEl.textContent = names[phrase] || btn.textContent;
+            if (countEl) countEl.textContent = bn(counts[phrase] || 0);
+        });
+    });
+
+    var pending = 0;
+    var busy = false;
+    function flush() {
+        if (busy || pending <= 0) return;
+        var send = pending;
+        pending = 0;
+        busy = true;
+        var body = 'phrase=' + encodeURIComponent(phrase) + '&delta=' + send;
+        fetch(api, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            body: body
+        }).then(function (r) { return r.json(); })
+          .then(function (d) {
+              busy = false;
+              if (d && d.success) {
+                  syncCounts(d.by_phrase);
+                  paintTotal(d.total);
+              }
+              if (pending > 0) flush();
+          })
+          .catch(function () { busy = false; pending += send; });
+    }
+
+    tap.addEventListener('click', function () {
+        counts[phrase] = (counts[phrase] || 0) + 1;
+        if (countEl) countEl.textContent = bn(counts[phrase]);
+        var el = document.querySelector('.up-ib-pc[data-phrase="' + phrase + '"] b');
+        if (el) el.textContent = bn(counts[phrase]);
+        pending += 1;
+        flush();
+    });
+
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            if (!confirm('আজকের এই জিকিরের গণনা রিসেট করবেন?')) return;
+            fetch(api, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+                body: 'phrase=' + encodeURIComponent(phrase) + '&reset=1'
+            }).then(function (r) { return r.json(); })
+              .then(function (d) {
+                  if (d && d.success) { syncCounts(d.by_phrase); paintTotal(d.total); }
+              })
+              .catch(function () {});
+        });
+    }
+})();
+</script>
+
+<script>
+(function () {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-nav-toggle]'), function (btn) {
+        btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-nav-toggle');
+            var group = document.getElementById(id);
+            if (!group) return;
+            var open = group.classList.toggle('open');
+            btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    });
+})();
+</script>
 <?php require_once APPROOT . '/Views/user/inc/layout_foot.php'; ?>
