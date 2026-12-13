@@ -2637,6 +2637,26 @@ if (!function_exists('getBengaliDate')) {
             }
             #mobDock a[href*="/donate"] i { color: #16a34a !important; }
 
+            /* হোম বাটন — সক্রিয় থাকলে হাইলাইট */
+            #mobDock #mobDockHome.is-active {
+                background: rgba(110, 231, 183, 0.22) !important;
+                border-color: rgba(110, 231, 183, 0.55) !important;
+            }
+            #mobDock #mobDockHome.is-active i { color: #6ee7b7 !important; }
+
+            /* খুব ছোট ফোনে ৬টি আইকন আঁটানোর জন্য */
+            @media (max-width: 360px) {
+                #mobDock { padding-left: 5px; padding-right: 5px; gap: 2px; }
+                #mobDock a,
+                #mobDock button {
+                    width: 40px !important;
+                    height: 40px !important;
+                    min-width: 40px !important;
+                }
+                #mobDock a i,
+                #mobDock button i { font-size: 0.98rem !important; }
+            }
+
             /* ড্রপডাউনগুলো নিচের ডক থেকে উপরের দিকে খুলবে */
             #mobDock .mobile-social-menu,
             #mobDock .mobile-topmenu-menu {
@@ -4264,6 +4284,22 @@ document.addEventListener('DOMContentLoaded', function() {
         var BP = 991;
         var dock = null;
         var items = null;
+        var HOME_URL = '<?= URLROOT ?>/';
+
+        function makeHome() {
+            var a = document.createElement('a');
+            a.href = HOME_URL;
+            a.id = 'mobDockHome';
+            a.setAttribute('aria-label', 'হোম');
+            a.setAttribute('title', 'হোম');
+            var i = document.createElement('i');
+            i.className = 'fas fa-house';
+            a.appendChild(i);
+            if (location.pathname === '/' || location.pathname === '') {
+                a.classList.add('is-active');
+            }
+            return a;
+        }
 
         function collect() {
             var list = [];
@@ -4290,6 +4326,11 @@ document.addEventListener('DOMContentLoaded', function() {
             }
 
             var mobile = window.innerWidth <= BP;
+
+            // হোম বাটন সবার আগে
+            if (!dock.querySelector('#mobDockHome')) {
+                dock.insertBefore(makeHome(), dock.firstChild);
+            }
 
             items.forEach(function (el) {
                 if (!el.getAttribute('aria-label')) {
