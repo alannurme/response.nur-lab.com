@@ -61,6 +61,7 @@ $ibPrayers   = $ibadat['prayers'] ?? ['fajr'=>0,'dhuhr'=>0,'asr'=>0,'maghrib'=>0
 $ibFast      = (string)($ibadat['fast'] ?? '');
 $ibDhikr     = $ibadat['dhikr'] ?? ['by_phrase'=>[], 'total'=>0];
 $ibReports   = $ibadat['reports'] ?? ['weekly'=>[], 'monthly'=>[], 'yearly'=>[]];
+$ibStartedOn = (string)($ibadat['started_on'] ?? '');
 $ibHijri     = $ibadat['hijri'] ?? ['label'=>'', 'month_name'=>'', 'month_ar'=>'', 'day_bn'=>'', 'year_bn'=>''];
 $ibCalendar  = $ibadat['calendar'] ?? ['cells'=>[], 'month_name'=>'', 'month_ar'=>'', 'year_bn'=>'', 'prev'=>[], 'next'=>[], 'days'=>30];
 $ibWeekdays  = $ibadat['weekday_labels'] ?? ['শনি','রবি','সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র'];
@@ -648,7 +649,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ov-side { position: sticky; top: 90px; display: flex; flex-direction: column; gap: 16px; }
     .up-ov-side .up-ov-card { margin-bottom: 0; }
 
-    .up-ov-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(158px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .up-ov-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
     .up-ov-stat { display: flex; flex-direction: column; gap: 6px; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px; text-decoration: none; transition: box-shadow .2s, transform .2s, border-color .2s; }
     .up-ov-stat:hover { box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); transform: translateY(-2px); border-color: #cbd5e1; }
     .up-ov-stat-label { font-size: 0.8rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 6px; }
@@ -670,6 +671,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ov-h { margin: 0 0 12px; font-size: 1.02rem; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px; }
     .up-ov-h i { color: #059669; }
     .up-ov-empty { color: #64748b; font-size: 0.86rem; margin: 0; }
+    .up-ov-sub { margin: -6px 0 10px; font-size: 0.78rem; color: #94a3b8; font-weight: 600; }
     .up-ov-more { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 0.84rem; font-weight: 800; color: #0f766e; text-decoration: none; }
 
     .up-tl { list-style: none; margin: 0; padding: 0; position: relative; }
@@ -737,6 +739,11 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-prayer-foot button { background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22); color: #ffffff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
     .up-prayer-foot button:hover { background: rgba(255, 255, 255, 0.28); }
     .up-prayer-foot button.is-busy i { animation: upSpin 1s linear infinite; }
+.up-prayer-aux { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255, 255, 255, 0.2); }
+.up-prayer-aux-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 3px; border-radius: 9px; background: rgba(255, 255, 255, 0.09); text-align: center; }
+.up-prayer-aux-lbl { font-size: 0.62rem; font-weight: 700; color: rgba(236, 253, 245, 0.78); display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+.up-prayer-aux-lbl i { font-size: 0.6rem; color: #fde68a; }
+.up-prayer-aux-time { font-size: 0.72rem; font-weight: 800; color: #ffffff; letter-spacing: 0.2px; }
     @keyframes upSpin { to { transform: rotate(360deg); } }
 
     /* Dark mode */
@@ -789,6 +796,10 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     .up-ib-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #8b5cf6, #6d28d9); border-radius: 999px; transition: width .4s; }
     .up-ib-bar-lbl { display: block; margin-top: 6px; font-size: 0.74rem; color: #64748b; font-weight: 600; }
     .up-ib-fasts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .up-ib-start-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .up-ib-start-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0; }
+    .up-ib-date { padding: 9px 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-family: 'Hind Siliguri', sans-serif; font-size: 0.86rem; font-weight: 600; }
+    html.up-dark .up-ib-date { background: #0a1320; border-color: #1e2b40; color: #e2e8f0; }
     .up-ib-fast { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 11px 16px; font-size: 0.86rem; font-weight: 700; color: #475569; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; }
     .up-ib-fast:hover { border-color: var(--fc); color: var(--fc); }
     .up-ib-fast.active { background: var(--fc); border-color: var(--fc); color: #fff; }
@@ -1038,7 +1049,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var subEl = document.getElementById('up-prayer-sub');
     var hijriEl = document.getElementById('up-prayer-hijri');
     var refreshBtn = document.getElementById('up-prayer-refresh');
-    var ORDER = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+    var ORDER = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+    var AUX   = ['imsak', 'sunrise', 'sunset'];
     var LABELS = <?= json_encode($prayer['labels'] ?? [], JSON_UNESCAPED_UNICODE) ?>;
     var data = window.UP_PRAYER || null;
 
@@ -1088,6 +1100,12 @@ document.addEventListener('DOMContentLoaded', function () {
             }
             var t = el.querySelector('.up-prayer-time');
             if (t) { t.textContent = fmt12(data.times ? data.times[k] : ''); }
+        });
+        AUX.forEach(function (k) {
+            var ael = document.querySelector('#up-prayer-aux [data-key="' + k + '"]');
+            if (!ael) return;
+            var at = ael.querySelector('.up-prayer-aux-time');
+            if (at) { at.textContent = fmt12(data.times ? data.times[k] : ''); }
         });
         if (subEl) {
             subEl.textContent = (data.city || '') + (data.country ? ', ' + data.country : '') + (data.date ? ' • ' + data.date : '');
@@ -1388,6 +1406,51 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; ?>
                     </div>
 
+                    <div class="up-ov-card up-hcw">
+                        <div class="up-ibw-head">
+                            <h3 class="up-ov-h"><i class="fas fa-moon"></i> হিজরি ক্যালেন্ডার</h3>
+                            <a href="<?= URLROOT ?>/user/ibadat?view=roja" class="up-ibw-more">রোজার ক্যালেন্ডার <i class="fas fa-arrow-right"></i></a>
+                        </div>
+                    <div class="up-hc">
+                        <div class="up-hc-top">
+                            <div class="up-hc-month">
+                                <div class="up-hc-month-bn"><?= htmlspecialchars($ibCalendar['month_name'] ?: '—') ?></div>
+                                <div class="up-hc-month-ar" dir="rtl"><?= htmlspecialchars($ibCalendar['month_ar'] ?: '') ?></div>
+                            </div>
+                            <div class="up-hc-year">
+                                <strong><?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?></strong>
+                                <small>হিজরি</small>
+                            </div>
+                        </div>
+                        <div class="up-hc-today">
+                            <span class="up-hc-today-d"><?= htmlspecialchars($ibHijri['day_bn'] ?? '') ?></span>
+                            <span class="up-hc-today-info">
+                                <b><?= htmlspecialchars($ibCalendar['month_name'] ?: '') ?> <?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?> হিজরি</b>
+                                <em><?= htmlspecialchars($ibTodayLbl) ?></em>
+                                <i><?= htmlspecialchars(date('l, j F Y')) ?></i>
+                            </span>
+                            <?php if (!empty($ibHijri['today_fast'])): ?>
+                                <span class="up-hc-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1f; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>
+                            <?php endif; ?>
+                        </div>
+                        <div class="up-hc-grid">
+                            <?php foreach ($ibWeekdays as $wd): ?><div class="up-hc-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>
+                            <?php foreach ($ibCalendar['cells'] as $cell): ?>
+                                <?php if (!empty($cell['empty'])): ?>
+                                    <div class="up-hc-cell empty"></div>
+                                <?php else: ?>
+                                    <div class="up-hc-cell <?= !empty($cell['is_today']) ? 'today' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">
+                                        <span class="up-hc-h"><?= htmlspecialchars($cell['day_bn']) ?></span>
+                                        <span class="up-hc-en"><?= $cell['greg_day'] ?></span>
+                                        <span class="up-hc-bn"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>
+                                        <?php if (!empty($cell['fast'])): ?><i class="up-hc-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                    </div>
+
                     <div class="up-ov-strip">
                         <div class="up-ov-strip-item">
                             <div class="up-ov-strip-ico"><i class="fas fa-fire"></i></div>
@@ -1480,18 +1543,20 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php endif; ?>
 
                     <?php if (!empty($recentPosts)): ?>
-                    <div class="up-ov-card">
-                        <h3 class="up-ov-h"><i class="fas fa-newspaper"></i> আপনার জন্য নতুন লেখা</h3>
-                        <div class="up-ov-posts">
-                            <?php foreach ($recentPosts as $rp): ?>
-                            <a class="up-ov-post" href="<?= URLROOT ?>/<?= rawurlencode((string)$rp['slug']) ?>">
-                                <span class="up-ov-post-t"><?= htmlspecialchars((string)$rp['title']) ?></span>
-                                <span class="up-ov-post-d"><?= htmlspecialchars(substr((string)($rp['created_at'] ?? ''), 0, 10)) ?></span>
-                            </a>
-                            <?php endforeach; ?>
+                        <div class="up-ov-card">
+                            <h3 class="up-ov-h"><i class="fas fa-newspaper"></i> সাম্প্রতিক প্রকাশিত লেখা</h3>
+                            <p class="up-ov-sub">সাইটে সর্বশেষ প্রকাশিত <?= count($recentPosts) ?>টি লেখা</p>
+                            <div class="up-ov-posts">
+                                <?php foreach ($recentPosts as $rp): ?>
+                                <a class="up-ov-post" href="<?= URLROOT ?>/<?= rawurlencode((string)$rp['slug']) ?>">
+                                    <span class="up-ov-post-t"><?= htmlspecialchars((string)$rp['title']) ?></span>
+                                    <span class="up-ov-post-d"><?= htmlspecialchars(substr((string)($rp['created_at'] ?? ''), 0, 10)) ?></span>
+                                </a>
+                                <?php endforeach; ?>
+                            </div>
+                            <a class="up-ov-more" href="<?= URLROOT ?>/blog">সব লেখা দেখুন <i class="fas fa-arrow-right"></i></a>
                         </div>
-                    </div>
-                    <?php endif; ?>
+                        <?php endif; ?>
 
                     <?php if (!$isPreview && !empty($u['id'])): ?>
                     <div style="background: #ffffff; border: 1px solid #fbcfe8; border-radius: 16px; padding: 20px; margin-bottom: 20px;">
@@ -1540,7 +1605,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php
                     $pTimes  = $prayer['times'] ?? [];
                     $pLabels = $prayer['labels'] ?? [];
-                    $pRows   = ['imsak', 'fajr', 'sunrise', 'dhuhr', 'asr', 'sunset', 'maghrib', 'isha'];
+                    $pRows   = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+                    $pAux    = ['imsak', 'sunrise', 'sunset'];
                     $pFmt = function ($hm) {
                         if (!$hm || !preg_match('/^\d{1,2}:\d{2}$/', (string)$hm)) return '—';
                         $t = strtotime('1970-01-01 ' . $hm . ':00');
@@ -1578,7 +1644,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
                         <ul class="up-prayer-list" id="up-prayer-list">
                             <?php foreach ($pRows as $key): ?>
-                            <li data-key="<?= $key ?>" class="<?= in_array($key, ['imsak', 'maghrib'], true) ? 'up-prayer-special' : '' ?>">
+                            <li data-key="<?= $key ?>">
                                 <span class="up-prayer-name">
                                     <i class="fas <?= $key === 'imsak' ? 'fa-utensils' : ($key === 'maghrib' ? 'fa-moon' : ($key === 'sunrise' ? 'fa-sun' : ($key === 'sunset' ? 'fa-cloud-sun' : 'fa-clock'))) ?>"></i>
                                     <?= htmlspecialchars($pLabels[$key] ?? $key) ?>
@@ -1587,6 +1653,15 @@ document.addEventListener('DOMContentLoaded', function () {
                             </li>
                             <?php endforeach; ?>
                         </ul>
+
+                        <div class="up-prayer-aux" id="up-prayer-aux">
+                            <?php foreach ($pAux as $key): ?>
+                            <div class="up-prayer-aux-item" data-key="<?= $key ?>">
+                                <span class="up-prayer-aux-lbl"><i class="fas <?= $key === 'imsak' ? 'fa-utensils' : ($key === 'sunrise' ? 'fa-sun' : 'fa-cloud-sun') ?>"></i> <?= htmlspecialchars($pLabels[$key] ?? $key) ?></span>
+                                <span class="up-prayer-aux-time"><?= htmlspecialchars($pFmt($pTimes[$key] ?? '')) ?></span>
+                            </div>
+                            <?php endforeach; ?>
+                        </div>
 
                         <div class="up-prayer-foot">
                             <span id="up-prayer-hijri"><?= htmlspecialchars((string)($prayer['hijri'] ?? '')) ?></span>
@@ -1606,46 +1681,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             <a href="<?= URLROOT ?>/user/ibadat?view=report" class="up-ibw-more">রিপোর্ট <i class="fas fa-arrow-right"></i></a>
                         </div>
 
-                        <div class="up-hc">
-                            <div class="up-hc-top">
-                                <div class="up-hc-month">
-                                    <div class="up-hc-month-bn"><?= htmlspecialchars($ibCalendar['month_name'] ?: '—') ?></div>
-                                    <div class="up-hc-month-ar" dir="rtl"><?= htmlspecialchars($ibCalendar['month_ar'] ?: '') ?></div>
-                                </div>
-                                <div class="up-hc-year">
-                                    <strong><?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?></strong>
-                                    <small>হিজরি</small>
-                                </div>
-                            </div>
-                            <div class="up-hc-today">
-                                <span class="up-hc-today-d"><?= htmlspecialchars($ibHijri['day_bn'] ?? '') ?></span>
-                                <span class="up-hc-today-info">
-                                    <b><?= htmlspecialchars($ibCalendar['month_name'] ?: '') ?> <?= htmlspecialchars($ibCalendar['year_bn'] ?: '') ?> হিজরি</b>
-                                    <em><?= htmlspecialchars($ibTodayLbl) ?></em>
-                                    <i><?= htmlspecialchars(date('l, j F Y')) ?></i>
-                                </span>
-                                <?php if (!empty($ibHijri['today_fast'])): ?>
-                                    <span class="up-hc-tag" style="background: <?= $ibHijri['today_fast']['color'] ?>1f; color: <?= $ibHijri['today_fast']['color'] ?>;"><?= htmlspecialchars($ibHijri['today_fast']['label']) ?></span>
-                                <?php endif; ?>
-                            </div>
-                            <div class="up-hc-grid">
-                                <?php foreach ($ibWeekdays as $wd): ?><div class="up-hc-wd"><?= htmlspecialchars($wd) ?></div><?php endforeach; ?>
-                                <?php foreach ($ibCalendar['cells'] as $cell): ?>
-                                    <?php if (!empty($cell['empty'])): ?>
-                                        <div class="up-hc-cell empty"></div>
-                                    <?php else: ?>
-                                        <div class="up-hc-cell <?= !empty($cell['is_today']) ? 'today' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">
-                                            <span class="up-hc-h"><?= htmlspecialchars($cell['day_bn']) ?></span>
-                                            <span class="up-hc-en"><?= $cell['greg_day'] ?></span>
-                                            <span class="up-hc-bn"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>
-                                            <?php if (!empty($cell['fast'])): ?><i class="up-hc-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>
-                                        </div>
-                                    <?php endif; ?>
-                                <?php endforeach; ?>
-                            </div>
-                        </div>
-
-                        <div class="up-ibw-sect">
+<div class="up-ibw-sect">
                             <div class="up-ibw-lbl">আজকের নামাজ <span><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?>/৫</span></div>
                             <div class="up-ibw-pills">
                                 <?php foreach ($ibPrayerNames as $pk => $plabel): $pdone = !empty($ibPrayers[$pk]); ?>
@@ -1671,9 +1707,9 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
 
                         <div class="up-ibw-sect">
-                            <div class="up-ibw-lbl">সাপ্তাহিক নামাজ <span><?= \App\Helpers\IbadatHelper::bnNumber($ibWeekDone) ?>/<?= \App\Helpers\IbadatHelper::bnNumber($ibWeekExp) ?></span></div>
-                            <div class="up-ibw-bar"><span style="width: <?= $ibWeekPct ?>%"></span></div>
-                            <div class="up-ibw-bar-lbl"><?= \App\Helpers\IbadatHelper::bnNumber($ibWeekPct) ?>% সম্পন্ন</div>
+                        <div class="up-ibw-lbl">দৈনিক নামাজ <span><?= \App\Helpers\IbadatHelper::bnNumber($ibDoneToday) ?>/৫</span></div>
+                        <div class="up-ibw-bar"><span style="width: <?= (int)round(($ibDoneToday / 5) * 100) ?>%"></span></div>
+                        <div class="up-ibw-bar-lbl">আজ <?= \App\Helpers\IbadatHelper::bnNumber((int)round(($ibDoneToday / 5) * 100)) ?>% সম্পন্ন · সাপ্তাহিক <?= \App\Helpers\IbadatHelper::bnNumber($ibWeekPct) ?>%</div>
                         </div>
                     </div>
                     <div class="up-ov-card">
@@ -2016,6 +2052,37 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php endif; ?>
 
                     <?php if ($ibView === 'report'): ?>
+                    <div class="up-ib-card up-ib-start">
+                        <h3 class="up-ib-card-title"><i class="fas fa-flag-checkered"></i> ট্র্যাকিং শুরু</h3>
+                        <?php if ($ibStartedOn !== ''): ?>
+                            <p class="up-ib-hint">আপনার ইবাদত ট্র্যাকিং শুরু হয়েছে <strong><?= htmlspecialchars(\App\Helpers\IbadatHelper::bnDate($ibStartedOn)) ?></strong> থেকে। রিপোর্টগুলো এই তারিখ থেকেই গণনা হচ্ছে।</p>
+                        <?php else: ?>
+                            <p class="up-ib-hint">আপনি যেদিন থেকে হিসাব রাখতে চান, সেদিনকে শুরুর তারিখ হিসেবে নির্ধারণ করুন। এর আগের দিনগুলো রিপোর্টে গণনা হবে না।</p>
+                        <?php endif; ?>
+                        <div class="up-ib-start-row">
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_start">
+                                <input type="hidden" name="start_mode" value="today">
+                                <button type="submit" class="up-ib-fast" style="--fc: #6d28d9;"><i class="fas fa-play"></i> আজ থেকে শুরু করি</button>
+                            </form>
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_start">
+                                <input type="hidden" name="start_mode" value="custom">
+                                <input type="date" name="start_date" value="<?= htmlspecialchars($ibStartedOn !== '' ? $ibStartedOn : $ibToday) ?>" max="<?= htmlspecialchars($ibToday) ?>" class="up-ib-date">
+                                <button type="submit" class="up-ib-fast" style="--fc: #0f766e;"><i class="fas fa-calendar-check"></i> নির্বাচিত তারিখ থেকে</button>
+                            </form>
+                            <?php if ($ibStartedOn !== ''): ?>
+                            <form method="POST" action="<?= URLROOT ?>/user/ibadat" class="up-ib-start-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="ibadat_start">
+                                <input type="hidden" name="start_mode" value="clear">
+                                <button type="submit" class="up-ib-fast" style="--fc: #b91c1c;"><i class="fas fa-rotate-left"></i> শুরুর তারিখ সরান</button>
+                            </form>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                     <?php
                     $bn = function ($n) { return \App\Helpers\IbadatHelper::bnNumber((int)$n); };
                     $periods = [
@@ -3025,6 +3092,132 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!group) return;
             var open = group.classList.toggle('open');
             btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+    });
+})();
+</script>
+
+<script>
+/* ইবাদত ট্র্যাকিং — AJAX (পেজ রিলোড ছাড়াই) */
+(function () {
+    var bnMap = {'0':'০','1':'১','2':'২','3':'৩','4':'৪','5':'৫','6':'৬','7':'৭','8':'৮','9':'৯'};
+    function bn(n) { return String(n).replace(/[0-9]/g, function (d) { return bnMap[d]; }); }
+    function post(url, body) {
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest' },
+            body: body
+        }).then(function (r) { return r.json(); });
+    }
+
+    function paintPrayerUI(d) {
+        // prayer cards
+        Array.prototype.forEach.call(document.querySelectorAll('form.up-ib-prayer'), function (frm) {
+            var waqt = frm.querySelector('input[name="waqt"]');
+            var done = frm.querySelector('input[name="done"]');
+            if (!waqt) return;
+            var isDone = !!(d.prayers && d.prayers[waqt.value]);
+            frm.classList.toggle('done', isDone);
+            if (done) { done.value = isDone ? '0' : '1'; }
+            var ic = frm.querySelector('.up-ib-check i');
+            if (ic) { ic.className = 'fas ' + (isDone ? 'fa-circle-check' : 'fa-circle'); }
+            var st = frm.querySelector('.up-ib-pstate');
+            if (st) { st.textContent = isDone ? 'পড়া হয়েছে' : 'বাকি আছে'; }
+        });
+        // card bar
+        var bar = document.querySelector('#up-sec-ibadat .up-ib-bar > span');
+        if (bar) { bar.style.width = d.pct + '%'; }
+        Array.prototype.forEach.call(document.querySelectorAll('#up-sec-ibadat .up-ib-bar-lbl'), function (el) {
+            if (el.textContent.indexOf('ওয়াক্ত') !== -1) {
+                el.textContent = bn(d.count) + ' / ৫ ওয়াক্ত সম্পন্ন';
+            }
+        });
+        // sidebar badge
+        Array.prototype.forEach.call(document.querySelectorAll('.up-nav-sub-btn .up-badge'), function (el) {
+            if (/\/৫$/.test(el.textContent)) {
+                el.textContent = bn(d.count) + '/৫';
+                el.style.background = d.count === 5 ? '#dcfce7' : '#f1f5f9';
+                el.style.color = d.count === 5 ? '#15803d' : '#475569';
+            }
+        });
+        // dashboard pills
+        Array.prototype.forEach.call(document.querySelectorAll('.up-ibw-pill'), function (a) {
+            var t = a.getAttribute('title') || '';
+            var map = { 'ফজর': 'fajr', 'যোহর': 'dhuhr', 'আসর': 'asr', 'মাগরিব': 'maghrib', 'এশা': 'isha' };
+            var k = map[t];
+            if (!k) return;
+            var ok = !!(d.prayers && d.prayers[k]);
+            a.classList.toggle('done', ok);
+            var i = a.querySelector('i');
+            if (i) { i.className = 'fas ' + (ok ? 'fa-circle-check' : 'fa-circle'); }
+        });
+        // dashboard widget counters
+        Array.prototype.forEach.call(document.querySelectorAll('.up-ibw-lbl'), function (el) {
+            if (el.textContent.indexOf('আজকের নামাজ') !== -1) {
+                var s = el.querySelector('span');
+                if (s) { s.textContent = bn(d.count) + '/৫'; }
+            }
+        });
+        var wbar = document.querySelector('.up-ibw-bar > span');
+        if (wbar) { wbar.style.width = d.pct + '%'; }
+    }
+
+    // prayer
+    Array.prototype.forEach.call(document.querySelectorAll('form.up-ib-prayer'), function (frm) {
+        frm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var waqt = frm.querySelector('input[name="waqt"]');
+            var done = frm.querySelector('input[name="done"]');
+            var date = frm.querySelector('input[name="log_date"]');
+            if (!waqt || !done) { return; }
+            var btn = frm.querySelector('button');
+            if (btn) { btn.disabled = true; }
+            post(frm.getAttribute('action') ? '<?= URLROOT ?>/api/user/ibadat/prayer' : '<?= URLROOT ?>/api/user/ibadat/prayer',
+                'waqt=' + encodeURIComponent(waqt.value) +
+                '&done=' + encodeURIComponent(done.value) +
+                '&log_date=' + encodeURIComponent(date ? date.value : ''))
+                .then(function (d) {
+                    if (d && d.success) { paintPrayerUI(d); }
+                })
+                .catch(function () { frm.submit(); })
+                .then(function () { if (btn) { btn.disabled = false; } });
+        });
+    });
+
+    // fast
+    Array.prototype.forEach.call(document.querySelectorAll('.up-ib-fasts form'), function (frm) {
+        frm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var st = frm.querySelector('input[name="status"]');
+            var date = frm.querySelector('input[name="log_date"]');
+            if (!st) { return; }
+            post('<?= URLROOT ?>/api/user/ibadat/fast',
+                'status=' + encodeURIComponent(st.value) +
+                '&log_date=' + encodeURIComponent(date ? date.value : ''))
+                .then(function (d) {
+                    if (!d || !d.success) { return; }
+                    Array.prototype.forEach.call(document.querySelectorAll('.up-ib-fasts .up-ib-fast'), function (b) {
+                        var f2 = b.closest('form');
+                        var s2 = f2 ? f2.querySelector('input[name="status"]') : null;
+                        b.classList.toggle('active', !!s2 && s2.value === d.status);
+                    });
+                    var box = document.querySelector('.up-ibw-box .up-ibw-box-val');
+                    if (box) {
+                        box.textContent = d.status === 'fasted' ? 'রেখেছি' : (d.status === 'missed' ? 'কাজা' : 'ওজর');
+                        box.classList.toggle('ok', d.status === 'fasted');
+                    }
+                    var note = document.querySelector('#up-sec-ibadat .up-ib-note');
+                    if (!note) {
+                        var card = document.querySelector('#up-sec-ibadat .up-ib-fasts');
+                        if (card && card.parentNode) {
+                            var n = document.createElement('div');
+                            n.className = 'up-ib-note';
+                            n.innerHTML = '<i class="fas fa-circle-info"></i> আজকের রোজার অবস্থা সংরক্ষিত আছে।';
+                            card.parentNode.appendChild(n);
+                        }
+                    }
+                })
+                .catch(function () { frm.submit(); });
         });
     });
 })();

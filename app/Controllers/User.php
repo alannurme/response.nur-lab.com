@@ -537,6 +537,25 @@ class User extends Controller {
                     $ok ? 'রোজার হিসাব সংরক্ষণ করা হয়েছে।' : 'সংরক্ষণ করা সম্ভব হয়নি।';
                 header('Location: ' . URLROOT . '/user/ibadat?view=roja');
                 exit;
+            } elseif ($action === 'ibadat_start') {
+                require_once APPPATH . 'Helpers/IbadatHelper.php';
+                $mode = (string)($_POST['start_mode'] ?? 'today');
+                if ($mode === 'clear') {
+                    $ok = \App\Helpers\IbadatHelper::setTrackingStart($targetUserId, '');
+                    $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                        $ok ? 'ট্র্যাকিং শুরুর তারিখ সরানো হয়েছে।' : 'পরিবর্তন করা সম্ভব হয়নি।';
+                } else {
+                    $date = $mode === 'custom' ? (string)($_POST['start_date'] ?? '') : \App\Helpers\IbadatHelper::today();
+                    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                        $_SESSION['user_panel_flash_error'] = 'সঠিক তারিখ নির্বাচন করুন।';
+                    } else {
+                        $ok = \App\Helpers\IbadatHelper::setTrackingStart($targetUserId, $date);
+                        $_SESSION[$ok ? 'user_panel_flash_success' : 'user_panel_flash_error'] =
+                            $ok ? 'ট্র্যাকিং শুরুর তারিখ সংরক্ষণ করা হয়েছে।' : 'সংরক্ষণ করা সম্ভব হয়নি।';
+                    }
+                }
+                header('Location: ' . URLROOT . '/user/ibadat?view=report');
+                exit;
             } elseif ($action === 'ask_question') {
                 $qText = trim((string)($_POST['question'] ?? ''));
                 $catId = !empty($_POST['category_id']) ? (int)$_POST['category_id'] : null;
@@ -757,6 +776,7 @@ class User extends Controller {
             'dhikr'   => $ibadatDhikr,
             'reports' => \App\Helpers\IbadatHelper::allReports($targetUserId),
             'hijri'   => $hijriSummary,
+            'started_on' => \App\Helpers\IbadatHelper::trackingStart($targetUserId),
             'calendar' => $hijriCalendar,
             'weekday_labels' => \App\Helpers\IbadatHelper::HIJRI_WEEKDAYS,
             'names'   => [
@@ -1408,6 +1428,72 @@ class User extends Controller {
             'count'     => (int)($today['by_phrase'][$phrase] ?? 0),
             'total'     => (int)$today['total'],
             'by_phrase' => $today['by_phrase'],
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * Toggle a prayer for a date — AJAX, no page reload.
+     * POST /api/user/ibadat/prayer  {waqt, done, log_date}
+     */
+    public function api_ibadat_prayer() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/IbadatHelper.php';
+        $waqt = (string)($_POST['waqt'] ?? '');
+        $date = \App\Helpers\IbadatHelper::normalizeDate((string)($_POST['log_date'] ?? ''));
+        $done = !empty($_POST['done']);
+        if (!array_key_exists($waqt, \App\Helpers\IbadatHelper::PRAYERS)) {
+            echo json_encode(['success' => false, 'error' => 'bad_waqt'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $ok = \App\Helpers\IbadatHelper::setPrayer($userId, $date, $waqt, $done);
+        $prayers = \App\Helpers\IbadatHelper::dayPrayers($userId, $date);
+        $doneCount = 0;
+        foreach (array_keys(\App\Helpers\IbadatHelper::PRAYERS) as $k) {
+            if (!empty($prayers[$k])) { $doneCount++; }
+        }
+        echo json_encode([
+            'success' => (bool)$ok,
+            'waqt'    => $waqt,
+            'done'    => (bool)$done,
+            'prayers' => $prayers,
+            'count'   => $doneCount,
+            'total'   => 5,
+            'pct'     => (int)round(($doneCount / 5) * 100),
+        ], JSON_UNESCAPED_UNICODE);
+        exit;
+    }
+
+    /**
+     * Set today's fast status — AJAX, no page reload.
+     * POST /api/user/ibadat/fast  {status, log_date}
+     */
+    public function api_ibadat_fast() {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, max-age=0');
+        $userId = $this->getLoggedInUserId();
+        if ($userId <= 0) {
+            echo json_encode(['success' => false, 'error' => 'not_logged_in'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        require_once APPPATH . 'Helpers/IbadatHelper.php';
+        $status = (string)($_POST['status'] ?? '');
+        $date   = \App\Helpers\IbadatHelper::normalizeDate((string)($_POST['log_date'] ?? ''));
+        if (!in_array($status, ['fasted', 'missed', 'excused'], true)) {
+            echo json_encode(['success' => false, 'error' => 'bad_status'], JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $ok = \App\Helpers\IbadatHelper::setFast($userId, $date, $status);
+        echo json_encode([
+            'success' => (bool)$ok,
+            'status'  => $status,
+            'fast'    => \App\Helpers\IbadatHelper::dayFast($userId, $date),
         ], JSON_UNESCAPED_UNICODE);
         exit;
     }

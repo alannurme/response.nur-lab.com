@@ -79,6 +79,13 @@ class IbadatHelper
                     UNIQUE KEY `uq_udl_user_date_phrase` (`user_id`, `log_date`, `phrase`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
             ");
+            $db->exec("
+                CREATE TABLE IF NOT EXISTS `user_ibadat_settings` (
+                    `user_id` INT NOT NULL PRIMARY KEY,
+                    `started_on` DATE NULL,
+                    `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
         } catch (\Throwable $e) {
             error_log('IbadatHelper::ensureTables error: ' . $e->getMessage());
         }
@@ -574,6 +581,46 @@ class IbadatHelper
     }
 
     /* ------------------------------------------------------------------
+     | Tracking start date (custom)
+     * ------------------------------------------------------------------ */
+
+    /** User-chosen tracking start date (Y-m-d) or null when not set. */
+    public static function trackingStart($userId)
+    {
+        $userId = (int)$userId;
+        if ($userId <= 0) return null;
+        self::ensureTables();
+        try {
+            $db = \Config\Database::pdoConnect();
+            $st = $db->prepare("SELECT started_on FROM user_ibadat_settings WHERE user_id = ? LIMIT 1");
+            $st->execute([$userId]);
+            $d = $st->fetchColumn();
+            return ($d && $d !== '0000-00-00') ? (string)$d : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Save the user-chosen start date. Pass null/'' to clear it. */
+    public static function setTrackingStart($userId, $date)
+    {
+        $userId = (int)$userId;
+        if ($userId <= 0) return false;
+        $date = trim((string)$date);
+        $val  = $date === '' ? null : self::normalizeDate($date);
+        if ($date !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$val)) return false;
+        self::ensureTables();
+        try {
+            $db = \Config\Database::pdoConnect();
+            $st = $db->prepare("INSERT INTO user_ibadat_settings (user_id, started_on) VALUES (?, ?)
+                                ON DUPLICATE KEY UPDATE started_on = VALUES(started_on)");
+            return (bool)$st->execute([$userId, $val]);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /* ------------------------------------------------------------------
      | Reports
      * ------------------------------------------------------------------ */
 
@@ -583,6 +630,7 @@ class IbadatHelper
         $userId = (int)$userId;
         if ($userId <= 0) return self::today();
         self::ensureTables();
+        $first = self::today();
         try {
             $db = \Config\Database::pdoConnect();
             $sql = "SELECT MIN(d) FROM (
@@ -593,10 +641,13 @@ class IbadatHelper
             $st = $db->prepare($sql);
             $st->execute([$userId, $userId, $userId]);
             $d = $st->fetchColumn();
-            return $d ? (string)$d : self::today();
+            if ($d) { $first = (string)$d; }
         } catch (\Throwable $e) {
-            return self::today();
+            // keep today
         }
+        $custom = self::trackingStart($userId);
+        if ($custom && $custom > $first) { $first = $custom; }
+        return $first;
     }
 
     /**

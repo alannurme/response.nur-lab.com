@@ -106,6 +106,8 @@ $routes->post('api/user/notifications/read', 'User::api_notifications_read');
 $routes->get('api/prayer_times', 'User::api_prayer_times');
 $routes->get('api/user/community/messages', 'User::api_community_messages');
 $routes->post('api/user/ibadat/dhikr', 'User::api_ibadat_dhikr');
+$routes->post('api/user/ibadat/prayer', 'User::api_ibadat_prayer');
+$routes->post('api/user/ibadat/fast', 'User::api_ibadat_fast');
 $routes->get('quran/(:num)/(:num)', 'Home::quran');
 $routes->get('hadith/(:segment)/(:num)', 'Home::hadith');
 $routes->get('api/hadith/books', 'Home::api_hadith_books');
