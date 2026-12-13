@@ -155,7 +155,7 @@ $__uParts    = parse_url($__origin);
 if (!empty($__uParts['host'])) {
     $__origin = ($__uParts['scheme'] ?? 'https') . '://' . $__uParts['host'] . (isset($__uParts['port']) ? ':' . $__uParts['port'] : '');
 }
-$__upCssHref = $__origin . $__assetSub . '/assets/css/user-panel.css?v=20261213h';
+$__upCssHref = $__origin . $__assetSub . '/assets/css/user-panel.css?v=20261213i';
 ?>
                 <link rel="stylesheet" href="<?= $__upCssHref ?>">
 

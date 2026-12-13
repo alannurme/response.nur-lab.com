@@ -4420,4 +4420,69 @@ html.up-dark .up-rd-body .up-more-item { color: #cbd5e1 !important; }
 html.up-dark .up-rd-body .up-more-item:hover { background-color: #24344d !important; color: #ffffff !important; }
 html.up-dark .up-rd-body .up-more-item i { color: #6ee7b7 !important; }
 html.up-dark .up-rd-body .up-more-sep { background-color: #1e2b40 !important; }
+
+/* ৯. "আরও" ড্রপডাউন — অস্বচ্ছ ব্যাকগ্রাউন্ড (উপরের * রুল একে স্বচ্ছ করে দিচ্ছিল) */
+.up-rd-body #quranPageWrap .up-more,
+.up-rd-body #hadithPageWrap .up-more { position: relative !important; z-index: 3000 !important; }
+.up-rd-body #quranPageWrap .up-more-menu,
+.up-rd-body #hadithPageWrap .up-more-menu {
+    background-color: #ffffff !important;
+    background: #ffffff !important;
+    background-image: none !important;
+    border: 1px solid #e2e8f0 !important;
+    box-shadow: 0 18px 44px rgba(15, 23, 42, 0.18) !important;
+    opacity: 1 !important;
+    z-index: 3001 !important;
+}
+.up-rd-body #quranPageWrap .up-more-item,
+.up-rd-body #hadithPageWrap .up-more-item {
+    background-color: transparent !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #334155 !important;
+}
+.up-rd-body #quranPageWrap .up-more-item:hover,
+.up-rd-body #hadithPageWrap .up-more-item:hover {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+}
+.up-rd-body #quranPageWrap .up-more-item i,
+.up-rd-body #hadithPageWrap .up-more-item i { color: #0f766e !important; }
+.up-rd-body #quranPageWrap .up-more-sep,
+.up-rd-body #hadithPageWrap .up-more-sep {
+    background-color: #e2e8f0 !important;
+    height: 1px !important;
+    margin: 5px 8px !important;
+}
+.up-rd-body #quranPageWrap .up-more-btn,
+.up-rd-body #hadithPageWrap .up-more-btn {
+    background-color: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #334155 !important;
+}
+html.up-dark .up-rd-body #quranPageWrap .up-more-menu,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-menu {
+    background-color: #0f1c2e !important;
+    background: #0f1c2e !important;
+    border-color: #1e2b40 !important;
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5) !important;
+}
+html.up-dark .up-rd-body #quranPageWrap .up-more-btn,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-btn {
+    background-color: #16233a !important;
+    border-color: #1e2b40 !important;
+    color: #cbd5e1 !important;
+}
+html.up-dark .up-rd-body #quranPageWrap .up-more-item,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-item { color: #cbd5e1 !important; }
+html.up-dark .up-rd-body #quranPageWrap .up-more-item:hover,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-item:hover {
+    background-color: #24344d !important;
+    color: #ffffff !important;
+}
+html.up-dark .up-rd-body #quranPageWrap .up-more-item i,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-item i { color: #6ee7b7 !important; }
+html.up-dark .up-rd-body #quranPageWrap .up-more-sep,
+html.up-dark .up-rd-body #hadithPageWrap .up-more-sep { background-color: #1e2b40 !important; }
 </style>
