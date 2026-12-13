@@ -36,6 +36,66 @@ $reqRow = function ($label, $value, $icon = 'fas fa-circle-info') {
 };
 ?>
 
+<style>
+    .req-item {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+        overflow: hidden;
+        transition: box-shadow .18s ease, border-color .18s ease;
+    }
+    .req-item:hover { border-color: #cbd5e1; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.06); }
+    .req-item[open] { box-shadow: 0 6px 20px rgba(0, 0, 0, 0.07); }
+
+    .req-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding: 11px 16px;
+        background: #f8fafc;
+        cursor: pointer;
+        list-style: none;
+        user-select: none;
+    }
+    .req-summary::-webkit-details-marker { display: none; }
+    .req-summary::marker { content: ''; }
+    .req-item[open] > .req-summary { border-bottom: 1px solid #e2e8f0; background: #f1f5f9; }
+
+    .req-sum-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1 1 260px; }
+    .req-sum-right { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+
+    .req-avatar {
+        width: 38px; height: 38px; border-radius: 50%; object-fit: cover;
+        border: 2px solid #e2e8f0; background: #ffffff; flex-shrink: 0;
+    }
+    .req-avatar-ph {
+        width: 38px; height: 38px; border-radius: 50%; background: #e2e8f0; color: #64748b;
+        display: flex; align-items: center; justify-content: center; font-size: 0.95rem; flex-shrink: 0;
+    }
+    .req-name { font-weight: 800; color: #0f172a; font-size: 0.94rem; line-height: 1.25; }
+    .req-name small { color: #94a3b8; font-weight: 600; font-size: 0.78rem; }
+    .req-meta { color: #64748b; font-size: 11.5px; margin-top: 2px; word-break: break-all; }
+
+    .req-chev {
+        width: 26px; height: 26px; border-radius: 50%;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #ffffff; border: 1px solid #e2e8f0; color: #64748b;
+        font-size: 10px; transition: transform .2s ease, background .2s ease;
+    }
+    .req-item[open] .req-chev { transform: rotate(180deg); background: #e2e8f0; }
+
+    .req-body { padding: 16px 18px; }
+
+    @media (max-width: 640px) {
+        .req-summary { padding: 10px 12px; }
+        .req-body { padding: 14px 12px; }
+        .req-avatar, .req-avatar-ph { width: 34px; height: 34px; }
+    }
+</style>
+
 <div class="author-requests-wrap">
     <!-- Page Header -->
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:15px; margin-bottom:22px;">
@@ -102,7 +162,7 @@ $reqRow = function ($label, $value, $icon = 'fas fa-circle-info') {
             এখনো কোনো লেখক হওয়ার রিকোয়েস্ট আসেনি।
         </div>
     <?php else: ?>
-        <div style="display:flex; flex-direction:column; gap:18px;">
+        <div style="display:flex; flex-direction:column; gap:10px;">
         <?php foreach ($authorRequests as $requestRow):
             $requestId    = (int)($requestRow['id'] ?? 0);
             $reqUserId    = (int)($requestRow['user_id'] ?? 0);
@@ -147,34 +207,36 @@ $reqRow = function ($label, $value, $icon = 'fas fa-circle-info') {
             $photoUrl = $reqFileUrl($reqPhoto);
             $publicUrl = $reqSlug !== '' ? URLROOT . '/author/' . rawurlencode($reqSlug) : '';
         ?>
-            <div style="background:#ffffff; border:1px solid #e2e8f0; border-radius:16px; box-shadow:0 4px 16px rgba(0,0,0,0.03); overflow:hidden;">
-                <!-- Card header -->
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; padding:16px 20px; background:#f8fafc; border-bottom:1px solid #e2e8f0;">
-                    <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+            <details class="req-item">
+                <summary class="req-summary">
+                    <div class="req-sum-left">
                         <?php if ($photoUrl !== ''): ?>
-                            <img src="<?= htmlspecialchars($photoUrl) ?>" alt="" style="width:52px; height:52px; border-radius:50%; object-fit:cover; border:2px solid #d1fae5; background:#ffffff;" onerror="this.style.display='none';">
+                            <img src="<?= htmlspecialchars($photoUrl) ?>" alt="" class="req-avatar" onerror="this.style.display='none';">
                         <?php else: ?>
-                            <div style="width:52px; height:52px; border-radius:50%; background:#e2e8f0; color:#64748b; display:flex; align-items:center; justify-content:center; font-size:1.2rem;"><i class="fas fa-user"></i></div>
+                            <div class="req-avatar-ph"><i class="fas fa-user"></i></div>
                         <?php endif; ?>
                         <div style="min-width:0;">
-                            <div style="font-weight:800; color:#0f172a; font-size:1rem;">
+                            <div class="req-name">
                                 <?= htmlspecialchars($reqFullName !== '' ? $reqFullName : $reqUserName) ?>
-                                <span style="color:#94a3b8; font-weight:600; font-size:0.82rem;">(অ্যাকাউন্ট: <?= htmlspecialchars($reqUserName) ?>)</span>
+                                <small>(অ্যাকাউন্ট: <?= htmlspecialchars($reqUserName) ?>)</small>
                             </div>
-                            <div style="color:#64748b; font-size:12px; margin-top:3px; word-break:break-all;">
-                                <?php if ($reqUserPhone !== ''): ?><i class="fas fa-phone" style="font-size:10px;"></i> <?= htmlspecialchars($reqUserPhone) ?><?php endif; ?>
-                                <?php if ($reqUserEmail !== ''): ?> &nbsp;·&nbsp; <i class="fas fa-envelope" style="font-size:10px;"></i> <?= htmlspecialchars($reqUserEmail) ?><?php endif; ?>
-                                &nbsp;·&nbsp; <i class="far fa-clock" style="font-size:10px;"></i> <?= htmlspecialchars($reqCreatedTxt) ?>
+                            <div class="req-meta">
+                                <?php if ($reqUserPhone !== ''): ?><i class="fas fa-phone" style="font-size:9px;"></i> <?= htmlspecialchars($reqUserPhone) ?><?php endif; ?>
+                                <?php if ($reqUserEmail !== ''): ?> &nbsp;·&nbsp; <i class="fas fa-envelope" style="font-size:9px;"></i> <?= htmlspecialchars($reqUserEmail) ?><?php endif; ?>
+                                &nbsp;·&nbsp; <i class="far fa-clock" style="font-size:9px;"></i> <?= htmlspecialchars($reqCreatedTxt) ?>
                             </div>
                         </div>
                     </div>
-                    <span style="background:<?= $reqBadge['bg'] ?>; color:<?= $reqBadge['color'] ?>; border:1px solid <?= $reqBadge['border'] ?>; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:800; white-space:nowrap;">
-                        <?= htmlspecialchars($reqBadge['label']) ?>
-                    </span>
-                </div>
+                    <div class="req-sum-right">
+                        <span style="background:<?= $reqBadge['bg'] ?>; color:<?= $reqBadge['color'] ?>; border:1px solid <?= $reqBadge['border'] ?>; padding:3px 11px; border-radius:20px; font-size:11.5px; font-weight:800; white-space:nowrap;">
+                            <?= htmlspecialchars($reqBadge['label']) ?>
+                        </span>
+                        <span class="req-chev"><i class="fas fa-chevron-down"></i></span>
+                    </div>
+                </summary>
 
                 <!-- Details -->
-                <div style="padding:18px 20px;">
+                <div class="req-body">
                     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:6px 26px;">
                         <?php
                         $reqRow('পূর্ণ নাম (এনআইডি অনুযায়ী)', $reqFullName, 'fas fa-id-badge');
@@ -284,7 +346,7 @@ $reqRow = function ($label, $value, $icon = 'fas fa-circle-info') {
                         <?php endif; ?>
                     </div>
                 </div>
-            </div>
+            </details>
         <?php endforeach; ?>
         </div>
     <?php endif; ?>

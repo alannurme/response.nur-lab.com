@@ -97,6 +97,16 @@ if (!function_exists('resolve_blog_image')) {
         if (empty($path)) {
             return get_site_fallback_og_image();
         }
+
+        $path = trim((string) $path);
+
+        // Google Drive share/download links either return an HTML page or are
+        // blocked by Cross-Origin-Resource-Policy, so rewrite them to the
+        // direct-render host before anything else.
+        if (preg_match('#^https?://(?:drive|docs)\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{10,})#i', $path, $driveMatch)) {
+            return 'https://lh3.googleusercontent.com/d/' . $driveMatch[1];
+        }
+
         return resolve_dynamic_url($path, '/public/img/');
     }
 }
@@ -113,11 +123,7 @@ if (!function_exists('resolve_featured_image')) {
             return '';
         }
 
-        if (preg_match('#^https?://(?:drive|docs)\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{10,})#i', $path, $m)) {
-            return 'https://lh3.googleusercontent.com/d/' . $m[1];
-        }
-
-        return resolve_dynamic_url($path, '/public/img/');
+        return resolve_blog_image($path);
     }
 }
 

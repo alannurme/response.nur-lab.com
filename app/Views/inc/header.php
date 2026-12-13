@@ -317,11 +317,18 @@ if (!function_exists('getBengaliDate')) {
                     // Breadcrumb list
                     $catName = 'Blog';
                     if (!empty($post['category_id'])) {
-                        $cat_stmt = $db->prepare("SELECT name FROM categories WHERE id = ? LIMIT 1");
-                        $cat_stmt->execute([$post['category_id']]);
-                        $cat_res = $cat_stmt->fetch(\PDO::FETCH_ASSOC);
-                        if ($cat_res) {
-                            $catName = $cat_res['name'];
+                        try {
+                            $catDb = \Config\Database::pdoConnect();
+                            if ($catDb) {
+                                $cat_stmt = $catDb->prepare("SELECT name FROM categories WHERE id = ? LIMIT 1");
+                                $cat_stmt->execute([$post['category_id']]);
+                                $cat_res = $cat_stmt->fetch(\PDO::FETCH_ASSOC);
+                                if ($cat_res) {
+                                    $catName = $cat_res['name'];
+                                }
+                            }
+                        } catch (\Throwable $e) {
+                            $catName = 'Blog';
                         }
                     }
                     $breadcrumbEntity = [
