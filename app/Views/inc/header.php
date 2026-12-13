@@ -267,16 +267,15 @@ if (!function_exists('getBengaliDate')) {
                     $site_logo = !empty($data['settings']['site_logo']) ? resolve_setting_image($data['settings']['site_logo']) : URLROOT . '/public/img/logo.png';
                     
                     // Dynamic Social URLs from Database
-                    $social_urls = [];
-                    try {
-                        $db = \Config\Database::pdoConnect();
-                        $social_links_stmt = $db ? $db->query("SELECT url FROM social_links ORDER BY order_index ASC, id ASC") : null;
-                        if ($social_links_stmt) {
-                            $social_urls = $social_links_stmt->fetchAll(\PDO::FETCH_COLUMN) ?: [];
+                    $social_urls = \App\Helpers\Cache::remember('social_urls', 1800, function () {
+                        try {
+                            $db = \Config\Database::pdoConnect();
+                            $st = $db ? $db->query("SELECT url FROM social_links ORDER BY order_index ASC, id ASC") : null;
+                            return $st ? ($st->fetchAll(\PDO::FETCH_COLUMN) ?: []) : [];
+                        } catch (\Throwable $e) {
+                            return [];
                         }
-                    } catch (\Throwable $e) {
-                        $social_urls = [];
-                    }
+                    });
                     
                     $fullUrl = URLROOT . '/' . ($post['slug'] ?? '');
                     
@@ -2583,8 +2582,53 @@ if (!function_exists('getBengaliDate')) {
                 line-height: 1 !important;
             }
 
-            /* শুধু আইকন — কোনো লেখা নেই */
-            #mobDock a > span { display: none !important; }
+            /* শুধু আইকন — ডকের বাটনে কোনো লেখা নেই (ড্রপডাউন মেনুর লেখা অটুট থাকবে) */
+            #mobDock > a > span { display: none !important; }
+
+            /* ড্রপডাউন মেনুর ভেতরের লেখা স্বাভাবিক রাখা */
+            #mobDock .mobile-social-menu a,
+            #mobDock .mobile-topmenu-menu a {
+                width: auto !important;
+                height: auto !important;
+                min-width: 0 !important;
+                border-radius: 8px !important;
+                background: transparent !important;
+                border: 0 !important;
+                padding: 9px 12px !important;
+                display: flex !important;
+                align-items: center !important;
+                gap: 9px !important;
+                justify-content: flex-start !important;
+                color: rgba(255, 255, 255, 0.92) !important;
+            }
+
+            #mobDock .mobile-social-menu a > span,
+            #mobDock .mobile-topmenu-menu a > span {
+                display: inline !important;
+                font-size: 0.86rem !important;
+                font-weight: 600 !important;
+                white-space: nowrap !important;
+                color: rgba(255, 255, 255, 0.92) !important;
+            }
+
+            #mobDock .mobile-social-menu a i,
+            #mobDock .mobile-topmenu-menu a i {
+                font-size: 0.85rem !important;
+                flex: 0 0 auto !important;
+            }
+
+            #mobDock .mobile-social-menu a:active,
+            #mobDock .mobile-topmenu-menu a:active {
+                background: rgba(255, 255, 255, 0.1) !important;
+            }
+
+            #mobDock .mobile-social-menu,
+            #mobDock .mobile-topmenu-menu {
+                min-width: 190px !important;
+                padding: 7px !important;
+                max-height: 60vh !important;
+                overflow-y: auto !important;
+            }
 
             /* ডোনেশন বাটন সাদা করে আলাদা করা */
             #mobDock a[href*="/donate"] {
@@ -2824,16 +2868,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 <span class="topbar-divider" style="opacity: 0.2; color: white;">|</span>
 
                 <?php
-                $social_links = [];
-                try {
-                    $db = \Config\Database::pdoConnect();
-                    $social_links_stmt = $db ? $db->query("SELECT * FROM social_links ORDER BY order_index ASC, id ASC") : null;
-                    if ($social_links_stmt) {
-                        $social_links = $social_links_stmt->fetchAll() ?: [];
+                $social_links = \App\Helpers\Cache::remember('social_links_all', 1800, function () {
+                    try {
+                        $db = \Config\Database::pdoConnect();
+                        $st = $db ? $db->query("SELECT * FROM social_links ORDER BY order_index ASC, id ASC") : null;
+                        return $st ? ($st->fetchAll() ?: []) : [];
+                    } catch (\Throwable $e) {
+                        return [];
                     }
-                } catch (\Throwable $e) {
-                    $social_links = [];
-                }
+                });
                 ?>
                 
                 <!-- Desktop Social Links -->
@@ -2955,21 +2998,51 @@ if (!$is_islamic_dedicated_page):
                         
                         if ($menu_type === 'post_mega'):
                             $selected_cat_ids = !empty($menu['category_source']) ? json_decode($menu['category_source'], true) : [];
-                            if (!empty($selected_cat_ids) && is_array($selected_cat_ids)) {
-                                $clean_ids = array_values(array_filter(array_map('intval', $selected_cat_ids)));
-                                if (!empty($clean_ids)) {
-                                    $placeholders = implode(',', array_fill(0, count($clean_ids), '?'));
-                                    $stmt = $db->prepare("SELECT * FROM categories WHERE id IN ($placeholders) AND (parent_id IS NULL OR parent_id = 0) ORDER BY order_index ASC, name ASC");
-                                    $stmt->execute($clean_ids);
-                                    $categories = $stmt->fetchAll();
-                                } else {
-                                    $stmt = $db->query("SELECT * FROM categories WHERE (parent_id IS NULL OR parent_id = 0) ORDER BY order_index ASC, name ASC");
-                                    $categories = $stmt->fetchAll();
-                                }
+                            $clean_ids = (!empty($selected_cat_ids) && is_array($selected_cat_ids)) ? array_values(array_filter(array_map('intval', $selected_cat_ids))) : [];
+
+                            if ($db) {
+                                $mega = \App\Helpers\Cache::remember('menu_mega_' . md5(implode(',', $clean_ids)), 900, function () use ($db, $clean_ids) {
+                                    $out = ['cats' => [], 'subs' => [], 'posts' => []];
+
+                                    if (!empty($clean_ids)) {
+                                        $ph = implode(',', array_fill(0, count($clean_ids), '?'));
+                                        $st = $db->prepare("SELECT * FROM categories WHERE id IN ($ph) AND (parent_id IS NULL OR parent_id = 0) ORDER BY order_index ASC, name ASC");
+                                        $st->execute($clean_ids);
+                                        $out['cats'] = $st->fetchAll() ?: [];
+                                    } else {
+                                        $st = $db->query("SELECT * FROM categories WHERE (parent_id IS NULL OR parent_id = 0) ORDER BY order_index ASC, name ASC");
+                                        $out['cats'] = $st ? ($st->fetchAll() ?: []) : [];
+                                    }
+
+                                    $st_sub   = $db->prepare("SELECT id, name, slug FROM categories WHERE parent_id = ? ORDER BY order_index ASC, name ASC");
+                                    $st_posts = $db->prepare("SELECT p.id, p.slug, p.title FROM posts p JOIN post_categories pc ON p.id = pc.post_id WHERE p.status = 'published' AND pc.category_id = ? ORDER BY p.created_at DESC LIMIT 6");
+
+                                    $ids = [];
+                                    foreach ($out['cats'] as $c) {
+                                        $ids[] = (int) $c['id'];
+                                        $st_sub->execute([$c['id']]);
+                                        $subs = $st_sub->fetchAll() ?: [];
+                                        $out['subs'][$c['id']] = $subs;
+                                        foreach ($subs as $sub) {
+                                            $ids[] = (int) $sub['id'];
+                                        }
+                                    }
+
+                                    foreach (array_unique($ids) as $cid) {
+                                        $st_posts->execute([$cid]);
+                                        $out['posts'][$cid] = $st_posts->fetchAll() ?: [];
+                                    }
+
+                                    return $out;
+                                });
                             } else {
-                                $stmt = $db->query("SELECT * FROM categories WHERE (parent_id IS NULL OR parent_id = 0) ORDER BY order_index ASC, name ASC");
-                                $categories = $stmt->fetchAll();
+                                $mega = ['cats' => [], 'subs' => [], 'posts' => []];
                             }
+
+                            $categories = $mega['cats'] ?? [];
+                            $mega_subs  = $mega['subs'] ?? [];
+                            $mega_posts = $mega['posts'] ?? [];
+
                             if (!empty($categories)):
                                 ?>
                                 <li class="nav-item-megamenu">
@@ -2992,10 +3065,7 @@ if (!$is_islamic_dedicated_page):
                                                     $is_first = true;
                                                     foreach($categories as $cat): 
                                                         $tab_slug = 'post-cat-' . $cat['id'];
-                                                        // Fetch subcategories for this category
-                                                        $stmt_sub = $db->prepare("SELECT id, name, slug FROM categories WHERE parent_id = ? ORDER BY order_index ASC, name ASC");
-                                                        $stmt_sub->execute([$cat['id']]);
-                                                        $subcats = $stmt_sub->fetchAll();
+                                                        $subcats = $mega_subs[$cat['id']] ?? [];
                                                         $has_subcats = !empty($subcats);
                                                     ?>
                                                         <div class="mega-cat-group" id="group-<?= $tab_slug ?>">
@@ -3038,17 +3108,8 @@ if (!$is_islamic_dedicated_page):
                                                 $is_first = true;
                                                 foreach($categories as $cat): 
                                                     $tab_slug = 'post-cat-' . $cat['id'];
-                                                    $stmt_posts = $db->prepare("SELECT p.id, p.slug, p.title FROM posts p 
-                                                                                JOIN post_categories pc ON p.id = pc.post_id 
-                                                                                WHERE p.status = 'published' AND pc.category_id = ? 
-                                                                                ORDER BY p.created_at DESC LIMIT 6");
-                                                    $stmt_posts->execute([$cat['id']]);
-                                                    $posts = $stmt_posts->fetchAll();
-
-                                                    // Also fetch subcategory panes
-                                                    $stmt_sub_panes = $db->prepare("SELECT id, name, slug FROM categories WHERE parent_id = ? ORDER BY order_index ASC, name ASC");
-                                                    $stmt_sub_panes->execute([$cat['id']]);
-                                                    $subcats_for_panes = $stmt_sub_panes->fetchAll();
+                                                                                                        $posts = $mega_posts[$cat['id']] ?? [];
+                                                    $subcats_for_panes = $mega_subs[$cat['id']] ?? [];
                                                 ?>
                                                     <div class="mega-tab-pane <?= $is_first ? 'active' : '' ?>" id="pane-<?= $tab_slug ?>">
                                                         <h3 class="pane-title"><i class="fa-solid fa-layer-group"></i> <?= htmlspecialchars($cat['name']) ?></h3>
@@ -3072,12 +3133,7 @@ if (!$is_islamic_dedicated_page):
 
                                                     <?php foreach ($subcats_for_panes as $sub): 
                                                         $sub_tab_slug = 'post-cat-' . $sub['id'];
-                                                        $stmt_sub_posts = $db->prepare("SELECT p.id, p.slug, p.title FROM posts p 
-                                                                                        JOIN post_categories pc ON p.id = pc.post_id 
-                                                                                        WHERE p.status = 'published' AND pc.category_id = ? 
-                                                                                        ORDER BY p.created_at DESC LIMIT 6");
-                                                        $stmt_sub_posts->execute([$sub['id']]);
-                                                        $sub_posts = $stmt_sub_posts->fetchAll();
+                                                                                                                $sub_posts = $mega_posts[$sub['id']] ?? [];
                                                     ?>
                                                         <div class="mega-tab-pane" id="pane-<?= $sub_tab_slug ?>">
                                                             <h3 class="pane-title"><i class="fas fa-turn-up fa-rotate-90" style="color: #34d399; font-size: 16px;"></i> <?= htmlspecialchars($sub['name']) ?></h3>

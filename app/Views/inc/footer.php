@@ -21,16 +21,15 @@
             </p>
             <div class="top-social" style="display: flex; gap: 12px;">
                 <?php
-                $social_links = [];
-                try {
-                    $db = \Config\Database::pdoConnect();
-                    $social_links_stmt = $db ? $db->query("SELECT * FROM social_links ORDER BY order_index ASC, id ASC") : null;
-                    if ($social_links_stmt) {
-                        $social_links = $social_links_stmt->fetchAll() ?: [];
+                $social_links = \App\Helpers\Cache::remember('social_links_all', 1800, function () {
+                    try {
+                        $db = \Config\Database::pdoConnect();
+                        $st = $db ? $db->query("SELECT * FROM social_links ORDER BY order_index ASC, id ASC") : null;
+                        return $st ? ($st->fetchAll() ?: []) : [];
+                    } catch (\Throwable $e) {
+                        return [];
                     }
-                } catch (\Throwable $e) {
-                    $social_links = [];
-                }
+                });
                 foreach ($social_links as $link): 
                     $hover_color = '#10b981';
                     $name_lower = strtolower($link['name']);
@@ -56,16 +55,15 @@
             <h4 style="color: #ffffff; margin-bottom: 22px; font-size: 1.15rem; font-family: 'Hind Siliguri', sans-serif; font-weight: 700; border-bottom: 2px solid #10b981; display: inline-block; padding-bottom: 4px;">প্রয়োজনীয় লিংক</h4>
             <ul style="list-style: none; padding: 0; margin: 0;">
                 <?php
-                $footer_menus = [];
-                try {
-                    $db = \Config\Database::pdoConnect();
-                    $menus_stmt = $db ? $db->query("SELECT * FROM sub_menus ORDER BY order_index ASC") : null;
-                    if ($menus_stmt) {
-                        $footer_menus = $menus_stmt->fetchAll() ?: [];
+                $footer_menus = \App\Helpers\Cache::remember('footer_sub_menus', 1800, function () {
+                    try {
+                        $db = \Config\Database::pdoConnect();
+                        $st = $db ? $db->query("SELECT * FROM sub_menus ORDER BY order_index ASC") : null;
+                        return $st ? ($st->fetchAll() ?: []) : [];
+                    } catch (\Throwable $e) {
+                        return [];
                     }
-                } catch (\Throwable $e) {
-                    $footer_menus = [];
-                }
+                });
                 foreach ($footer_menus as $menu):
                     $t = trim($menu['title']);
                     if ($t === 'সপ' || strpos($menu['url'], 'shop') !== false || $t === 'আমাদের সাথে যুক্ত হোন' || strpos($menu['url'], 'join') !== false) continue;
@@ -113,35 +111,25 @@
                     }
                 }
 
-                $popular_posts = [];
-                try {
-                    $db = \Config\Database::pdoConnect();
-                    $popular_posts_stmt = $db ? $db->query("
-                        SELECT p.*, c.name as category_name 
-                        FROM posts p 
-                        LEFT JOIN categories c ON p.category_id = c.id 
-                        WHERE p.status = 'published' 
-                        ORDER BY p.views DESC, p.created_at DESC 
-                        LIMIT 3
-                    ") : null;
-                    if ($popular_posts_stmt) {
-                        $popular_posts = $popular_posts_stmt->fetchAll() ?: [];
+                $popular_posts = \App\Helpers\Cache::remember('footer_popular_posts', 900, function () {
+                    try {
+                        $db = \Config\Database::pdoConnect();
+                        if (!$db) return [];
+                        $st = $db->query("SELECT p.*, c.name as category_name FROM posts p LEFT JOIN categories c ON p.category_id = c.id WHERE p.status = 'published' ORDER BY p.views DESC, p.created_at DESC LIMIT 3");
+                        $rows = $st ? ($st->fetchAll() ?: []) : [];
+                        $cs = $db->prepare("SELECT COUNT(*) FROM comments WHERE post_id = ? AND status = 'approved'");
+                        foreach ($rows as $i => $row) {
+                            $cs->execute([$row['id']]);
+                            $rows[$i]['comments_count'] = (int) $cs->fetchColumn();
+                        }
+                        return $rows;
+                    } catch (\Throwable $e) {
+                        return [];
                     }
-                } catch (\Throwable $e) {
-                    $popular_posts = [];
-                }
+                });
 
                 foreach ($popular_posts as $post):
-                    $comments_count = 0;
-                    if ($db) {
-                        try {
-                            $comments_stmt = $db->prepare("SELECT COUNT(*) FROM comments WHERE post_id = ? AND status = 'approved'");
-                            $comments_stmt->execute([$post['id']]);
-                            $comments_count = $comments_stmt->fetchColumn();
-                        } catch (\Throwable $e) {
-                            $comments_count = 0;
-                        }
-                    }
+                    $comments_count = (int) ($post['comments_count'] ?? 0);
                     
                     $post_link = URLROOT . '/' . $post['slug'];
                     $image_src = resolve_blog_image($post['featured_image']);
