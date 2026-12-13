@@ -141,7 +141,7 @@ $panelSub = 'স্বাগতম, ' . ($u['name'] ?? 'ব্যবহারক
 require_once APPROOT . '/Views/user/inc/layout_head.php';
 ?>
 
-                <link rel="stylesheet" href="<?= URLROOT ?>/assets/css/user-panel.css?v=20261213c">
+                <link rel="stylesheet" href="<?= URLROOT ?>/assets/css/user-panel.css?v=20261213g">
 
 <script>
 window.UP_PRAYER = <?= json_encode($prayer, JSON_UNESCAPED_UNICODE) ?>;
@@ -504,7 +504,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 </header>
 
                 <!-- Quran Reader (embedded public page) -->
-                <?php if ($activeTab === 'quran-reader'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'quran-reader'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-quran-reader" class="up-section <?= $activeTab === 'quran-reader' ? 'active' : '' ?>">
                     <div class="up-rd-wrap">
                         <div class="up-rd-bar">
@@ -524,10 +524,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- Hadith Reader (embedded public page) -->
-                <?php if ($activeTab === 'hadith-reader'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'hadith-reader'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-hadith-reader" class="up-section <?= $activeTab === 'hadith-reader' ? 'active' : '' ?>">
                     <div class="up-rd-wrap">
                         <div class="up-rd-bar">
@@ -547,10 +547,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 1. Overview Section -->
-                <?php if ($activeTab === 'overview'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'overview'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-overview" class="up-section <?= $activeTab === 'overview' ? 'active' : '' ?>">
                     <div class="up-ov-grid">
                     <div class="up-ov-main">
@@ -930,10 +930,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     </aside>
                     </div><!-- /.up-ov-grid -->
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 2. Quran Bookmarks Section -->
-                <?php if ($activeTab === 'quran-bookmarks'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'quran-bookmarks'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-quran-bookmarks" class="up-section <?= $activeTab === 'quran-bookmarks' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #b45309;"><i class="fas fa-star"></i> কুরআন বুকমার্ক তালিকা (<?= count($qBookmarks) ?>টি)</h2>
@@ -957,10 +957,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 3. Quran Notes Section -->
-                <?php if ($activeTab === 'quran-notes'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'quran-notes'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-quran-notes" class="up-section <?= $activeTab === 'quran-notes' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #0f766e;"><i class="fas fa-sticky-note"></i> ব্যক্তিগত আয়াত নোট (<?= count($qNotes) ?>টি)</h2>
@@ -985,10 +985,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 4. Hifz Section -->
-                <?php if ($activeTab === 'quran-hifz'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'quran-hifz'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-quran-hifz" class="up-section <?= $activeTab === 'quran-hifz' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #059669;"><i class="fas fa-brain"></i> হিফয (মুখস্থ) অগ্রগতি (<?= count($qHifz) ?>টি আয়াত)</h2>
@@ -1005,10 +1005,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 5. Hadith Bookmarks Section -->
-                <?php if ($activeTab === 'hadith-bookmarks'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'hadith-bookmarks'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-hadith-bookmarks" class="up-section <?= $activeTab === 'hadith-bookmarks' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #1d4ed8;"><i class="fas fa-bookmark"></i> সেভকৃত হাদিস (<?= count($hBookmarks) ?>টি)</h2>
@@ -1036,10 +1036,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- Article bookmarks -->
-                <?php if ($activeTab === 'saved-posts'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'saved-posts'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-saved-posts" class="up-section <?= $activeTab === 'saved-posts' ? 'active' : '' ?>">
                     <div class="up-art-card">
                         <h2 class="up-art-title" style="color: #b45309;"><i class="fas fa-bookmark"></i> বুকমার্ক করা আর্টিকেল (<?= count($postBookmarks) ?>টি)</h2>
@@ -1066,10 +1066,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- Saved text highlights -->
-                <?php if ($activeTab === 'highlights'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'highlights'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-highlights" class="up-section <?= $activeTab === 'highlights' ? 'active' : '' ?>">
                     <div class="up-art-card">
                         <h2 class="up-art-title" style="color: #7c3aed;"><i class="fas fa-highlighter"></i> চিহ্নিত অংশ (<?= count($postHighlights) ?>টি)</h2>
@@ -1095,10 +1095,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 5b. Notifications Section -->
-                <?php if ($activeTab === 'notifications'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'notifications'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-notifications" class="up-section <?= $activeTab === 'notifications' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 20px 22px; margin-bottom: 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
                         <div>
@@ -1152,10 +1152,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     <?php endif; ?>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- ইবাদত: নামাজ, রোজা, জিকির ও রিপোর্ট -->
-                <?php if ($activeTab === 'ibadat'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'ibadat'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-ibadat" class="up-section <?= $activeTab === 'ibadat' ? 'active' : '' ?>">
                     <div class="up-ib-head">
                         <div>
@@ -1430,10 +1430,10 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php endforeach; ?>
                     <?php endif; ?>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- Community group chat -->
-                <?php if ($activeTab === 'community'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'community'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-community" class="up-section <?= $activeTab === 'community' ? 'active' : '' ?>">
                     <?php if (empty($cSettings['read_enabled'])): ?>
                         <div class="up-cm-closed"><i class="fas fa-lock"></i> কমিউনিটি বার্তা সেবা বর্তমানে বন্ধ আছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।</div>
@@ -1502,10 +1502,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </form>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 6. Q&A Section (Ask Question, My Questions & Answers, Bookmarked Q&A) -->
-                <?php if ($activeTab === 'qa'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'qa'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-qa" class="up-section <?= $activeTab === 'qa' ? 'active' : '' ?>">
                     <?php if (!$isPreview && !empty($u['id'])): ?>
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; margin-bottom: 20px;">
@@ -1572,11 +1572,11 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- 7. Profile Section -->
                 <?php if (!$isPreview && !empty($u['id'])): ?>
-                <?php if ($activeTab === 'profile'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'profile'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-profile" class="up-section <?= $activeTab === 'profile' ? 'active' : '' ?>">
                     <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; width: 100%; box-sizing: border-box;">
                         <h2 style="margin: 0 0 16px; font-size: 1.2rem; font-weight: 800; color: #0f172a;"><i class="fas fa-user-edit"></i> প্রোফাইল ও পাসওয়ার্ড আপডেট</h2>
@@ -1772,12 +1772,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         </script>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
                 <?php endif; ?>
 
                 <!-- 8. Author Section -->
                 <?php if (!$isPreview && !empty($u['id'])): ?>
-                <?php if ($activeTab === 'author'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'author'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-author" class="up-section <?= $activeTab === 'author' ? 'active' : '' ?>">
                     <?php if ($authorMsg !== ''): ?>
                     <div class="up-alert <?= ($isAuthor || (!empty($authorRequest) && ($authorRequest['status'] ?? '') === 'pending')) ? 'up-alert-ok' : 'up-alert-warn' ?>">
@@ -1981,12 +1981,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     <?php endif; ?>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
                 <?php endif; ?>
 
                 <!-- Public Profile Link Section -->
                 <?php if (!$isPreview && !empty($u['id']) && $isAuthor): ?>
-                <?php if ($activeTab === 'public_profile'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'public_profile'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-public_profile" class="up-section <?= $activeTab === 'public_profile' ? 'active' : '' ?>">
                     <div class="up-link-card" style="margin-bottom: 0;">
                         <h3 class="up-link-title"><i class="fas fa-link"></i> আপনার পাবলিক প্রোফাইল লিংক</h3>
@@ -2040,12 +2040,12 @@ document.addEventListener('DOMContentLoaded', function () {
                     })();
                     </script>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
                 <?php endif; ?>
 
                 <!-- 9. My Posts Section -->
                 <?php if (!$isPreview && !empty($u['id'])): ?>
-                <?php if ($activeTab === 'my_posts'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'my_posts'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-my_posts" class="up-section <?= $activeTab === 'my_posts' ? 'active' : '' ?>">
                     <?php if ($authorPostMsg !== ''): ?>
                     <div class="up-alert up-alert-ok" style="margin-bottom: 16px;">
@@ -2074,12 +2074,12 @@ document.addEventListener('DOMContentLoaded', function () {
                         </div>
                     <?php endif; ?>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
                 <?php endif; ?>
 
 
                 <!-- পড়ার পরিকল্পনা -->
-                <?php if ($activeTab === 'quran-plan'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'quran-plan'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-quran-plan" class="up-section <?= $activeTab === 'quran-plan' ? 'active' : '' ?>">
                     <div class="up-plan-hero">
                         <div class="up-plan-top">
@@ -2194,10 +2194,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         </p>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- দুআর সংগ্রহ -->
-                <?php if ($activeTab === 'duas'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'duas'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-duas" class="up-section <?= $activeTab === 'duas' ? 'active' : '' ?>">
                     <div class="up-card" style="margin-bottom:18px;">
                         <h3 class="up-ov-h"><i class="fas fa-plus"></i> নিজের দুআ যোগ করুন</h3>
@@ -2266,10 +2266,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- সেটিংস -->
-                <?php if ($activeTab === 'settings'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'settings'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-settings" class="up-section <?= $activeTab === 'settings' ? 'active' : '' ?>">
                     <div class="up-card" style="margin-bottom:18px;">
                         <h3 class="up-ov-h"><i class="fas fa-bell"></i> বিজ্ঞপ্তি সেটিংস</h3>
@@ -2317,10 +2317,10 @@ document.addEventListener('DOMContentLoaded', function () {
                         <p class="up-ib-hint" style="margin-top:12px;">পাসওয়ার্ড পরিবর্তনের পরও আপনি লগইন থাকবেন।</p>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
 
                 <!-- আমার মন্তব্য -->
-                <?php if ($activeTab === 'my-comments'): ?> /* UP_SECTION_GUARD */
+                <?php if ($activeTab === 'my-comments'): /* UP_SECTION_GUARD */ ?>
                 <div id="up-sec-my-comments" class="up-section <?= $activeTab === 'my-comments' ? 'active' : '' ?>">
                     <div class="up-card">
                         <h3 class="up-ov-h"><i class="fas fa-comment-dots"></i> আমার মন্তব্য (<?= \App\Helpers\UserPanelHelper::bnNumber(count($myComments)) ?>)</h3>
@@ -2344,7 +2344,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         <?php endforeach; endif; ?>
                     </div>
                 </div>
-                <?php endif; ?> /* UP_SECTION_GUARD_END */
+                <?php endif; /* UP_SECTION_GUARD_END */ ?>
             </main>
         </div>
     </div>
