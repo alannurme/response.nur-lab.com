@@ -155,7 +155,7 @@ $__uParts    = parse_url($__origin);
 if (!empty($__uParts['host'])) {
     $__origin = ($__uParts['scheme'] ?? 'https') . '://' . $__uParts['host'] . (isset($__uParts['port']) ? ':' . $__uParts['port'] : '');
 }
-$__upCssHref = $__origin . $__assetSub . '/assets/css/user-panel.css?v=20261213i';
+$__upCssHref = $__origin . $__assetSub . '/assets/css/user-panel.css?v=20261213k';
 ?>
                 <link rel="stylesheet" href="<?= $__upCssHref ?>">
 
@@ -647,8 +647,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <?php else: ?>
                                     <div class="up-hc-cell <?= !empty($cell['is_today']) ? 'today' : '' ?>" title="<?= htmlspecialchars($cell['greg']) ?><?= !empty($cell['fast']) ? ' — ' . htmlspecialchars($cell['fast']['label']) : '' ?>">
                                         <span class="up-hc-h"><?= htmlspecialchars($cell['day_bn']) ?></span>
-                                        <span class="up-hc-en"><?= $cell['greg_day'] ?></span>
-                                        <span class="up-hc-bn"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span>
+                                        <span class="up-hc-greg"><span class="up-hc-en"><?= $cell['greg_day'] ?></span><span class="up-hc-bn"><?= \App\Helpers\IbadatHelper::bnNumber($cell['greg_day']) ?></span></span>
                                         <?php if (!empty($cell['fast'])): ?><i class="up-hc-dot" style="background: <?= $cell['fast']['color'] ?>;"></i><?php endif; ?>
                                     </div>
                                 <?php endif; ?>

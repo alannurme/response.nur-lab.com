@@ -3554,6 +3554,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-ar"><i class="fas fa-language"></i><span>শুধু আরবি কপি</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-bn"><i class="fas fa-align-left"></i><span>শুধু অনুবাদ কপি</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-link"><i class="fas fa-link"></i><span>লিংক কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="card"><i class="fas fa-image"></i><span>ইমেজ কার্ড তৈরি</span></button>
                                     <div class="up-more-sep"></div>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="share"><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="wa"><i class="fab fa-whatsapp"></i><span>WhatsApp-এ পাঠান</span></button>
@@ -3871,6 +3872,7 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-ar"><i class="fas fa-language"></i><span>শুধু আরবি কপি</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-bn"><i class="fas fa-align-left"></i><span>শুধু অনুবাদ কপি</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="copy-link"><i class="fas fa-link"></i><span>লিংক কপি</span></button>
+                                    <button type="button" class="up-more-item" role="menuitem" data-more-act="card"><i class="fas fa-image"></i><span>ইমেজ কার্ড তৈরি</span></button>
                                     <div class="up-more-sep"></div>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="share"><i class="fas fa-share-nodes"></i><span>শেয়ার</span></button>
                                     <button type="button" class="up-more-item" role="menuitem" data-more-act="wa"><i class="fab fa-whatsapp"></i><span>WhatsApp-এ পাঠান</span></button>
@@ -4173,6 +4175,8 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
             upMoreCopy(parts.bn, 'বাংলা অনুবাদ কপি হয়েছে');
         } else if (actName === 'copy-link') {
             upMoreCopy(url, 'লিংক কপি হয়েছে');
+        } else if (actName === 'card') {
+            if (typeof openHadithCardModal === 'function') { openHadithCardModal(bookId, num); }
         } else if (actName === 'share') {
             var shareText = 'হাদিস নম্বর: ' + num + '\n';
             if (parts.bn) { shareText += parts.bn.substring(0, 180) + '...\n'; }
@@ -4193,6 +4197,224 @@ document.addEventListener('DOMContentLoaded', paintHadithFont);
 })();
 </script>
 
+<!-- Hadith Image Card Modal Generator -->
+<div id="hadithImageCardModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); z-index: 99999; align-items: center; justify-content: center; padding: 20px;">
+    <div style="background: #042f24; border: 1.5px solid #10b981; border-radius: 20px; max-width: 650px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); position: relative; color: #ffffff;">
+        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(16,185,129,0.3); padding-bottom: 14px; margin-bottom: 18px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-image" style="color: #f59e0b; font-size: 1.3rem;"></i>
+                <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #ffffff;">হাদিস ইমেজ কার্ড মেকার</h3>
+            </div>
+            <button type="button" onclick="closeHadithCardModal()" style="background: rgba(239,68,68,0.2); border: 1px solid #ef4444; color: #f87171; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-weight: 800; display: flex; align-items: center; justify-content: center;">✕</button>
+        </div>
+
+        <div style="text-align: center; margin-bottom: 16px;">
+            <canvas id="hadithCardCanvas" width="900" height="900" style="width: 100%; max-width: 480px; height: auto; border-radius: 16px; border: 1px solid rgba(16,185,129,0.4); box-shadow: 0 10px 30px rgba(0,0,0,0.5);"></canvas>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
+            <button type="button" onclick="downloadHadithCardImage()" style="background: linear-gradient(135deg, #10b981, #059669); border: none; color: #ffffff; padding: 10px 24px; border-radius: 25px; font-weight: 800; font-size: 0.92rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(16,185,129,0.4);">
+                <i class="fas fa-download"></i> ইমেজ ডাউনলোড করুন (PNG)
+            </button>
+            <button type="button" onclick="closeHadithCardModal()" style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #e2e8f0; padding: 10px 20px; border-radius: 25px; font-weight: 700; font-size: 0.9rem; cursor: pointer;">
+                বন্ধ করুন
+            </button>
+        </div>
+    </div>
+</div>
+
+<script data-up-init>
+/* ===== হাদিস ইমেজ কার্ড মেকার ===== */
+(function () {
+    if (window.__upHadithCard) { return; }
+    window.__upHadithCard = true;
+
+    window.currentHadithCardData = null;
+
+    window.upHadithCardBookName = function (bookId) {
+        if (typeof pageHadithBookList !== 'undefined' && pageHadithBookList && pageHadithBookList.length) {
+            var b = pageHadithBookList.find(function (x) { return x.id === bookId; });
+            if (b && b.name) { return b.name; }
+        }
+        return bookId || 'হাদিস';
+    };
+
+    window.wrapHadithCanvasText = function (ctx, text, maxWidth) {
+        var clean = String(text || '').replace(/\s+/g, ' ').trim();
+        if (!clean) { return []; }
+        var words = clean.split(' ');
+        var lines = [];
+        var currentLine = words[0] || '';
+        for (var i = 1; i < words.length; i++) {
+            var word = words[i];
+            if (ctx.measureText(currentLine + ' ' + word).width < maxWidth) {
+                currentLine += ' ' + word;
+            } else {
+                lines.push(currentLine);
+                currentLine = word;
+            }
+        }
+        if (currentLine) { lines.push(currentLine); }
+        return lines;
+    };
+
+    window.openHadithCardModal = function (bookId, num) {
+        var card = document.getElementById('hadith-card-' + num);
+        if (!card) { return; }
+        var arEl = card.querySelector('.up-hd-ar');
+        var bnEl = card.querySelector('.up-hd-bn');
+        var ar = arEl ? arEl.innerText.replace('আরবি পাঠ:', '').trim() : '';
+        var bn = bnEl ? bnEl.innerText.replace('বাংলা অনুবাদ:', '').trim() : '';
+
+        window.currentHadithCardData = {
+            bookId: bookId,
+            num: num,
+            bookName: window.upHadithCardBookName(bookId),
+            arabic: ar,
+            bengali: bn
+        };
+
+        var modal = document.getElementById('hadithImageCardModal');
+        if (modal) {
+            modal.style.display = 'flex';
+            window.renderHadithCardCanvas();
+        }
+    };
+
+    window.closeHadithCardModal = function () {
+        var modal = document.getElementById('hadithImageCardModal');
+        if (modal) { modal.style.display = 'none'; }
+    };
+
+    window.renderHadithCardCanvas = function () {
+        var data = window.currentHadithCardData;
+        if (!data) { return; }
+        var canvas = document.getElementById('hadithCardCanvas');
+        if (!canvas) { return; }
+        var ctx = canvas.getContext('2d');
+        var w = 900;
+        var padX = 78;
+
+        // ---- পরিমাপ (উচ্চতা হিসাবের জন্য) ----
+        ctx.font = "30px 'Amiri', 'Traditional Arabic', serif";
+        var arLines = window.wrapHadithCanvasText(ctx, data.arabic, w - padX * 2);
+        if (arLines.length > 14) { arLines = arLines.slice(0, 14); arLines[13] = arLines[13] + ' …'; }
+
+        ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
+        var bnLines = window.wrapHadithCanvasText(ctx, data.bengali, w - padX * 2 - 24);
+        if (bnLines.length > 18) { bnLines = bnLines.slice(0, 18); bnLines[17] = bnLines[17] + ' …'; }
+
+        var headerH = 235;
+        var arH = arLines.length ? (arLines.length * 48 + 66) : 0;
+        var bnH = bnLines.length ? (bnLines.length * 38 + 92) : 0;
+        var footerH = 120;
+        var h = headerH + arH + bnH + footerH;
+        if (h < 900) { h = 900; }
+
+        canvas.width = w;
+        canvas.height = h;
+        ctx = canvas.getContext('2d');
+
+        // ---- ব্যাকগ্রাউন্ড ----
+        var grad = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, Math.max(w, h) / 1.4);
+        grad.addColorStop(0, '#064e3b');
+        grad.addColorStop(0.6, '#043e2f');
+        grad.addColorStop(1, '#022c22');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // ---- বর্ডার ----
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(24, 24, w - 48, h - 48);
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(38, 38, w - 76, h - 76);
+
+        // ---- হেডার ----
+        ctx.textAlign = 'center';
+        ctx.direction = 'ltr';
+        ctx.fillStyle = '#fef08a';
+        ctx.font = "bold 32px 'Hind Siliguri', sans-serif";
+        ctx.fillText('— ' + data.bookName + ' : হাদিস ' + toBnNum(data.num) + ' —', w / 2, 105);
+
+        ctx.fillStyle = '#34d399';
+        ctx.font = "26px 'Amiri', serif";
+        ctx.fillText('بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ', w / 2, 158);
+
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(150, 188);
+        ctx.lineTo(w - 150, 188);
+        ctx.stroke();
+
+        var y = headerH;
+
+        // ---- আরবি ----
+        if (arLines.length) {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+            roundRect(ctx, padX - 18, y - 34, w - (padX - 18) * 2, arLines.length * 48 + 40, 14);
+            ctx.fill();
+
+            ctx.direction = 'rtl';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#ffffff';
+            ctx.font = "30px 'Amiri', 'Traditional Arabic', serif";
+            var arY = y + 18;
+            for (var i = 0; i < arLines.length; i++) {
+                ctx.fillText(arLines[i], w / 2, arY);
+                arY += 48;
+            }
+            y = arY + 34;
+        }
+
+        // ---- বাংলা ----
+        if (bnLines.length) {
+            ctx.direction = 'ltr';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#d1fae5';
+            ctx.font = "bold 24px 'Hind Siliguri', sans-serif";
+            var bnY = y + 22;
+            for (var j = 0; j < bnLines.length; j++) {
+                ctx.fillText(bnLines[j], w / 2, bnY);
+                bnY += 38;
+            }
+        }
+
+        // ---- ফুটার ----
+        ctx.fillStyle = '#9ca3af';
+        ctx.font = "italic 20px 'Hind Siliguri', sans-serif";
+        ctx.textAlign = 'center';
+        ctx.fillText('Response with Nur-Lab • Islamic Hub', w / 2, h - 62);
+    };
+
+    function roundRect(c, x, y, rw, rh, r) {
+        c.beginPath();
+        c.moveTo(x + r, y);
+        c.lineTo(x + rw - r, y);
+        c.quadraticCurveTo(x + rw, y, x + rw, y + r);
+        c.lineTo(x + rw, y + rh - r);
+        c.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+        c.lineTo(x + r, y + rh);
+        c.quadraticCurveTo(x, y + rh, x, y + rh - r);
+        c.lineTo(x, y + r);
+        c.quadraticCurveTo(x, y, x + r, y);
+        c.closePath();
+    }
+
+    window.downloadHadithCardImage = function () {
+        var canvas = document.getElementById('hadithCardCanvas');
+        var data = window.currentHadithCardData;
+        if (!canvas || !data) { return; }
+        var link = document.createElement('a');
+        var safeBook = String(data.bookName || 'hadith').replace(/[\\/:*?"<>|]/g, '');
+        link.download = 'Hadith_' + safeBook + '_' + data.num + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+    };
+})();
+</script>
 <style id="upPanelNeutral">
 /* ===== প্যানেলের ভেতরে রিডার — সম্পূর্ণ নিউট্রাল (সবুজমুক্ত) =====
    শুধু .up-rd-body-এর ভেতরে কাজ করে, তাই পাবলিক পেজের সবুজ থিম অক্ষত। */
@@ -4485,4 +4707,31 @@ html.up-dark .up-rd-body #quranPageWrap .up-more-item i,
 html.up-dark .up-rd-body #hadithPageWrap .up-more-item i { color: #6ee7b7 !important; }
 html.up-dark .up-rd-body #quranPageWrap .up-more-sep,
 html.up-dark .up-rd-body #hadithPageWrap .up-more-sep { background-color: #1e2b40 !important; }
+
+/* ১০. হাদিস ইমেজ কার্ড মডাল — প্যানেলের নিউট্রাল বাটন-রুল যাতে নষ্ট না করে */
+.up-rd-body #hadithImageCardModal {
+    background-color: rgba(0, 0, 0, 0.85) !important;
+    background-image: none !important;
+    color: #ffffff !important;
+}
+.up-rd-body #hadithImageCardModal > div {
+    background-color: #042f24 !important;
+    background-image: none !important;
+    border: 1.5px solid #10b981 !important;
+    color: #ffffff !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6) !important;
+}
+.up-rd-body #hadithImageCardModal h3 { color: #ffffff !important; }
+.up-rd-body #hadithImageCardModal button { border-radius: 25px !important; }
+.up-rd-body #hadithImageCardModal button[onclick="downloadHadithCardImage()"] {
+    background: linear-gradient(135deg, #10b981, #059669) !important;
+    border: 0 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4) !important;
+}
+.up-rd-body #hadithImageCardModal button[onclick="closeHadithCardModal()"] {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #e2e8f0 !important;
+}
 </style>
