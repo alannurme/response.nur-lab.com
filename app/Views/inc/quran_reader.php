@@ -190,11 +190,7 @@
 
 <script data-up-init>
 function upReaderBack() {
-    if (window.__upGo && document.querySelector('.user-panel-main')) {
-        if (history.length > 1) { history.back(); } else { window.__upGo('<?= URLROOT ?>/user/panel'); }
-        return;
-    }
-    if (history.length > 1) { history.back(); } else { location.href = '<?= URLROOT ?>'; }
+    if (history.length > 1) { history.back(); } else { location.href = '<?= URLROOT ?>/user/panel'; }
 }
 </script>
 <script data-up-init>
