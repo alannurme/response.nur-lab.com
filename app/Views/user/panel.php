@@ -141,7 +141,23 @@ $panelSub = 'স্বাগতম, ' . ($u['name'] ?? 'ব্যবহারক
 require_once APPROOT . '/Views/user/inc/layout_head.php';
 ?>
 
-                <link rel="stylesheet" href="<?= URLROOT ?>/assets/css/user-panel.css?v=20261213g">
+<?php
+// Build an asset URL that works both when the web root is public/ and when the
+// web root is the project root (live server) and public/ sits inside it.
+$__docRoot   = rtrim(str_replace('\\', '/', (string) realpath($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+$__fcPath    = rtrim(str_replace('\\', '/', (string) realpath(FCPATH)), '/');
+$__assetSub  = '';
+if ($__docRoot !== '' && $__fcPath !== '' && strpos($__fcPath, $__docRoot) === 0) {
+    $__assetSub = substr($__fcPath, strlen($__docRoot));
+}
+$__origin    = (string) URLROOT;
+$__uParts    = parse_url($__origin);
+if (!empty($__uParts['host'])) {
+    $__origin = ($__uParts['scheme'] ?? 'https') . '://' . $__uParts['host'] . (isset($__uParts['port']) ? ':' . $__uParts['port'] : '');
+}
+$__upCssHref = $__origin . $__assetSub . '/assets/css/user-panel.css?v=20261213h';
+?>
+                <link rel="stylesheet" href="<?= $__upCssHref ?>">
 
 <script>
 window.UP_PRAYER = <?= json_encode($prayer, JSON_UNESCAPED_UNICODE) ?>;
