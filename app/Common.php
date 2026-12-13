@@ -101,6 +101,83 @@ if (!function_exists('resolve_blog_image')) {
     }
 }
 
+if (!function_exists('resolve_featured_image')) {
+    /**
+     * Build a browser-usable URL for a post featured image.
+     * Handles absolute URLs, "public/..." paths, bare filenames and
+     * Google Drive share links (which return HTML, not an image).
+     */
+    function resolve_featured_image($path) {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return '';
+        }
+
+        if (preg_match('#^https?://(?:drive|docs)\.google\.com/(?:file/d/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{10,})#i', $path, $m)) {
+            return 'https://lh3.googleusercontent.com/d/' . $m[1];
+        }
+
+        return resolve_dynamic_url($path, '/public/img/');
+    }
+}
+
+if (!function_exists('featured_image_exists')) {
+    /**
+     * Whether a featured_image value points to a file we can actually show.
+     */
+    function featured_image_exists($path) {
+        $path = trim((string) $path);
+        if ($path === '') {
+            return false;
+        }
+
+        if (class_exists('\\App\\Helpers\\GoogleDriveMapping')) {
+            $mapped = \App\Helpers\GoogleDriveMapping::get($path);
+            if (!empty($mapped['url'])) {
+                return true;
+            }
+        }
+
+        $isUrl   = (bool) preg_match('#^https?://#i', $path);
+        $relPath = $isUrl
+            ? ltrim((string) parse_url($path, PHP_URL_PATH), '/')
+            : ltrim(str_replace('\\', '/', $path), '/');
+
+        if ($relPath === '') {
+            return false;
+        }
+
+        $candidates = [FCPATH . '../' . $relPath, FCPATH . $relPath];
+        $publicPos  = strpos($relPath, 'public/');
+        if ($publicPos !== false) {
+            $candidates[] = FCPATH . '../' . substr($relPath, $publicPos);
+        }
+        foreach ($candidates as $candidate) {
+            if (file_exists($candidate)) {
+                return true;
+            }
+        }
+
+        if (!$isUrl) {
+            $name = basename($relPath);
+            return file_exists(FCPATH . '../public/img/' . $name) || file_exists(FCPATH . 'img/' . $name);
+        }
+
+        // Absolute URL pointing inside our own upload folders: the file is gone.
+        if (preg_match('#(^|/)public/(img|uploads)/#i', $relPath)) {
+            return false;
+        }
+
+        $host     = strtolower((string) parse_url($path, PHP_URL_HOST));
+        $siteHost = strtolower((string) parse_url(URLROOT, PHP_URL_HOST));
+        if ($host !== '' && $host === $siteHost) {
+            return false;
+        }
+
+        // External host: cannot verify without a network call, trust it.
+        return true;
+    }
+}
 if (!function_exists('get_site_fallback_og_image')) {
     function get_site_fallback_og_image() {
         // Full screen 1200x630 branded logo banner (shows full-width hero card on WhatsApp/Facebook)

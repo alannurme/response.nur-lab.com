@@ -2365,7 +2365,7 @@ if (!empty($data['breadcrumbs'])) {
                                         <?php else: ?>
                                             <span class="post-badge post-badge-published" id="post-badge-<?= $post['id'] ?>">Published</span>
                                         <?php endif; ?>
-                                        <?php $hasFeaturedImg = !empty($post['featured_image']) && trim($post['featured_image']) !== ''; ?>
+                                        <?php $hasFeaturedImg = featured_image_exists($post['featured_image'] ?? ''); ?>
                                         <?php if ($hasFeaturedImg): ?>
                                             <span class="post-badge" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; margin-left: 6px; font-size: 11px; padding: 2px 7px; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; font-weight: 600;" title="ফিচার্ড ছবি সংযুক্ত রয়েছে">
                                                 <i class="fas fa-image" style="color: #10b981;"></i> ছবি আছে

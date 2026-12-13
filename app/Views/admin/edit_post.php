@@ -482,9 +482,14 @@
 
                 <div class="admin-card">
                     <label class="form-label-premium"><i class="fas fa-image"></i> Featured Image</label>
-                    <input type="hidden" id="post_image_path" name="featured_image" value="<?= $data['post']['featured_image'] ?? '' ?>">
+                    <?php
+                    $__fiRaw  = (string) ($data['post']['featured_image'] ?? '');
+                    $__fiUrl  = resolve_featured_image($__fiRaw);
+                    $__fiShow = ($__fiUrl !== '' && featured_image_exists($__fiRaw));
+                ?>
+                    <input type="hidden" id="post_image_path" name="featured_image" value="<?= htmlspecialchars($__fiRaw, ENT_QUOTES) ?>">
                     
-                    <div id="image_upload_dropzone" onclick="openMediaPicker('post_image_path', 'post_preview')" style="border: 2px dashed var(--border); border-radius: 12px; padding: 30px 15px; text-align: center; cursor: pointer; transition: all 0.2s ease; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;" onmouseover="this.style.borderColor='var(--primary)'; this.style.background='#fff';" onmouseout="this.style.borderColor='var(--border)'; this.style.background='#f8fafc';">
+                    <div id="image_upload_dropzone" onclick="openMediaPicker('post_image_path', 'post_preview')" style="border: 2px dashed var(--border); border-radius: 12px; padding: 30px 15px; text-align: center; cursor: pointer; transition: all 0.2s ease; background: #f8fafc; display: <?= $__fiShow ? 'none' : 'flex' ?>; flex-direction: column; align-items: center; justify-content: center; gap: 10px;" onmouseover="this.style.borderColor='var(--primary)'; this.style.background='#fff';" onmouseout="this.style.borderColor='var(--border)'; this.style.background='#f8fafc';">
                         <div style="width: 48px; height: 48px; background: var(--primary-glow); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary);">
                             <i class="fas fa-cloud-upload-alt" style="font-size: 20px;"></i>
                         </div>
@@ -494,8 +499,8 @@
                         </div>
                     </div>
                     
-                    <div id="image_preview_container" style="display: none; position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--border); background: #fff;">
-                        <img id="post_preview" src="" style="width: 100%; display: block; object-fit: cover; max-height: 200px;" loading="lazy" decoding="async">
+                    <div id="image_preview_container" style="display: <?= $__fiShow ? 'block' : 'none' ?>; position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--border); background: #fff;">
+                        <img id="post_preview" <?= $__fiUrl !== '' ? 'src="' . htmlspecialchars($__fiUrl, ENT_QUOTES) . '" ' : '' ?>alt="Featured image" style="width: 100%; display: block; object-fit: cover; max-height: 220px; min-height: 120px; background: #f1f5f9;" onerror="featuredImageBroken()">
                         <div style="display: flex; gap: 8px; padding: 10px; background: #fff; border-top: 1.5px solid var(--border);">
                             <button type="button" class="btn btn-secondary btn-sm" onclick="openMediaPicker('post_image_path', 'post_preview')" style="flex: 1; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px; border-radius: 6px;">
                                 <i class="fas fa-sync-alt"></i> Change
@@ -536,6 +541,27 @@
 </form>
 
                 <script>
+                    function resolveFeaturedImageUrl(path) {
+                        path = (path || '').trim();
+                        if (!path) return '';
+                        if (/^https?:\/\//i.test(path)) {
+                            var gd = path.match(/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{10,})/i);
+                            if (gd) return 'https://lh3.googleusercontent.com/d/' + gd[1];
+                            return path;
+                        }
+                        var pub = path.indexOf('public/');
+                        if (pub !== -1) return '<?= URLROOT ?>/' + path.substring(pub);
+                        var name = path.replace(/\\/g, '/').split('/').pop();
+                        return '<?= URLROOT ?>/public/img/' + name;
+                    }
+
+                    function featuredImageBroken() {
+                        var container = document.getElementById('image_preview_container');
+                        var dropzone = document.getElementById('image_upload_dropzone');
+                        if (container) container.style.display = 'none';
+                        if (dropzone) dropzone.style.display = 'flex';
+                    }
+
                     function updateFeaturedImageUI() {
                         const pathInput = document.getElementById('post_image_path');
                         const path = pathInput ? pathInput.value : '';
@@ -547,7 +573,7 @@
                             if (dropzone) dropzone.style.display = 'none';
                             if (container) container.style.display = 'block';
                             if (preview) {
-                                preview.src = (path.indexOf('http://') === 0 || path.indexOf('https://') === 0 || path.indexOf('<?= URLROOT ?>') === 0) ? path : '<?= URLROOT ?>/public/img/' + path;
+                                preview.src = resolveFeaturedImageUrl(path);
                                 preview.style.display = 'block';
                             }
                         } else {
@@ -565,7 +591,7 @@
                         if (pathInput) {
                             pathInput.addEventListener('change', updateFeaturedImageUI);
                             pathInput.addEventListener('input', updateFeaturedImageUI);
-                            setInterval(updateFeaturedImageUI, 500);
+                            
                         }
                         updateFeaturedImageUI();
                     });

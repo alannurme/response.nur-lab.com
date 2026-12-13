@@ -476,7 +476,7 @@
                 </div>
                 
                 <div id="image_preview_container" style="display: none; position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--border); background: #fff;">
-                    <img id="post_preview" src="" style="width: 100%; display: block; object-fit: cover; max-height: 200px;" loading="lazy" decoding="async">
+                    <img id="post_preview" alt="Featured image" style="width: 100%; display: block; object-fit: cover; max-height: 220px; min-height: 120px; background: #f1f5f9;" onerror="featuredImageBroken()">
                     <div style="display: flex; gap: 8px; padding: 10px; background: #fff; border-top: 1.5px solid var(--border);">
                         <button type="button" class="btn btn-secondary btn-sm" onclick="openMediaPicker('post_image_path', 'post_preview')" style="flex: 1; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px; border-radius: 6px;">
                             <i class="fas fa-sync-alt"></i> Change
@@ -526,7 +526,28 @@ if (typeof mammoth === 'undefined') {
 </script>
 
 <script>
-    function updateFeaturedImageUI() {
+    function resolveFeaturedImageUrl(path) {
+                        path = (path || '').trim();
+                        if (!path) return '';
+                        if (/^https?:\/\//i.test(path)) {
+                            var gd = path.match(/^https?:\/\/(?:drive|docs)\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=[a-z]+&)?id=)([A-Za-z0-9_-]{10,})/i);
+                            if (gd) return 'https://lh3.googleusercontent.com/d/' + gd[1];
+                            return path;
+                        }
+                        var pub = path.indexOf('public/');
+                        if (pub !== -1) return '<?= URLROOT ?>/' + path.substring(pub);
+                        var name = path.replace(/\\/g, '/').split('/').pop();
+                        return '<?= URLROOT ?>/public/img/' + name;
+                    }
+
+                    function featuredImageBroken() {
+                        var container = document.getElementById('image_preview_container');
+                        var dropzone = document.getElementById('image_upload_dropzone');
+                        if (container) container.style.display = 'none';
+                        if (dropzone) dropzone.style.display = 'flex';
+                    }
+
+                    function updateFeaturedImageUI() {
         const pathInput = document.getElementById('post_image_path');
         const path = pathInput ? pathInput.value : '';
         const dropzone = document.getElementById('image_upload_dropzone');
@@ -537,7 +558,7 @@ if (typeof mammoth === 'undefined') {
             if (dropzone) dropzone.style.display = 'none';
             if (container) container.style.display = 'block';
             if (preview) {
-                preview.src = (path.indexOf('http://') === 0 || path.indexOf('https://') === 0 || path.indexOf('<?= URLROOT ?>') === 0) ? path : '<?= URLROOT ?>/public/img/' + path;
+                preview.src = resolveFeaturedImageUrl(path);
                 preview.style.display = 'block';
             }
         } else {
@@ -555,7 +576,7 @@ if (typeof mammoth === 'undefined') {
         if (pathInput) {
             pathInput.addEventListener('change', updateFeaturedImageUI);
             pathInput.addEventListener('input', updateFeaturedImageUI);
-            setInterval(updateFeaturedImageUI, 500);
+            
         }
         updateFeaturedImageUI();
     });
