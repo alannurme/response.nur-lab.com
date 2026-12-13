@@ -1114,7 +1114,7 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     html.up-dark .up-nav-sub-btn { color: #94a3b8; }
     html.up-dark .up-nav-sub-btn:hover, html.up-dark .up-nav-sub-btn.active { background: #1e1b4b; border-color: #312e81; color: #c4b5fd; }
     /* ---------------- Embedded Quran / Hadith reader ---------------- */
-    .up-rd-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: hidden; }
+    .up-rd-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; overflow: visible; }
     .up-rd-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid #eef2f7; background: linear-gradient(135deg, #f8fafc, #fff); }
     .up-rd-bar-txt { min-width: 0; }
     .up-rd-bar-txt b { display: block; font-size: 0.92rem; color: #0f172a; }
@@ -1128,6 +1128,124 @@ require_once APPROOT . '/Views/user/inc/layout_head.php';
     html.up-dark .up-rd-bar-txt b { color: #e2e8f0; }
     html.up-dark .up-rd-link { background: #0a1320; border-color: #1e2b40; color: #cbd5e1; }
 html.up-dark .up-rd-frame { background: #0b1220; }
+/* ---------- প্যানেল রিডার: সবুজ বাদ, প্যানেল প্যালেট ---------- */
+.up-rd-body { background: #f8fafc; border-radius: 0 0 16px 16px; overflow-x: hidden; }
+.up-rd-body .quran-sidebar-box,
+.up-rd-body .hadith-sidebar-box { height: auto !important; max-height: 70vh !important; position: static !important; top: auto !important; }
+.up-rd-body .quran-workspace-container,
+.up-rd-body .hadith-workspace-container { margin-top: 12px !important; padding: 0 12px !important; }
+.up-rd-body .quran-top-sub-banner,
+.up-rd-body .hadith-top-sub-banner { position: static !important; }
+.up-rd-body #quranPageWrap,
+.up-rd-body #hadithPageWrap {
+    background: #f8fafc !important;
+    background-image: none !important;
+    color: #334155 !important;
+    min-height: 0 !important;
+    padding-bottom: 0 !important;
+}
+.up-rd-body #quranPageWrap > div:first-child,
+.up-rd-body #hadithPageWrap > div:first-child { display: none !important; }
+.up-rd-body * {
+    background-image: none !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    border-color: #e2e8f0 !important;
+    background-color: transparent !important;
+    color: #334155 !important;
+}
+.up-rd-body .quran-top-sub-banner,
+.up-rd-body .hadith-top-sub-banner {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    border-radius: 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+}
+.up-rd-body .quran-sidebar-box,
+.up-rd-body .hadith-sidebar-box,
+.up-rd-body #pageQuranAyahBody,
+.up-rd-body #pageHadithContentCard {
+    background-color: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+}
+.up-rd-body h1, .up-rd-body h2, .up-rd-body h3, .up-rd-body h4,
+.up-rd-body b, .up-rd-body strong { color: #0f172a !important; }
+.up-rd-body input, .up-rd-body select {
+    background-color: #ffffff !important;
+    border: 1px solid #cbd5e1 !important;
+    color: #0f172a !important;
+}
+.up-rd-body button {
+    background-color: #f1f5f9 !important;
+    border: 1px solid #e2e8f0 !important;
+    color: #334155 !important;
+}
+.up-rd-body button:hover { background-color: #e2e8f0 !important; color: #0f172a !important; }
+.up-rd-body a { color: #0f766e !important; }
+.up-rd-body ::-webkit-scrollbar { width: 8px; height: 8px; }
+.up-rd-body ::-webkit-scrollbar-track { background: #eef2f7; }
+.up-rd-body ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+
+html.up-dark .up-rd-body { background: #0b1220; }
+html.up-dark .up-rd-body #quranPageWrap,
+html.up-dark .up-rd-body #hadithPageWrap {
+    background: #0b1220 !important;
+    color: #c6d3e4 !important;
+}
+html.up-dark .up-rd-body * {
+    border-color: #24344d !important;
+    background-color: transparent !important;
+    color: #c6d3e4 !important;
+}
+html.up-dark .up-rd-body .quran-top-sub-banner,
+html.up-dark .up-rd-body .hadith-top-sub-banner {
+    background-color: #131f33 !important;
+    border-bottom: 1px solid #24344d !important;
+}
+html.up-dark .up-rd-body .quran-sidebar-box,
+html.up-dark .up-rd-body .hadith-sidebar-box,
+html.up-dark .up-rd-body #pageQuranAyahBody,
+html.up-dark .up-rd-body #pageHadithContentCard {
+    background-color: #131f33 !important;
+    border: 1px solid #24344d !important;
+}
+html.up-dark .up-rd-body h1, html.up-dark .up-rd-body h2,
+html.up-dark .up-rd-body h3, html.up-dark .up-rd-body h4,
+html.up-dark .up-rd-body b, html.up-dark .up-rd-body strong { color: #e8f0fa !important; }
+html.up-dark .up-rd-body input, html.up-dark .up-rd-body select {
+    background-color: #0f1a2b !important;
+    border: 1px solid #2b3d57 !important;
+    color: #dbe6f3 !important;
+}
+html.up-dark .up-rd-body button {
+    background-color: #1a2740 !important;
+    border: 1px solid #2b3d57 !important;
+    color: #cbd5e1 !important;
+}
+html.up-dark .up-rd-body button:hover { background-color: #24344d !important; color: #ffffff !important; }
+html.up-dark .up-rd-body a { color: #6ee7b7 !important; }
+html.up-dark .up-rd-body ::-webkit-scrollbar-track { background: #0f1a2b; }
+html.up-dark .up-rd-body ::-webkit-scrollbar-thumb { background: #24344d; border-radius: 8px; }
+/* ---------- ভেতরের সবুজ স্টেটগুলোও নিউট্রাল ---------- */
+.up-rd-body .tafsir-content-text b,
+.up-rd-body .tafsir-content-text strong { color: #0f172a !important; }
+.up-rd-body .tafsir-content-text a { color: #0f766e !important; }
+.up-rd-body .ayah-card-playing {
+    border: 2px solid #cbd5e1 !important;
+    background-color: #f1f5f9 !important;
+}
+.up-rd-body .ayah-card-playing::before { background: #94a3b8 !important; }
+html.up-dark .up-rd-body .tafsir-content-text b,
+html.up-dark .up-rd-body .tafsir-content-text strong { color: #e8f0fa !important; }
+html.up-dark .up-rd-body .tafsir-content-text a { color: #93c5fd !important; }
+html.up-dark .up-rd-body .ayah-card-playing {
+    border: 2px solid #3b4d6b !important;
+    background-color: #1a2740 !important;
+}
+html.up-dark .up-rd-body .ayah-card-playing::before { background: #3b4d6b !important; }
 html.up-dark .up-rd-link:hover { border-color: #3b4d6b; color: #e8f0fa; background: #1a2740; }
     @media (max-width: 900px) {
         .up-rd-frame { height: calc(100vh - 220px); min-height: 520px; }
@@ -1571,9 +1689,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <a class="up-rd-link" href="<?= URLROOT ?>/quran" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> নতুন ট্যাবে</a>
                             </div>
                         </div>
-                        <iframe class="up-rd-frame" title="কুরআন পড়ুন"
-                            src="<?= URLROOT ?>/quran?embed=1"
-                            loading="lazy" referrerpolicy="same-origin"></iframe>
+                        <div class="up-rd-body" id="up-rd-quran">
+                            <?php if ($activeTab === 'quran-reader'): ?>
+                                <?php require APPROOT . '/Views/inc/quran_reader.php'; ?>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
 
@@ -1590,9 +1710,11 @@ document.addEventListener('DOMContentLoaded', function () {
                                 <a class="up-rd-link" href="<?= URLROOT ?>/hadith/ben-bukhari/1" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i> নতুন ট্যাবে</a>
                             </div>
                         </div>
-                        <iframe class="up-rd-frame" title="হাদিস পড়ুন"
-                            src="<?= URLROOT ?>/hadith/ben-bukhari/1?embed=1"
-                            loading="lazy" referrerpolicy="same-origin"></iframe>
+                        <div class="up-rd-body" id="up-rd-hadith">
+                            <?php if ($activeTab === 'hadith-reader'): ?>
+                                <?php require APPROOT . '/Views/inc/hadith_reader.php'; ?>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 </div>
 
