@@ -392,16 +392,18 @@ if (!function_exists('resolve_blog_image')) {
         border-left: 3px solid #cbd5e1;
     }
 
-    /* Headings are short blocks: justifying them stretches words into huge gaps. */
+    /* Headings stay justified, but the last line is never stretched and the
+       lines are balanced, so the gaps between words stay small and even. */
     .post-body h1,
     .post-body h2,
     .post-body h3,
     .post-body h4,
     .post-body h5,
     .post-body h6 {
-        text-align: left !important;
+        text-align: justify !important;
         text-align-last: left !important;
         text-wrap: balance;
+        word-spacing: normal;
         word-break: normal;
         overflow-wrap: break-word;
     }
@@ -666,30 +668,33 @@ if (!function_exists('resolve_blog_image')) {
             font-size: 18px !important;
             line-height: 1.9 !important;
         }
-        /* MOBILE TYPOGRAPHY: justified text on a narrow screen opens big rivers
-           between words, so body copy and list items go ragged-right here. */
+        /* Body copy stays justified on mobile too; only the last line is
+           left-aligned so it is not stretched across the width. */
         .post-body,
         .post-body p,
-        .post-body li,
-        .post-body div {
-            text-align: left !important;
+        .post-body li {
+            text-align: justify !important;
             text-align-last: left !important;
         }
+        /* Mobile headings: a little smaller so more words fit on each line and
+           the justified gaps stay tight. */
         .post-body h2 {
-            font-size: 1.35em !important;
-            line-height: 1.45 !important;
-            margin-top: 30px !important;
-            margin-bottom: 16px !important;
+            font-size: 1.25em !important;
+            line-height: 1.42 !important;
+            margin-top: 26px !important;
+            margin-bottom: 13px !important;
         }
         .post-body h3 {
-            font-size: 1.2em !important;
-            line-height: 1.5 !important;
-            margin-top: 26px !important;
-            margin-bottom: 14px !important;
+            font-size: 1.12em !important;
+            line-height: 1.48 !important;
+            margin-top: 22px !important;
+            margin-bottom: 11px !important;
         }
         .post-body h4 {
-            font-size: 1.08em !important;
-            line-height: 1.55 !important;
+            font-size: 1.02em !important;
+            line-height: 1.52 !important;
+            margin-top: 18px !important;
+            margin-bottom: 9px !important;
         }
         .post-meta {
             flex-wrap: wrap;
