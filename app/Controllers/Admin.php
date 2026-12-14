@@ -2900,6 +2900,7 @@ class Admin extends Controller {
             $data['success'] = 'Prayer times updated successfully';
         }
         $times = $adminModel->getPrayerTimes();
+        if (!is_file(APPPATH . 'Views/admin/prayer_times.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/prayer_times', [
             'times' => $times, 
             'success' => $data['success'] ?? '',
@@ -6572,6 +6573,7 @@ class Admin extends Controller {
     public function products() {
         $productModel = $this->model('ProductModel');
         $products = $productModel->getProducts('all');
+        if (!is_file(APPPATH . 'Views/admin/products.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/products', [
             'products' => $products,
             'current_page' => 'products',
@@ -6668,6 +6670,7 @@ class Admin extends Controller {
             }
         }
         $categories = $productModel->getCategories();
+        if (!is_file(APPPATH . 'Views/admin/add_product.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/add_product', [
             'categories' => $categories,
             'current_page' => 'products',
@@ -6765,6 +6768,7 @@ class Admin extends Controller {
         }
         $product = $productModel->getProductById($id);
         $categories = $productModel->getCategories();
+        if (!is_file(APPPATH . 'Views/admin/edit_product.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/edit_product', [
             'product' => $product,
             'categories' => $categories,
@@ -6793,6 +6797,7 @@ class Admin extends Controller {
             }
         }
         $categories = $productModel->getCategories();
+        if (!is_file(APPPATH . 'Views/admin/product_categories.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/product_categories', [
             'categories' => $categories,
             'current_page' => 'product_categories',
@@ -6810,8 +6815,10 @@ class Admin extends Controller {
 
     // E-Commerce Orders Log
     public function orders() {
+        if (!is_file(APPPATH . 'Views/admin/orders.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $orderModel = $this->model('OrderModel');
         $orders = $orderModel->getOrders();
+        if (!is_file(APPPATH . 'Views/admin/orders.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/orders', [
             'orders' => $orders,
             'current_page' => 'orders',
@@ -6820,6 +6827,7 @@ class Admin extends Controller {
     }
 
     public function order_detail($id) {
+        if (!is_file(APPPATH . 'Views/admin/order_detail.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $orderModel = $this->model('OrderModel');
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['status'])) {
             $orderModel->updateOrderStatus($id, $_POST['status']);
@@ -6828,6 +6836,7 @@ class Admin extends Controller {
         }
         $order = $orderModel->getOrderById($id);
         $items = $orderModel->getOrderItems($id);
+        if (!is_file(APPPATH . 'Views/admin/order_detail.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/order_detail', [
             'order' => $order,
             'items' => $items,
@@ -6962,6 +6971,7 @@ class Admin extends Controller {
         $adminModel = $this->model('AdminModel');
         $charges = $adminModel->getDeliveryCharges();
         
+        if (!is_file(APPPATH . 'Views/admin/delivery_charges.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/delivery_charges', [
             'title' => 'Delivery Charges',
             'charges' => $charges,
@@ -6983,6 +6993,7 @@ class Admin extends Controller {
                 exit;
             }
         }
+        if (!is_file(APPPATH . 'Views/admin/add_delivery_charge.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/add_delivery_charge', [
             'title' => 'Add Delivery Charge',
             'current_page' => 'delivery_charges',
@@ -7004,6 +7015,7 @@ class Admin extends Controller {
             }
         }
         $charge_rule = $adminModel->getDeliveryChargeById($id);
+        if (!is_file(APPPATH . 'Views/admin/edit_delivery_charge.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/edit_delivery_charge', [
             'title' => 'Edit Delivery Charge',
             'charge' => $charge_rule,
@@ -7958,6 +7970,7 @@ class Admin extends Controller {
      * MODULES (মডিউল) MANAGEMENT
      * ------------------------------------------------------------------------- */
     public function modules() {
+        if (!is_file(APPPATH . 'Views/admin/modules.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $modules = $this->adminModel->getModules();
         $data = [
             'title' => 'Modules (মডিউল)',
@@ -7965,10 +7978,12 @@ class Admin extends Controller {
             'current_page' => 'modules',
             'modules' => $modules
         ];
+        if (!is_file(APPPATH . 'Views/admin/modules.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/modules', $data);
     }
 
     public function add_module() {
+        if (!is_file(APPPATH . 'Views/admin/add_module.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $title = trim($_POST['title'] ?? '');
             $icon = trim($_POST['icon'] ?? 'fas fa-cube');
@@ -7996,10 +8011,12 @@ class Admin extends Controller {
             'settings' => $this->siteSettings,
             'current_page' => 'modules'
         ];
+        if (!is_file(APPPATH . 'Views/admin/add_module.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/add_module', $data);
     }
 
     public function edit_module($id = null) {
+        if (!is_file(APPPATH . 'Views/admin/edit_module.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         if (!$id) {
             header('Location: ' . URLROOT . '/admin/modules');
             exit;
@@ -8039,6 +8056,7 @@ class Admin extends Controller {
             'current_page' => 'modules',
             'module' => $module
         ];
+        if (!is_file(APPPATH . 'Views/admin/edit_module.php')) { header('Location: ' . URLROOT . '/admin'); exit; }
         $this->view('admin/edit_module', $data);
     }
 

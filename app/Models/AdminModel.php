@@ -2702,7 +2702,7 @@ class AdminModel extends Model {
         $params = [];
 
         if ($only_bookmarks && $user_id) {
-            $sql .= " INNER JOIN user_question_bookmarks b ON q.id = b.question_id AND b.user_id = :b_user_id";
+            $sql .= " INNER JOIN customer_bookmarked_questions b ON q.id = b.question_id AND b.user_id = :b_user_id";
             $params['b_user_id'] = $user_id;
         }
 
@@ -2734,7 +2734,7 @@ class AdminModel extends Model {
         $params = [];
 
         if ($only_bookmarks && $user_id) {
-            $sql .= " INNER JOIN user_question_bookmarks b ON q.id = b.question_id AND b.user_id = :b_user_id";
+            $sql .= " INNER JOIN customer_bookmarked_questions b ON q.id = b.question_id AND b.user_id = :b_user_id";
             $params['b_user_id'] = $user_id;
         }
 

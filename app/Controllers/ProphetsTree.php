@@ -10,6 +10,7 @@ use App\Models\AdminModel;
 class ProphetsTree extends Controller {
 
     public function index() {
+        if (!is_file(APPPATH . 'Views/home/module_detail.php')) { header('Location: ' . URLROOT); exit; }
         $moduleModel = new ModuleModel();
         $prophetsTreeModel = new ProphetsTreeModel();
         $postModel = new PostModel();
@@ -37,6 +38,10 @@ class ProphetsTree extends Controller {
             'recent_posts'     => $postModel->getAllPosts(5)
         ];
 
+        if (!is_file(APPPATH . 'Views/home/module_detail.php')) {
+            header('Location: ' . URLROOT);
+            exit;
+        }
         return $this->view('home/module_detail', $data);
     }
 }

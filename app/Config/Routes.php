@@ -28,8 +28,6 @@ $routes->get('posts/(:any)', 'Home::redirectBlog/$1');
 // Public author profile page (username based)
 $routes->get('author/(:segment)', 'Home::author/$1');
 
-$routes->get('home/module/(:any)', 'Home::module/$1');
-$routes->get('module/(:any)', 'Home::module/$1');
 $routes->get('sirat', 'Home::sirat');
 $routes->get('seerah', 'Home::sirat');
 $routes->get('prophets-tree', 'ProphetsTree::index');
