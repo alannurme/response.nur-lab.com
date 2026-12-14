@@ -660,6 +660,15 @@ if (!function_exists('resolve_blog_image')) {
             text-align: justify !important;
             text-align-last: left !important;
         }
+        /* MOBILE ONLY. The main post title fills the full width too. */
+        .post-content-title {
+            text-align: justify !important;
+            text-align-last: left !important;
+            text-wrap: wrap !important;
+            word-spacing: normal !important;
+            letter-spacing: normal !important;
+            overflow-wrap: break-word !important;
+        }
         /* MOBILE ONLY. Justified headings, but the last line is not stretched
            and the lines are NOT balanced: balancing shortens every line, and
            justify then has to spread that missing width as gaps between words. */
