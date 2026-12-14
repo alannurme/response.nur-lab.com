@@ -8246,6 +8246,266 @@ class Admin extends Controller {
         exit;
     }
 
+    // ==========================================
+    // Book Writing Management
+    // ==========================================
+    private function handleBookFileUpload($fieldName = 'book_file') {
+        if (empty($_FILES[$fieldName]) || $_FILES[$fieldName]['error'] === UPLOAD_ERR_NO_FILE) {
+            return ['error' => 'Please select a PDF, DOC, or DOCX file to upload.'];
+        }
+        $file = $_FILES[$fieldName];
+        if ($file['error'] !== UPLOAD_ERR_OK) {
+            return ['error' => 'File upload failed (error code: ' . (int)$file['error'] . ').'];
+        }
+        $maxBytes = 50 * 1024 * 1024; // 50 MB
+        if ((int)$file['size'] <= 0 || (int)$file['size'] > $maxBytes) {
+            return ['error' => 'File size must be between 1 byte and 50 MB.'];
+        }
+        $originalName = basename($file['name'] ?? 'book');
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $allowedExt = ['pdf', 'doc', 'docx'];
+        if (!in_array($ext, $allowedExt, true)) {
+            return ['error' => 'Only PDF, DOC, and DOCX files are allowed.'];
+        }
+
+        // Basic magic-byte check to prevent disguised executables/HTML
+        $head = @file_get_contents($file['tmp_name'], false, null, 0, 8);
+        if ($head === false) {
+            return ['error' => 'Could not read uploaded file.'];
+        }
+        if ($ext === 'pdf' && strpos($head, '%PDF') !== 0) {
+            return ['error' => 'Invalid PDF file signature.'];
+        }
+        if ($ext === 'docx' && strpos($head, "PK\x03\x04") !== 0) {
+            return ['error' => 'Invalid DOCX file signature.'];
+        }
+
+        $uploadDir = FCPATH . 'uploads/books/';
+        if (!is_dir($uploadDir)) {
+            @mkdir($uploadDir, 0755, true);
+        }
+        if (!file_exists($uploadDir . 'index.html')) {
+            @file_put_contents($uploadDir . 'index.html', '');
+        }
+
+        $baseSlug = preg_replace('/[^a-zA-Z0-9_-]+/', '-', pathinfo($originalName, PATHINFO_FILENAME));
+        $baseSlug = trim((string)$baseSlug, '-');
+        if ($baseSlug === '') {
+            $baseSlug = 'book';
+        }
+        $baseSlug = substr($baseSlug, 0, 60);
+        $newName = time() . '_' . bin2hex(random_bytes(4)) . '_' . $baseSlug . '.' . $ext;
+        $destPath = $uploadDir . $newName;
+
+        $moved = @move_uploaded_file($file['tmp_name'], $destPath);
+        if (!$moved && is_file($file['tmp_name'])) {
+            $moved = @copy($file['tmp_name'], $destPath);
+        }
+        if (!$moved) {
+            return ['error' => 'Failed to save uploaded file on server.'];
+        }
+
+        return [
+            'file_path'     => 'uploads/books/' . $newName,
+            'original_name' => $originalName,
+            'file_type'     => $ext,
+            'file_size'     => (int)$file['size'],
+        ];
+    }
+
+    public function book_writing() {
+        $adminModel = $this->model('AdminModel');
+        $books = $adminModel->getBooks();
+        $this->view('admin/book_writing', [
+            'books'        => $books,
+            'current_page' => 'book_writing',
+            'settings'     => $this->siteSettings,
+        ]);
+    }
+
+    public function add_book() {
+        $adminModel = $this->model('AdminModel');
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $title       = trim($_POST['title'] ?? '');
+            $author      = trim($_POST['author'] ?? '');
+            $category    = trim($_POST['category'] ?? '');
+            $description = trim($_POST['description'] ?? '');
+            $coverImage  = trim($_POST['cover_image'] ?? '');
+            $status      = in_array($_POST['status'] ?? '', ['published', 'draft'], true) ? $_POST['status'] : 'published';
+
+            if ($title === '') {
+                $_SESSION['book_error'] = 'Book title is required.';
+                header('Location: ' . URLROOT . '/admin/add_book');
+                exit;
+            }
+
+            $upload = $this->handleBookFileUpload('book_file');
+            if (!empty($upload['error'])) {
+                $_SESSION['book_error'] = $upload['error'];
+                header('Location: ' . URLROOT . '/admin/add_book');
+                exit;
+            }
+
+            $data = [
+                'title'         => $title,
+                'author'        => $author,
+                'category'      => $category,
+                'description'   => $description,
+                'file_path'     => $upload['file_path'],
+                'original_name' => $upload['original_name'],
+                'file_type'     => $upload['file_type'],
+                'file_size'     => $upload['file_size'],
+                'cover_image'   => $coverImage,
+                'status'        => $status,
+            ];
+
+            if ($adminModel->addBook($data)) {
+                $_SESSION['book_success'] = 'Book uploaded successfully!';
+                header('Location: ' . URLROOT . '/admin/book_writing');
+                exit;
+            } else {
+                @unlink(FCPATH . $upload['file_path']);
+                $_SESSION['book_error'] = 'Database error while saving the book.';
+                header('Location: ' . URLROOT . '/admin/add_book');
+                exit;
+            }
+        }
+
+        $this->view('admin/add_book', [
+            'current_page' => 'add_book',
+            'settings'     => $this->siteSettings,
+        ]);
+    }
+
+    public function edit_book($id) {
+        $adminModel = $this->model('AdminModel');
+        $book = $adminModel->getBookById($id);
+        if (!$book) {
+            $_SESSION['book_error'] = 'Book not found.';
+            header('Location: ' . URLROOT . '/admin/book_writing');
+            exit;
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $title       = trim($_POST['title'] ?? '');
+            $author      = trim($_POST['author'] ?? '');
+            $category    = trim($_POST['category'] ?? '');
+            $description = trim($_POST['description'] ?? '');
+            $coverImage  = trim($_POST['cover_image'] ?? '');
+            $status      = in_array($_POST['status'] ?? '', ['published', 'draft'], true) ? $_POST['status'] : 'published';
+
+            if ($title === '') {
+                $_SESSION['book_error'] = 'Book title is required.';
+                header('Location: ' . URLROOT . '/admin/edit_book/' . (int)$id);
+                exit;
+            }
+
+            $filePath     = $book['file_path'];
+            $originalName = $book['original_name'];
+            $fileType     = $book['file_type'];
+            $fileSize     = (int)$book['file_size'];
+            $newUploaded  = false;
+
+            if (!empty($_FILES['book_file']) && $_FILES['book_file']['error'] !== UPLOAD_ERR_NO_FILE) {
+                $upload = $this->handleBookFileUpload('book_file');
+                if (!empty($upload['error'])) {
+                    $_SESSION['book_error'] = $upload['error'];
+                    header('Location: ' . URLROOT . '/admin/edit_book/' . (int)$id);
+                    exit;
+                }
+                $filePath     = $upload['file_path'];
+                $originalName = $upload['original_name'];
+                $fileType     = $upload['file_type'];
+                $fileSize     = $upload['file_size'];
+                $newUploaded  = true;
+            }
+
+            $data = [
+                'title'         => $title,
+                'author'        => $author,
+                'category'      => $category,
+                'description'   => $description,
+                'file_path'     => $filePath,
+                'original_name' => $originalName,
+                'file_type'     => $fileType,
+                'file_size'     => $fileSize,
+                'cover_image'   => $coverImage,
+                'status'        => $status,
+            ];
+
+            if ($adminModel->updateBook($id, $data)) {
+                if ($newUploaded && !empty($book['file_path']) && $book['file_path'] !== $filePath) {
+                    $oldFull = FCPATH . ltrim($book['file_path'], '/');
+                    if (is_file($oldFull)) {
+                        @unlink($oldFull);
+                    }
+                }
+                $_SESSION['book_success'] = 'Book updated successfully!';
+                header('Location: ' . URLROOT . '/admin/book_writing');
+                exit;
+            } else {
+                if ($newUploaded) {
+                    @unlink(FCPATH . $filePath);
+                }
+                $_SESSION['book_error'] = 'Failed to update book.';
+            }
+        }
+
+        $this->view('admin/edit_book', [
+            'book'         => $book,
+            'current_page' => 'book_writing',
+            'settings'     => $this->siteSettings,
+        ]);
+    }
+
+    public function delete_book($id) {
+        $adminModel = $this->model('AdminModel');
+        $book = $adminModel->getBookById($id);
+        if ($book && $adminModel->deleteBook($id)) {
+            if (!empty($book['file_path'])) {
+                $full = FCPATH . ltrim($book['file_path'], '/');
+                if (is_file($full)) {
+                    @unlink($full);
+                }
+            }
+            $_SESSION['book_success'] = 'Book deleted successfully!';
+        } else {
+            $_SESSION['book_error'] = 'Failed to delete book.';
+        }
+        header('Location: ' . URLROOT . '/admin/book_writing');
+        exit;
+    }
+
+    public function download_book($id) {
+        $adminModel = $this->model('AdminModel');
+        $book = $adminModel->getBookById($id);
+        if (!$book || empty($book['file_path'])) {
+            header('HTTP/1.1 404 Not Found');
+            exit('Book file not found.');
+        }
+        $fullPath = FCPATH . ltrim($book['file_path'], '/');
+        if (!is_file($fullPath)) {
+            header('HTTP/1.1 404 Not Found');
+            exit('File missing on disk.');
+        }
+
+        $ext = strtolower((string)($book['file_type'] ?? pathinfo($fullPath, PATHINFO_EXTENSION)));
+        $mimeMap = [
+            'pdf'  => 'application/pdf',
+            'doc'  => 'application/msword',
+            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        ];
+        $mime = $mimeMap[$ext] ?? 'application/octet-stream';
+        $downloadName = !empty($book['original_name']) ? basename($book['original_name']) : basename($fullPath);
+        $disposition = (!empty($_GET['view']) && $ext === 'pdf') ? 'inline' : 'attachment';
+
+        header('Content-Type: ' . $mime);
+        header('Content-Disposition: ' . $disposition . '; filename="' . str_replace('"', '', $downloadName) . '"');
+        header('Content-Length: ' . filesize($fullPath));
+        readfile($fullPath);
+        exit;
+    }
+
     /**
      * Dedicated CORS-enabled Image Proxy & PNG Converter for Clipboard Copy
      * Resolves local files, Google Drive mappings/URLs, and external image URLs,

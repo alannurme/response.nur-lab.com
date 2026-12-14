@@ -3380,5 +3380,116 @@ class AdminModel extends Model {
             return false;
         }
     }
+
+    // ==========================================
+    // Book Writing Management
+    // ==========================================
+    public function initBooksTable() {
+        try {
+            $this->db->query("
+                CREATE TABLE IF NOT EXISTS `books` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `title` VARCHAR(255) NOT NULL,
+                    `author` VARCHAR(255) DEFAULT NULL,
+                    `category` VARCHAR(150) DEFAULT NULL,
+                    `description` TEXT DEFAULT NULL,
+                    `file_path` VARCHAR(500) NOT NULL,
+                    `original_name` VARCHAR(255) DEFAULT NULL,
+                    `file_type` VARCHAR(20) DEFAULT NULL,
+                    `file_size` BIGINT DEFAULT 0,
+                    `cover_image` VARCHAR(500) DEFAULT NULL,
+                    `status` ENUM('published', 'draft') DEFAULT 'published',
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+            ");
+        } catch (\Throwable $e) {}
+    }
+
+    public function getBooks() {
+        $this->initBooksTable();
+        try {
+            $stmt = $this->db->query("SELECT * FROM books ORDER BY id DESC");
+            return $stmt->fetchAll();
+        } catch (\Throwable $e) {
+            return [];
+        }
+    }
+
+    public function getBookById($id) {
+        $this->initBooksTable();
+        try {
+            $stmt = $this->db->prepare("SELECT * FROM books WHERE id = :id");
+            $stmt->execute(['id' => (int)$id]);
+            return $stmt->fetch();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function addBook($data) {
+        $this->initBooksTable();
+        try {
+            $stmt = $this->db->prepare("INSERT INTO books (title, author, category, description, file_path, original_name, file_type, file_size, cover_image, status) VALUES (:title, :author, :category, :description, :file_path, :original_name, :file_type, :file_size, :cover_image, :status)");
+            $res = $stmt->execute([
+                'title' => $data['title'],
+                'author' => !empty($data['author']) ? $data['author'] : null,
+                'category' => !empty($data['category']) ? $data['category'] : null,
+                'description' => !empty($data['description']) ? $data['description'] : null,
+                'file_path' => $data['file_path'],
+                'original_name' => $data['original_name'] ?? null,
+                'file_type' => $data['file_type'] ?? null,
+                'file_size' => isset($data['file_size']) ? (int)$data['file_size'] : 0,
+                'cover_image' => !empty($data['cover_image']) ? $data['cover_image'] : null,
+                'status' => in_array($data['status'] ?? '', ['published', 'draft']) ? $data['status'] : 'published',
+            ]);
+            if ($res) {
+                \App\Helpers\Cache::clear();
+            }
+            return $res;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    public function updateBook($id, $data) {
+        $this->initBooksTable();
+        try {
+            $stmt = $this->db->prepare("UPDATE books SET title = :title, author = :author, category = :category, description = :description, file_path = :file_path, original_name = :original_name, file_type = :file_type, file_size = :file_size, cover_image = :cover_image, status = :status WHERE id = :id");
+            $res = $stmt->execute([
+                'id' => (int)$id,
+                'title' => $data['title'],
+                'author' => !empty($data['author']) ? $data['author'] : null,
+                'category' => !empty($data['category']) ? $data['category'] : null,
+                'description' => !empty($data['description']) ? $data['description'] : null,
+                'file_path' => $data['file_path'],
+                'original_name' => $data['original_name'] ?? null,
+                'file_type' => $data['file_type'] ?? null,
+                'file_size' => isset($data['file_size']) ? (int)$data['file_size'] : 0,
+                'cover_image' => !empty($data['cover_image']) ? $data['cover_image'] : null,
+                'status' => in_array($data['status'] ?? '', ['published', 'draft']) ? $data['status'] : 'published',
+            ]);
+            if ($res) {
+                \App\Helpers\Cache::clear();
+            }
+            return $res;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    public function deleteBook($id) {
+        $this->initBooksTable();
+        try {
+            $stmt = $this->db->prepare("DELETE FROM books WHERE id = :id");
+            $res = $stmt->execute(['id' => (int)$id]);
+            if ($res) {
+                \App\Helpers\Cache::clear();
+            }
+            return $res;
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
 }
 

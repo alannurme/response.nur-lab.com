@@ -1109,6 +1109,22 @@ if (empty($current_page)) {
                     </div>
                 </div>
 
+                <?php $book_writing_active = in_array($current_page, ['book_writing', 'add_book', 'edit_book']); ?>
+                <div class="dropdown-wrapper">
+                    <div class="nav-item has-dropdown <?= $book_writing_active ? 'active' : '' ?>">
+                        <i class="fas fa-book" style="color: #2563eb;"></i><span>Book Writing</span>
+                        <i class="fas fa-chevron-down dropdown-arrow"></i>
+                    </div>
+                    <div class="dropdown-content" <?= $book_writing_active ? 'style="display: block;"' : '' ?>>
+                        <a href="<?= URLROOT ?>/admin/book_writing" class="<?= $current_page == 'book_writing' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-list"></i> All Books
+                        </a>
+                        <a href="<?= URLROOT ?>/admin/add_book" class="<?= $current_page == 'add_book' ? 'active-sub' : '' ?>">
+                            <i class="fas fa-upload"></i> Upload Book
+                        </a>
+                    </div>
+                </div>
+
                 <?php $scripture_active = in_array($current_page, ['quran_manage', 'hadith_manage']); ?>
                 <div class="dropdown-wrapper">
                     <div class="nav-item has-dropdown <?= $scripture_active ? 'active' : '' ?>">

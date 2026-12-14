@@ -192,6 +192,13 @@ $routes->match(['GET', 'POST'], 'admin/add_seerah_book', 'Admin::add_seerah_book
 $routes->match(['GET', 'POST'], 'admin/edit_seerah_book/(:num)', 'Admin::edit_seerah_book/$1');
 $routes->match(['GET', 'POST'], 'admin/delete_seerah_book/(:num)', 'Admin::delete_seerah_book/$1');
 
+// Book Writing Routes
+$routes->get('admin/book_writing', 'Admin::book_writing');
+$routes->match(['GET', 'POST'], 'admin/add_book', 'Admin::add_book');
+$routes->match(['GET', 'POST'], 'admin/edit_book/(:num)', 'Admin::edit_book/$1');
+$routes->match(['GET', 'POST'], 'admin/delete_book/(:num)', 'Admin::delete_book/$1');
+$routes->get('admin/download_book/(:num)', 'Admin::download_book/$1');
+
 // Records Routes
 $routes->match(['GET', 'POST'], 'admin/records', 'Admin::records');
 $routes->get('admin/records_add', 'Admin::records_add');
