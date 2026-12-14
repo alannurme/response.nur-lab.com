@@ -392,6 +392,20 @@ if (!function_exists('resolve_blog_image')) {
         border-left: 3px solid #cbd5e1;
     }
 
+    /* Headings are short blocks: justifying them stretches words into huge gaps. */
+    .post-body h1,
+    .post-body h2,
+    .post-body h3,
+    .post-body h4,
+    .post-body h5,
+    .post-body h6 {
+        text-align: left !important;
+        text-align-last: left !important;
+        text-wrap: balance;
+        word-break: normal;
+        overflow-wrap: break-word;
+    }
+
     .post-body p { 
         margin-bottom: 20px; 
         text-align: justify;
@@ -651,6 +665,31 @@ if (!function_exists('resolve_blog_image')) {
         .post-body {
             font-size: 18px !important;
             line-height: 1.9 !important;
+        }
+        /* MOBILE TYPOGRAPHY: justified text on a narrow screen opens big rivers
+           between words, so body copy and list items go ragged-right here. */
+        .post-body,
+        .post-body p,
+        .post-body li,
+        .post-body div {
+            text-align: left !important;
+            text-align-last: left !important;
+        }
+        .post-body h2 {
+            font-size: 1.35em !important;
+            line-height: 1.45 !important;
+            margin-top: 30px !important;
+            margin-bottom: 16px !important;
+        }
+        .post-body h3 {
+            font-size: 1.2em !important;
+            line-height: 1.5 !important;
+            margin-top: 26px !important;
+            margin-bottom: 14px !important;
+        }
+        .post-body h4 {
+            font-size: 1.08em !important;
+            line-height: 1.55 !important;
         }
         .post-meta {
             flex-wrap: wrap;
