@@ -645,7 +645,7 @@ if (!function_exists('resolve_blog_image')) {
             border-radius: 0 !important;
         }
         .post-content-title {
-            font-size: 1.6rem;
+            font-size: 1.5rem;
             margin-bottom: 15px;
         }
         .post-body {
@@ -659,14 +659,18 @@ if (!function_exists('resolve_blog_image')) {
         .post-body li {
             text-align: justify !important;
             text-align-last: left !important;
+            /* Tighter spacing fits more words per line, so justify has less
+               leftover width to spread out as gaps between words. */
+            word-spacing: -0.10em !important;
+            letter-spacing: -0.01em !important;
         }
         /* MOBILE ONLY. The main post title fills the full width too. */
         .post-content-title {
             text-align: justify !important;
             text-align-last: left !important;
             text-wrap: wrap !important;
-            word-spacing: normal !important;
-            letter-spacing: normal !important;
+            word-spacing: -0.12em !important;
+            letter-spacing: -0.02em !important;
             overflow-wrap: break-word !important;
         }
         /* MOBILE ONLY. Justified headings, but the last line is not stretched
@@ -681,8 +685,8 @@ if (!function_exists('resolve_blog_image')) {
             text-align: justify !important;
             text-align-last: left !important;
             text-wrap: wrap !important;
-            word-spacing: normal !important;
-            letter-spacing: normal !important;
+            word-spacing: -0.12em !important;
+            letter-spacing: -0.02em !important;
             word-break: normal !important;
             overflow-wrap: break-word !important;
         }
