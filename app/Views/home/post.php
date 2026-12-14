@@ -392,22 +392,6 @@ if (!function_exists('resolve_blog_image')) {
         border-left: 3px solid #cbd5e1;
     }
 
-    /* Headings stay justified, but the last line is never stretched and the
-       lines are balanced, so the gaps between words stay small and even. */
-    .post-body h1,
-    .post-body h2,
-    .post-body h3,
-    .post-body h4,
-    .post-body h5,
-    .post-body h6 {
-        text-align: justify !important;
-        text-align-last: left !important;
-        text-wrap: balance;
-        word-spacing: normal;
-        word-break: normal;
-        overflow-wrap: break-word;
-    }
-
     .post-body p { 
         margin-bottom: 20px; 
         text-align: justify;
@@ -676,8 +660,24 @@ if (!function_exists('resolve_blog_image')) {
             text-align: justify !important;
             text-align-last: left !important;
         }
-        /* Mobile headings: a little smaller so more words fit on each line and
-           the justified gaps stay tight. */
+        /* MOBILE ONLY. Justified headings, but the last line is not stretched
+           and the lines are NOT balanced: balancing shortens every line, and
+           justify then has to spread that missing width as gaps between words. */
+        .post-body h1,
+        .post-body h2,
+        .post-body h3,
+        .post-body h4,
+        .post-body h5,
+        .post-body h6 {
+            text-align: justify !important;
+            text-align-last: left !important;
+            text-wrap: wrap !important;
+            word-spacing: normal !important;
+            letter-spacing: normal !important;
+            word-break: normal !important;
+            overflow-wrap: break-word !important;
+        }
+        /* A little smaller so more words fit on each line. */
         .post-body h2 {
             font-size: 1.25em !important;
             line-height: 1.42 !important;
