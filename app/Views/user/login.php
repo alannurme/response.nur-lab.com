@@ -7,7 +7,7 @@
                 <i class="fas fa-user-circle"></i>
             </div>
             <h2 style="margin: 0; font-size: 1.5rem; font-weight: 800; color: #ffffff;">ইউজার লগইন</h2>
-            <p style="margin: 6px 0 0; font-size: 0.9rem; color: #a7f3d0;">আপনার কুরআন-হাদিস বুকমার্ক, নোট ও হিফয অগ্রগতি সিঙ্ক রাখতে লগইন করুন</p>
+            <p style="margin: 6px 0 0; font-size: 0.9rem; color: #a7f3d0;">আপনার ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন</p>
         </div>
 
         <?php if (!empty($data['error'])): ?>
@@ -16,16 +16,22 @@
             </div>
         <?php endif; ?>
 
+        <?php if (!empty($data['success'])): ?>
+            <div style="background: rgba(16,185,129,0.2); border: 1px solid #10b981; color: #a7f3d0; padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; font-weight: 600;">
+                <i class="fas fa-check-circle"></i> <?= htmlspecialchars($data['success']) ?>
+            </div>
+        <?php endif; ?>
+
         <form action="<?= URLROOT ?>/user/login" method="POST">
             <?= csrf_field() ?>
             <input type="hidden" name="redirect" value="<?= htmlspecialchars($data['redirect'] ?? '') ?>">
             <div style="margin-bottom: 14px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">মোবাইল নম্বর অথবা ইমেইল</label>
-                <input type="text" name="identifier" required placeholder="017... অথবা email@example.com" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">ইমেইল ঠিকানা *</label>
+                <input type="email" name="identifier" required placeholder="email@example.com" autocomplete="email" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
             </div>
             <div style="margin-bottom: 20px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">পাসওয়ার্ড</label>
-                <input type="password" name="password" required placeholder="আপনার পাসওয়ার্ড" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">পাসওয়ার্ড *</label>
+                <input type="password" name="password" required placeholder="আপনার পাসওয়ার্ড" autocomplete="current-password" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
             </div>
             <button type="submit" style="width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: 800; font-size: 1rem; cursor: pointer; font-family: 'Hind Siliguri', sans-serif;">
                 <i class="fas fa-sign-in-alt"></i> লগইন করুন
@@ -33,7 +39,7 @@
         </form>
 
         <div style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: #cbd5e1;">
-            নতুন ব্যবহারকারী? <a href="<?= URLROOT ?>/user/register" style="color: #fef08a; font-weight: 700; text-decoration: underline;">অ্যাকাউন্ট তৈরি করুন</a>
+            নতুন ব্যবহারকারী? <a href="<?= URLROOT ?>/user/register<?= !empty($data['redirect']) ? ('?redirect=' . urlencode($data['redirect'])) : '' ?>" style="color: #fef08a; font-weight: 700; text-decoration: underline;">অ্যাকাউন্ট তৈরি করুন</a>
         </div>
     </div>
 </div>

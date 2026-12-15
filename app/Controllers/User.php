@@ -19,6 +19,14 @@ class User extends Controller {
     private function ensureCustomerTable() {
         require_once APPPATH . 'Helpers/UserSyncHelper.php';
         \App\Helpers\UserSyncHelper::ensureTables();
+        try {
+            $db = \Config\Database::pdoConnect();
+            $cols = $db->query("SHOW COLUMNS FROM customer_users")->fetchAll(\PDO::FETCH_COLUMN);
+            if (!in_array('username', $cols, true)) {
+                $db->exec("ALTER TABLE customer_users ADD COLUMN username VARCHAR(80) NULL UNIQUE AFTER name");
+            }
+            $db->exec("ALTER TABLE customer_users MODIFY COLUMN phone VARCHAR(20) NULL DEFAULT NULL");
+        } catch (\Throwable $e) {}
     }
 
     private function getLoggedInUserId() {
@@ -55,14 +63,14 @@ class User extends Controller {
         unset($_SESSION['user_flash_success']);
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $identifier = trim((string)($_POST['identifier'] ?? ''));
+            $identifier = trim((string)($_POST['identifier'] ?? $_POST['email'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
-            if ($identifier === '' || $password === '') {
-                $error = 'দয়া করে মোবাইল নম্বর/ইমেইল এবং পাসওয়ার্ড দিন।';
+            if ($identifier === '' || !filter_var($identifier, FILTER_VALIDATE_EMAIL) || $password === '') {
+                $error = 'দয়া করে সঠিক ইমেইল ঠিকানা এবং পাসওয়ার্ড দিন।';
             } else {
                 $db = \Config\Database::pdoConnect();
-                $st = $db->prepare("SELECT * FROM customer_users WHERE phone = ? OR email = ? LIMIT 1");
-                $st->execute([$identifier, $identifier]);
+                $st = $db->prepare("SELECT * FROM customer_users WHERE email = ? LIMIT 1");
+                $st->execute([$identifier]);
                 $user = $st->fetch(\PDO::FETCH_ASSOC);
                 $passOk = false;
                 if ($user) {
@@ -76,7 +84,7 @@ class User extends Controller {
                     }
                 }
                 if (!$user || !$passOk) {
-                    $error = 'ভুল মোবাইল নম্বর/ইমেইল অথবা পাসওয়ার্ড!';
+                    $error = 'ভুল ইমেইল অথবা পাসওয়ার্ড!';
                 } elseif (!empty($user['is_banned'])) {
                     $error = 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।';
                 } else {
@@ -114,32 +122,36 @@ class User extends Controller {
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $name     = trim((string)($_POST['name'] ?? ''));
-            $phone    = trim((string)($_POST['phone'] ?? ''));
+            $username = strtolower(trim((string)($_POST['username'] ?? '')));
             $email    = trim((string)($_POST['email'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
+            $phone    = null;
 
-            if ($name === '' || $phone === '' || strlen($password) < 4) {
-                $error = 'নাম, মোবাইল নম্বর এবং কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।';
-            } elseif ($verifyOn && ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
-                $error = 'ইমেইল ভেরিফিকেশন চালু আছে — অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন।';
+            if ($name === '' || $username === '' || $email === '' || strlen($password) < 4) {
+                $error = 'নাম, ইউজারনেম, ইমেইল এবং কমপক্ষে ৪ অক্ষরের পাসওয়ার্ড দিন।';
+            } elseif (!preg_match('/^[a-z0-9_-]{3,40}$/', $username)) {
+                $error = 'ইউজারনেম ৩–৪০ অক্ষরের মধ্যে হতে হবে (শুধু ইংরেজি ছোট হাতের অক্ষর, সংখ্যা, - এবং _)।';
+            } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $error = 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা দিন।';
             } else {
                 $client_ip = $_SERVER['HTTP_CLIENT_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? $_SERVER['REMOTE_ADDR'] ?? null;
                 if ($client_ip && strpos($client_ip, ',') !== false) {
                     $client_ip = trim(explode(',', $client_ip)[0]);
                 }
                 $db = \Config\Database::pdoConnect();
-
-                if ($verifyOn) {
-                    // Email verification required: hold the registration until the code is confirmed.
-                    $stChk = $db->prepare("SELECT id FROM customer_users WHERE phone = ? OR (email IS NOT NULL AND email = ?) LIMIT 1");
-                    $stChk->execute([$phone, $email]);
-                    if ($stChk->fetchColumn()) {
-                        $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
-                    } else {
+                $stChk = $db->prepare("SELECT id, email, username FROM customer_users WHERE email = ? OR username = ? LIMIT 1");
+                $stChk->execute([$email, $username]);
+                $dup = $stChk->fetch(\PDO::FETCH_ASSOC);
+                if ($dup) {
+                    $error = (strtolower((string)($dup['email'] ?? '')) === strtolower($email)) ? 'এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!' : 'এই ইউজারনেমটি আগেই নেওয়া হয়েছে, অন্য একটি দিন।';
+                } elseif ($verifyOn) {
+                    if (true) {
                         try {
-                            $code = \App\Helpers\EmailVerifyHelper::createCode($email, $name, $phone, password_hash($password, PASSWORD_DEFAULT));
-                            $_SESSION['pending_reg_email'] = $email;
-                            $_SESSION['pending_reg_name']  = $name;
+                            $code = \App\Helpers\EmailVerifyHelper::createCode($email, $name, '', password_hash($password, PASSWORD_DEFAULT));
+                            $_SESSION['pending_reg_email']    = $email;
+                            $_SESSION['pending_reg_name']     = $name;
+                            $_SESSION['pending_reg_username'] = $username;
+                            $_SESSION['pending_reg_redirect'] = trim((string)($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
                             $subject = 'আপনার ভেরিফিকেশন কোড — ' . ($settings['site_title'] ?? 'RESPONSE WITH NUR-LAB');
                             $body    = \App\Helpers\EmailVerifyHelper::buildMessage($name, $code, $settings);
                             $sent    = false;
@@ -159,11 +171,12 @@ class User extends Controller {
                     }
                 } else {
                     try {
-                        $st = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?)");
+                        $st = $db->prepare("INSERT INTO customer_users (name, username, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?, ?)");
                         $st->execute([
                             $name,
-                            $phone,
-                            $email !== '' ? $email : null,
+                            $username,
+                            null,
+                            $email,
                             password_hash($password, PASSWORD_DEFAULT),
                             $client_ip,
                         ]);
@@ -171,9 +184,12 @@ class User extends Controller {
                         $_SESSION['site_user_id'] = $newId;
                         $_SESSION['user_id']      = $newId;
                         $_SESSION['user_name']    = $name;
-                        $_SESSION['user_phone']   = $phone;
+                        $_SESSION['user_username'] = $username;
+                        $_SESSION['user_phone']   = '';
                         $_SESSION['user_email']   = $email;
-                        header('Location: ' . URLROOT . '/user/panel');
+                        $rawRedir = trim((string)($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
+                        $redir = ($rawRedir !== '' && (strpos($rawRedir, URLROOT) === 0 || strpos($rawRedir, '/') === 0)) ? $rawRedir : (URLROOT . '/user/panel');
+                        header('Location: ' . $redir);
                         exit;
                     } catch (\PDOException $e) {
                         $error = 'এই মোবাইল নম্বর বা ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!';
@@ -185,6 +201,7 @@ class User extends Controller {
         $data = $this->baseLayoutData('নতুন অ্যাকাউন্ট তৈরি | Register');
         $data['error'] = $error;
         $data['verify_on'] = $verifyOn;
+        $data['redirect'] = $_POST['redirect'] ?? $_GET['redirect'] ?? '';
         $this->view('user/register', $data);
     }
 
@@ -221,8 +238,9 @@ class User extends Controller {
                         if ($client_ip && strpos($client_ip, ',') !== false) {
                             $client_ip = trim(explode(',', $client_ip)[0]);
                         }
-                        $st = $db->prepare("INSERT INTO customer_users (name, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?)");
-                        $st->execute([$row['name'], $row['phone'], $row['email'], $row['password_hash'], $client_ip]);
+                        $pendingUn = !empty($_SESSION['pending_reg_username']) ? $_SESSION['pending_reg_username'] : null;
+                        $st = $db->prepare("INSERT INTO customer_users (name, username, phone, email, password, ip_address) VALUES (?, ?, ?, ?, ?, ?)");
+                        $st->execute([$row['name'], $pendingUn, null, $row['email'], $row['password_hash'], $client_ip]);
                         $newId = (int)$db->lastInsertId();
                         \App\Helpers\EmailVerifyHelper::clear($email);
                         unset($_SESSION['pending_reg_email'], $_SESSION['pending_reg_name']);

@@ -18,24 +18,25 @@
 
         <form action="<?= URLROOT ?>/user/register" method="POST">
             <?= csrf_field() ?>
+            <input type="hidden" name="redirect" value="<?= htmlspecialchars($data['redirect'] ?? '') ?>">
             <div style="margin-bottom: 13px;">
                 <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">আপনার নাম *</label>
-                <input type="text" name="name" required placeholder="পূর্ণ নাম" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <input type="text" name="name" required placeholder="পূর্ণ নাম" value="<?= htmlspecialchars($_POST['name'] ?? '') ?>" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
             </div>
             <div style="margin-bottom: 13px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">মোবাইল নম্বর *</label>
-                <input type="text" name="phone" required placeholder="017XXXXXXXX" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">ইউজারনেম (Username) *</label>
+                <input type="text" name="username" required minlength="3" maxlength="40" pattern="[a-zA-Z0-9_-]+" placeholder="যেমন: abdullah_99 (ইংরেজি অক্ষর ও সংখ্যা)" value="<?= htmlspecialchars($_POST['username'] ?? '') ?>" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9_-]+/g, '');" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
             </div>
             <div style="margin-bottom: 13px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">ইমেইল <?= !empty($data['verify_on']) ? '*' : '(ঐচ্ছিক)' ?></label>
-                <input type="email" name="email" <?= !empty($data['verify_on']) ? 'required' : '' ?> placeholder="email@example.com" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">ইমেইল ঠিকানা *</label>
+                <input type="email" name="email" required placeholder="email@example.com" autocomplete="email" value="<?= htmlspecialchars($_POST['email'] ?? '') ?>" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
                 <?php if (!empty($data['verify_on'])): ?>
                     <div style="font-size: 0.8rem; color: #6ee7b7; margin-top: 5px;"><i class="fas fa-envelope-circle-check"></i> এই ইমেইলে একটি ৬ সংখ্যার ভেরিফিকেশন কোড পাঠানো হবে। কোড ছাড়া রেজিস্ট্রেশন সম্পন্ন হবে না।</div>
                 <?php endif; ?>
             </div>
             <div style="margin-bottom: 20px;">
                 <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 5px;">পাসওয়ার্ড (কমপক্ষে ৪ অক্ষর) *</label>
-                <input type="password" name="password" required minlength="4" placeholder="পাসওয়ার্ড দিন" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
+                <input type="password" name="password" required minlength="4" placeholder="পাসওয়ার্ড দিন" autocomplete="new-password" style="width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box;">
             </div>
             <button type="submit" style="width: 100%; padding: 12px; border-radius: 10px; border: none; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: 800; font-size: 1rem; cursor: pointer;">
                 <i class="fas fa-user-check"></i> রেজিস্টার করুন
@@ -43,7 +44,7 @@
         </form>
 
         <div style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: #cbd5e1;">
-            আগে থেকেই অ্যাকাউন্ট আছে? <a href="<?= URLROOT ?>/user/login" style="color: #fef08a; font-weight: 700; text-decoration: underline;">লগইন করুন</a>
+            আগে থেকেই অ্যাকাউন্ট আছে? <a href="<?= URLROOT ?>/user/login<?= !empty($data['redirect']) ? ('?redirect=' . urlencode($data['redirect'])) : '' ?>" style="color: #fef08a; font-weight: 700; text-decoration: underline;">লগইন করুন</a>
         </div>
     </div>
 </div>
