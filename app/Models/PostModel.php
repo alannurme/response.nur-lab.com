@@ -224,16 +224,28 @@ class PostModel extends Model {
             return false;
         }
 
-        // 1. Exclude Bots, Spiders, Crawlers & Automated Scrapers
+        // 1. Exclude logged-in admin, prefetch, and bots/scrapers
+        if (!empty($_SESSION['admin_id'])) {
+            return false;
+        }
+        $purpose = strtolower(($_SERVER['HTTP_PURPOSE'] ?? '') . ' ' . ($_SERVER['HTTP_SEC_PURPOSE'] ?? ''));
+        if (strpos($purpose, 'prefetch') !== false || strpos($purpose, 'prerender') !== false) {
+            return false;
+        }
         $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? '';
-        if (empty($userAgent)) {
+        require_once APPPATH . 'Helpers/VisitorTracker.php';
+        if (\App\Helpers\VisitorTracker::isBot($userAgent)) {
             return false;
         }
 
-        // 2. Bot filtering only (exclude empty user agents or automated scrapers)
-        $botRegex = '/(bot|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|twitterbot|telegrambot|linkedinbot|discordbot|skypeuripreview|slackbot|pinterest|googlebot|bingbot|applebot|yandex|duckduckbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|curl|wget|python-requests|headless|chrome-lighthouse|screaming frog|uptimerobot)/i';
-        if (!empty($userAgent) && preg_match($botRegex, $userAgent)) {
-            return false;
+        // 2. 15-minute session cooldown per post to prevent reload inflation
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            $now = time();
+            $lastSeen = (int)($_SESSION['_viewed_posts'][$id] ?? 0);
+            if ($lastSeen > 0 && ($now - $lastSeen) < 900) {
+                return false;
+            }
+            $_SESSION['_viewed_posts'][$id] = $now;
         }
 
         // 3. Increment view in database directly on each visit

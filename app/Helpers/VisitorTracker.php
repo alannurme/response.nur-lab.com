@@ -125,7 +125,7 @@ class VisitorTracker {
 
     public static function isBot($ua) {
         if (empty($ua)) return true;
-        return (bool)preg_match('/(bot|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|twitterbot|telegrambot|linkedinbot|discordbot|skypeuripreview|slackbot|pinterest|googlebot|bingbot|applebot|yandex|duckduckbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|curl|wget|python-requests|headless|lighthouse|uptimerobot)/i', $ua);
+        return (bool)preg_match('/(bot|crawl|spider|slurp|facebookexternalhit|facebot|whatsapp|twitterbot|telegrambot|linkedinbot|discordbot|skypeuripreview|slackbot|pinterest|googlebot|bingbot|bingpreview|applebot|yandex|duckduckbot|baiduspider|semrushbot|ahrefsbot|mj12bot|dotbot|petalbot|bytespider|gptbot|chatgpt-user|claudebot|anthropic|perplexitybot|ccbot|meta-externalagent|amazonbot|ia_archiver|curl|wget|python-requests|powershell|go-http-client|java\/|okhttp|axios|node-fetch|guzzle|postman|insomnia|playwright|puppeteer|selenium|phantomjs|headless|lighthouse|screaming frog|uptimerobot|zgrab|censys|shodan|masscan|nmap|nikto|sqlmap)/i', $ua);
     }
 
     public static function parseUserAgent($ua) {
@@ -221,8 +221,21 @@ class VisitorTracker {
 
     public static function trackVisit() {
         try {
+            // Do not count logged-in admin browsing as public traffic
+            if (!empty($_SESSION['admin_id'])) {
+                return 0;
+            }
+            // Ignore browser prefetch / prerender requests
+            $purpose = strtolower(($_SERVER['HTTP_PURPOSE'] ?? '') . ' ' . ($_SERVER['HTTP_SEC_PURPOSE'] ?? ''));
+            if (strpos($purpose, 'prefetch') !== false || strpos($purpose, 'prerender') !== false) {
+                return 0;
+            }
             $uri = $_SERVER['REQUEST_URI'] ?? '/';
             if (strpos($uri, '/admin') !== false || strpos($uri, 'ajax_') !== false || strpos($uri, '/api/') !== false) {
+                return 0;
+            }
+            $pathOnly = strtolower((string)parse_url($uri, PHP_URL_PATH));
+            if (preg_match('/(\/favicon\.ico|\/robots\.txt|\/sitemap\.xml|\.(?:css|js|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|map))$/i', $pathOnly)) {
                 return 0;
             }
             $ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
@@ -232,6 +245,19 @@ class VisitorTracker {
 
             self::ensureTables();
             $ip = self::getClientIp();
+            $normUrl = mb_substr($uri, 0, 490, 'UTF-8');
+
+            // 15-minute cooldown per IP + URL to avoid reload inflation
+            try {
+                $dbCheck = \Config\Database::pdoConnect();
+                $chk = $dbCheck->prepare("SELECT id FROM visitor_logs WHERE ip_address = :ip AND page_url = :url AND visited_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE) ORDER BY id DESC LIMIT 1");
+                $chk->execute(['ip' => $ip, 'url' => $normUrl]);
+                $existingId = (int)$chk->fetchColumn();
+                if ($existingId > 0) {
+                    self::$lastVisitId = $existingId;
+                    return $existingId;
+                }
+            } catch (\Throwable $e) {}
             $geo = self::resolveGeoIp($ip, false);
             $parsed = self::parseUserAgent($ua);
             $ref = $_SERVER['HTTP_REFERER'] ?? '';

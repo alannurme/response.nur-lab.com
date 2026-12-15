@@ -81,11 +81,11 @@
         <div class="hc-label">Total Articles</div>
         <div class="hc-sub"><i class="fas fa-pencil-alt"></i> <?= $data['draft_posts_count'] ?> drafts</div>
     </a>
-    <a href="<?= URLROOT ?>/admin/posts" class="db-hero-card" style="background:linear-gradient(135deg,#059669,#047857)">
+    <a href="<?= URLROOT ?>/admin/visitor_overview" class="db-hero-card" style="background:linear-gradient(135deg,#059669,#047857)">
         <div class="hc-icon"><i class="fas fa-eye"></i></div>
         <div class="hc-val"><?= number_format($data['stats']['total_views']) ?></div>
-        <div class="hc-label">Total Views</div>
-        <div class="hc-sub"><i class="fas fa-bolt"></i> <?= number_format($data['daily_views_chart']['today_views'] ?? 0) ?> views today</div>
+        <div class="hc-label">Total Post Views</div>
+        <div class="hc-sub"><i class="fas fa-bolt"></i> <?= number_format($data['visitor_today'] ?? 0) ?> site visits today (<?= number_format($data['visitor_unique_today'] ?? 0) ?> unique)</div>
     </a>
     <a href="<?= URLROOT ?>/admin/subscribers" class="db-hero-card" style="background:linear-gradient(135deg,#7c3aed,#6d28d9)">
         <div class="hc-icon"><i class="fas fa-users"></i></div>

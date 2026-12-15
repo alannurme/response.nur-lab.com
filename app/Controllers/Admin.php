@@ -414,6 +414,8 @@ class Admin extends Controller {
             'pending_questions_count' => $pendingQuestionsCount,
             'pending_guest_answers_count' => $pendingGuestAnswersCount,
             'daily_views_chart' => $adminModel->getDailyViewsChart(7),
+            'visitor_today' => (int)\Config\Database::pdoConnect()->query("SELECT COUNT(*) FROM visitor_logs WHERE DATE(visited_at) = CURDATE()")->fetchColumn(),
+            'visitor_unique_today' => (int)\Config\Database::pdoConnect()->query("SELECT COUNT(DISTINCT ip_address) FROM visitor_logs WHERE DATE(visited_at) = CURDATE()")->fetchColumn(),
             'search_analytics' => $adminModel->getSearchAnalytics(6),
             'category_views_leaderboard' => $adminModel->getCategoryViewsLeaderboard(6),
             'db_health' => $adminModel->getDatabaseHealth(),
