@@ -1041,7 +1041,6 @@ class User extends Controller {
             if ($gender === '')         { $errors[] = 'লিঙ্গ নির্বাচন করুন।'; }
             if ($nidNumber === '')      { $errors[] = 'জাতীয় পরিচয়পত্র (এনআইডি) নম্বর আবশ্যক।'; }
             elseif (!preg_match('/^[0-9]{10,17}$/', $nidNumber)) { $errors[] = 'এনআইডি নম্বর ১০ থেকে ১৭ সংখ্যার হতে হবে।'; }
-            if ($nidDocUrl === '')      { $errors[] = 'এনআইডি/পরিচয়পত্রের ছবির লিঙ্ক আবশ্যক।'; }
             if ($presentAddress === '') { $errors[] = 'বর্তমান ঠিকানা আবশ্যক।'; }
             if ($education === '')      { $errors[] = 'শিক্ষাগত যোগ্যতা আবশ্যক।'; }
             if ($profession === '')     { $errors[] = 'পেশা আবশ্যক।'; }

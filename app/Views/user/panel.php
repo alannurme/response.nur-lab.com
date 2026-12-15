@@ -1899,12 +1899,7 @@ document.addEventListener('DOMContentLoaded', function () {
                                             <input type="text" name="nid_number" id="av-nid" required maxlength="50" inputmode="numeric" placeholder="১০-১৭ সংখ্যার এনআইডি নম্বর" class="up-prof-input">
                                         </div>
                                         <div>
-                                            <label class="up-prof-label" for="av-nid_file">এনআইডি / পরিচয়পত্রের ছবি <span class="req">*</span></label>
-                                            <input type="file" name="nid_file" id="av-nid_file" accept="image/*,application/pdf" class="up-prof-input up-file-input">
-                                            <small class="up-prof-help">JPG, PNG, WEBP বা PDF — সর্বোচ্চ ৫ মেগাবাইট।</small>
-                                        </div>
-                                        <div class="up-prof-full">
-                                            <label class="up-prof-label" for="av-nid_document_url">অথবা এনআইডি ছবির লিঙ্ক</label>
+                                            <label class="up-prof-label" for="av-nid_document_url">এনআইডি ছবির লিঙ্ক <span class="opt">(ঐচ্ছিক)</span></label>
                                             <input type="text" name="nid_document_url" id="av-nid_document_url" maxlength="500" placeholder="https://drive.google.com/..." class="up-prof-input">
                                         </div>
                                     </div>
