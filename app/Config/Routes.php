@@ -15,7 +15,7 @@ $routes->setAutoRoute(true);
 // Main Routes
 $routes->get('/', 'Home::index');
 $routes->get('sitemap.xml', 'Home::sitemap');
-$routes->get('q&a', 'Home::qa');
+$routes->get('q\x26a', 'Home::qa');
 $routes->get('q%26a', 'Home::qa');
 $routes->get('qa', 'Home::qa');
 $routes->get('p/(:num)', 'Home::redirectPostById/$1');
