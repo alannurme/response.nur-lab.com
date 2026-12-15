@@ -103,6 +103,10 @@ class VisitorTracker {
                     try { $db->exec($sql); } catch (\Throwable $ignore) {}
                 }
             }
+            // Remove legacy pre-seeded demo rows so only real visitor searches appear
+            try {
+                $db->exec("DELETE FROM search_logs WHERE (last_searched_at = '2026-11-29 14:43:12' AND query IN ('নবী মুহাম্মদ','কুরআন ও বিজ্ঞান','মিরাজ সত্য নাকি স্বপ্ন','নারীর অধিকার ও পর্দা','বেদ ও হিন্দু ধর্মতত্ত্ব','ইমাম মাহদী ও দাজ্জাল','বিবর্তনবাদ ও ইসলাম','কালো জাদু ও জিন')) OR (query='নবী মুহাম্মদ' AND hits=128) OR (query='কুরআন ও বিজ্ঞান' AND hits=95) OR (query='মিরাজ সত্য নাকি স্বপ্ন' AND hits=74) OR (query='নারীর অধিকার ও পর্দা' AND hits=62) OR (query='বেদ ও হিন্দু ধর্মতত্ত্ব' AND hits=53) OR (query='ইমাম মাহদী ও দাজ্জাল' AND hits=48) OR (query='বিবর্তনবাদ ও ইসলাম' AND hits=39 AND results_count=0) OR (query='কালো জাদু ও জিন' AND hits=27 AND results_count=0)");
+            } catch (\Throwable $e) {}
             self::$tablesEnsured = true;
         } catch (\Throwable $e) {
             // Silently ignore so frontend never breaks
@@ -196,6 +200,36 @@ class VisitorTracker {
                 }
             }
 
+            // Fallback to ipwho.is (HTTPS) if ip-api.com failed or was rate-limited
+            if ($geo['country'] === 'Unknown' && function_exists('curl_init')) {
+                $ch2 = curl_init("https://ipwho.is/" . urlencode($ip));
+                curl_setopt($ch2, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch2, CURLOPT_TIMEOUT, 2);
+                curl_setopt($ch2, CURLOPT_CONNECTTIMEOUT, 1);
+                $resp2 = curl_exec($ch2);
+                curl_close($ch2);
+                if ($resp2) {
+                    $j2 = json_decode($resp2, true);
+                    if (is_array($j2) && !empty($j2['success'])) {
+                        $geo = [
+                            'country' => $j2['country'] ?? 'Unknown',
+                            'country_code' => $j2['country_code'] ?? '',
+                            'city' => $j2['city'] ?? '',
+                            'isp' => $j2['connection']['isp'] ?? ($j2['connection']['org'] ?? ''),
+                            'is_proxy' => (!empty($j2['security']['proxy']) || !empty($j2['security']['vpn'])) ? 1 : 0,
+                            'lat' => isset($j2['latitude']) ? (float)$j2['latitude'] : null,
+                            'lon' => isset($j2['longitude']) ? (float)$j2['longitude'] : null,
+                            'org_asn' => mb_substr((string)($j2['connection']['asn'] ?? ''), 0, 145, 'UTF-8'),
+                        ];
+                    }
+                }
+            }
+
+            // Only cache successful lookups so failed lookups can retry later
+            if ($geo['country'] === 'Unknown') {
+                return $geo;
+            }
+
             $ins = $db->prepare("
                 INSERT INTO ip_geo_cache (ip_address, country, country_code, city, isp, is_proxy, lat, lon, org_asn)
                 VALUES (:ip, :country, :cc, :city, :isp, :is_proxy, :lat, :lon, :org_asn)
@@ -231,7 +265,7 @@ class VisitorTracker {
                 return 0;
             }
             $uri = $_SERVER['REQUEST_URI'] ?? '/';
-            if (strpos($uri, '/admin') !== false || strpos($uri, 'ajax_') !== false || strpos($uri, '/api/') !== false) {
+            if (strpos($uri, '/admin') !== false || strpos($uri, 'ajax_') !== false || strpos($uri, '/api/') !== false || strpos($uri, 'embed=1') !== false) {
                 return 0;
             }
             $pathOnly = strtolower((string)parse_url($uri, PHP_URL_PATH));
@@ -259,6 +293,11 @@ class VisitorTracker {
                 }
             } catch (\Throwable $e) {}
             $geo = self::resolveGeoIp($ip, false);
+            if (($geo['country'] ?? 'Unknown') === 'Unknown' && !empty($_SERVER['HTTP_CF_IPCOUNTRY']) && preg_match('/^[A-Z]{2}$/', strtoupper($_SERVER['HTTP_CF_IPCOUNTRY']))) {
+                $cc = strtoupper($_SERVER['HTTP_CF_IPCOUNTRY']);
+                $geo['country_code'] = $cc;
+                $geo['country'] = $cc;
+            }
             $parsed = self::parseUserAgent($ua);
             $ref = $_SERVER['HTTP_REFERER'] ?? '';
             $lang = '';
@@ -351,14 +390,21 @@ class VisitorTracker {
     }
 
     public static function trackSearch($query, $resultsCount = 0, $source = 'live_popup') {
+        if (!empty($_SESSION['admin_id'])) return;
+        if (self::isBot($_SERVER['HTTP_USER_AGENT'] ?? '')) return;
         $q = trim((string)$query);
-        if ($q === '' || mb_strlen($q, 'UTF-8') < 1) return;
+        if ($q === '' || mb_strlen($q, 'UTF-8') < 2) return;
 
         try {
             self::ensureTables();
             $db = \Config\Database::pdoConnect();
             $ip = self::getClientIp();
             $geo = self::resolveGeoIp($ip, false);
+            if (($geo['country'] ?? 'Unknown') === 'Unknown' && !empty($_SERVER['HTTP_CF_IPCOUNTRY']) && preg_match('/^[A-Z]{2}$/', strtoupper($_SERVER['HTTP_CF_IPCOUNTRY']))) {
+                $cc = strtoupper($_SERVER['HTTP_CF_IPCOUNTRY']);
+                $geo['country_code'] = $cc;
+                $geo['country'] = $cc;
+            }
             $normQ = mb_strtolower($q, 'UTF-8');
 
             $stmtAgg = $db->prepare("
