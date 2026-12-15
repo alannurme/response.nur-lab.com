@@ -7,7 +7,7 @@
                 <i class="fas fa-user-circle"></i>
             </div>
             <h2 style="margin: 0; font-size: 1.5rem; font-weight: 800; color: #ffffff;">ইউজার লগইন</h2>
-            <p style="margin: 6px 0 0; font-size: 0.9rem; color: #a7f3d0;">আপনার ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন</p>
+            <p style="margin: 6px 0 0; font-size: 0.9rem; color: #a7f3d0;">আপনার ইমেইল অথবা ইউজারনেম ও পাসওয়ার্ড দিয়ে লগইন করুন</p>
         </div>
 
         <?php if (!empty($data['error'])): ?>
@@ -26,8 +26,8 @@
             <?= csrf_field() ?>
             <input type="hidden" name="redirect" value="<?= htmlspecialchars($data['redirect'] ?? '') ?>">
             <div style="margin-bottom: 14px;">
-                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">ইমেইল ঠিকানা *</label>
-                <input type="email" name="identifier" required placeholder="email@example.com" autocomplete="email" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
+                <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">ইমেইল অথবা ইউজারনেম *</label>
+                <input type="text" name="identifier" required placeholder="email@example.com অথবা username" autocomplete="username" style="width: 100%; padding: 11px 14px; border-radius: 10px; border: 1px solid rgba(16,185,129,0.4); background: rgba(2,44,34,0.9); color: #ffffff; outline: none; box-sizing: border-box; font-family: 'Hind Siliguri', sans-serif;">
             </div>
             <div style="margin-bottom: 20px;">
                 <label style="display: block; font-size: 0.88rem; font-weight: 700; color: #a7f3d0; margin-bottom: 6px;">পাসওয়ার্ড *</label>

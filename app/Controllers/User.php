@@ -65,12 +65,12 @@ class User extends Controller {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $identifier = trim((string)($_POST['identifier'] ?? $_POST['email'] ?? ''));
             $password = (string)($_POST['password'] ?? '');
-            if ($identifier === '' || !filter_var($identifier, FILTER_VALIDATE_EMAIL) || $password === '') {
-                $error = 'দয়া করে সঠিক ইমেইল ঠিকানা এবং পাসওয়ার্ড দিন।';
+            if ($identifier === '' || $password === '') {
+                $error = 'দয়া করে ইমেইল অথবা ইউজারনেম এবং পাসওয়ার্ড দিন।';
             } else {
                 $db = \Config\Database::pdoConnect();
-                $st = $db->prepare("SELECT * FROM customer_users WHERE email = ? LIMIT 1");
-                $st->execute([$identifier]);
+                $st = $db->prepare("SELECT * FROM customer_users WHERE email = ? OR username = ? LIMIT 1");
+                $st->execute([$identifier, strtolower($identifier)]);
                 $user = $st->fetch(\PDO::FETCH_ASSOC);
                 $passOk = false;
                 if ($user) {
@@ -84,7 +84,7 @@ class User extends Controller {
                     }
                 }
                 if (!$user || !$passOk) {
-                    $error = 'ভুল ইমেইল অথবা পাসওয়ার্ড!';
+                    $error = 'ভুল ইমেইল/ইউজারনেম অথবা পাসওয়ার্ড!';
                 } elseif (!empty($user['is_banned'])) {
                     $error = 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।';
                 } else {
