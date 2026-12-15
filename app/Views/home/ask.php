@@ -399,11 +399,28 @@
                     </div>
                 <?php endif; ?>
 
+                <?php $askLoggedIn = !empty($_SESSION['site_user_id']) || (!empty($_SESSION['user_id']) && empty($_SESSION['admin_id'])); ?>
                 <div class="content-card">
                     <h2 class="content-title">
                         <i class="fas fa-envelope-open-text"></i> প্রশ্ন পাঠান
                     </h2>
-                    
+
+                    <?php if (!$askLoggedIn): ?>
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px 24px; text-align: center;">
+                            <i class="fas fa-lock" style="font-size: 1.8rem; color: var(--primary-green); margin-bottom: 12px;"></i>
+                            <h3 style="margin: 0 0 8px 0; font-size: 1.15rem; font-weight: 800; color: var(--text-main);">প্রশ্ন করতে লগইন করা প্রয়োজন</h3>
+                            <p style="margin: 0 0 18px 0; color: var(--text-muted); font-size: 0.96rem; line-height: 1.6;">
+                                শুধুমাত্র নিবন্ধিত ও লগইন করা ব্যবহারকারীরাই প্রশ্ন পাঠাতে পারবেন। লগইন করার পর আপনি সরাসরি এই পেজেই ফিরে আসবেন।
+                            </p>
+                            <a href="<?= URLROOT ?>/user/login?redirect=<?= urlencode(URLROOT . '/ask') ?>" style="display: inline-flex; align-items: center; gap: 8px; padding: 11px 24px; background: var(--primary-green); color: #ffffff; border-radius: 10px; font-weight: 700; text-decoration: none; box-shadow: 0 6px 16px rgba(11, 124, 77, 0.2);">
+                                <i class="fas fa-sign-in-alt"></i> লগইন করুন
+                            </a>
+                        </div>
+                    <?php else: ?>
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; margin-bottom: 18px; font-size: 0.92rem; color: var(--text-main);">
+                        <i class="fas fa-user-check" style="color: var(--primary-green);"></i>
+                        <span>লগইনকৃত ব্যবহারকারী: <strong><?= htmlspecialchars($_SESSION['user_name'] ?? 'সদস্য') ?></strong></span>
+                    </div>
                     <form action="<?= URLROOT ?>/ask" method="POST" style="display: flex; flex-direction: column; gap: 20px;">
                         <?= csrf_field() ?>
                         <!-- Honeypot anti-spam field -->
@@ -444,6 +461,7 @@
                             <i class="fas fa-paper-plane"></i> প্রশ্ন পাঠান
                         </button>
                     </form>
+                    <?php endif; ?>
                 </div>
             </main>
 

@@ -2869,10 +2869,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 <?php if (!empty($_SESSION['site_user_id']) || (!empty($_SESSION['user_id']) && empty($_SESSION['admin_id']))): ?>
                     <a href="<?= URLROOT ?>/user/panel" title="ইউজার প্যানেল" style="background: rgba(16, 185, 129, 0.25); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(52, 211, 153, 0.55); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;">
                         <i class="fas fa-user-circle" style="color: #6ee7b7; font-size: 0.85rem;"></i>
-                        <span><?= htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'প্রোফাইল', 0, 14)) ?></span>
+                        <span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;"></span>
+                        <span><?= htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'সদস্য', 0, 18)) ?></span>
                     </a>
                 <?php else: ?>
-                    <a href="<?= URLROOT ?>/user/login" title="ইউজার প্যানেল লগইন" style="background: rgba(16, 185, 129, 0.2); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(52, 211, 153, 0.45); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;">
+                    <?php $__loginBackUrl = (strpos($_SERVER['REQUEST_URI'] ?? '', '/user/login') === false) ? (URLROOT . '/' . ltrim((string)($_SERVER['REQUEST_URI'] ?? ''), '/')) : ''; ?>
+                    <a href="<?= URLROOT ?>/user/login<?= $__loginBackUrl !== '' ? ('?redirect=' . urlencode($__loginBackUrl)) : '' ?>" title="লগইন করুন" style="background: rgba(16, 185, 129, 0.2); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(52, 211, 153, 0.45); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;">
                         <i class="fas fa-user" style="color: #6ee7b7; font-size: 0.82rem;"></i>
                         <span>ইউজার প্যানেল</span>
                     </a>

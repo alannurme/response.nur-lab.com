@@ -3,6 +3,9 @@ namespace App\Controllers;
 use App\Core\Controller;
 
 class Home extends Controller {
+    public function __construct() {
+        service('session');
+    }
     public function proxy_tts() {
         $text = isset($_GET['text']) ? trim($_GET['text']) : '';
         if (empty($text)) {
@@ -1273,15 +1276,14 @@ class Home extends Controller {
 
     public function ask() {
         $loggedUserId = !empty($_SESSION['site_user_id']) ? (int)$_SESSION['site_user_id'] : ((!empty($_SESSION['user_id']) && empty($_SESSION['admin_id'])) ? (int)$_SESSION['user_id'] : 0);
-        if ($loggedUserId <= 0) {
-            $_SESSION['ask_error'] = 'প্রশ্ন করার জন্য অনুগ্রহ করে প্রথমে লগইন করুন।';
-            header('Location: ' . URLROOT . '/user/login?redirect=' . urlencode(URLROOT . '/ask'));
-            exit;
-        }
-
         $adminModel = $this->model('AdminModel');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if ($loggedUserId <= 0) {
+                $_SESSION['ask_error'] = 'প্রশ্ন করার জন্য অনুগ্রহ করে প্রথমে লগইন করুন।';
+                header('Location: ' . URLROOT . '/user/login?redirect=' . urlencode(URLROOT . '/ask'));
+                exit;
+            }
             $hp = trim($_POST['website_hp'] ?? '');
             if (!empty($hp)) {
                 $_SESSION['ask_success'] = 'আপনার প্রশ্নটি সফলভাবে জমা দেওয়া হয়েছে!';

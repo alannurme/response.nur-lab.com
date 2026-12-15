@@ -41,7 +41,12 @@ class User extends Controller {
 
     public function login() {
         if ($this->getLoggedInUserId() > 0) {
-            header('Location: ' . URLROOT . '/user/panel');
+            $redir = trim((string)($_GET['redirect'] ?? ''));
+            if ($redir !== '' && (strpos($redir, URLROOT) === 0 || strpos($redir, '/') === 0)) {
+                header('Location: ' . $redir);
+            } else {
+                header('Location: ' . URLROOT . '/user/panel');
+            }
             exit;
         }
         $this->ensureCustomerTable();
@@ -80,7 +85,8 @@ class User extends Controller {
                     $_SESSION['user_name']    = $user['name'];
                     $_SESSION['user_phone']   = $user['phone'];
                     $_SESSION['user_email']   = $user['email'] ?? '';
-                    $redirect = !empty($_POST['redirect']) ? (string)$_POST['redirect'] : (URLROOT . '/user/panel');
+                    $rawRedirect = trim((string)($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
+                    $redirect = ($rawRedirect !== '' && (strpos($rawRedirect, URLROOT) === 0 || strpos($rawRedirect, '/') === 0)) ? $rawRedirect : (URLROOT . '/user/panel');
                     header('Location: ' . $redirect);
                     exit;
                 }
@@ -90,7 +96,7 @@ class User extends Controller {
         $data = $this->baseLayoutData('ইউজার লগইন | User Panel');
         $data['error'] = $error;
         $data['success'] = $success;
-        $data['redirect'] = $_GET['redirect'] ?? '';
+        $data['redirect'] = $_POST['redirect'] ?? $_GET['redirect'] ?? '';
         $this->view('user/login', $data);
     }
 
