@@ -434,7 +434,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     <?php if (count($myComments) > 0): ?><span class="up-badge"><?= count($myComments) ?></span><?php endif; ?>
                 </a>
                 <div class="up-nav-label">প্রশ্নোত্তর</div>
-                <a href="<?= URLROOT ?>/user/questions" class="up-nav-btn <?= $activeTab === 'qa' ? 'active' : '' ?>">
+                <a href="<?= URLROOT ?>/q&amp;a" class="up-nav-btn">
                     <span><i class="fas fa-question-circle" style="width: 18px; color: #be185d;"></i> প্রশ্নোত্তর</span>
                     <span class="up-badge"><?= count($myQuestions) ?></span>
                 </a>
@@ -578,7 +578,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ['href' => URLROOT . '/user/hadith_bookmarks', 'label' => 'সংরক্ষিত হাদিস', 'value' => count($hBookmarks), 'color' => '#3b82f6', 'icon' => 'fa-bookmark'],
                         ['href' => URLROOT . '/user/saved_posts', 'label' => 'সংরক্ষিত নিবন্ধ', 'value' => $postBookmarkCount, 'color' => '#7c3aed', 'icon' => 'fa-newspaper'],
                         ['href' => URLROOT . '/user/highlights', 'label' => 'চিহ্নিত অংশ', 'value' => $postHighlightCount, 'color' => '#ca8a04', 'icon' => 'fa-highlighter'],
-                        ['href' => URLROOT . '/user/questions', 'label' => 'আমার প্রশ্ন (Q&amp;A)', 'value' => count($myQuestions), 'color' => '#db2777', 'icon' => 'fa-circle-question'],
+                        ['href' => URLROOT . '/q&a', 'label' => 'আমার প্রশ্ন (Q&amp;A)', 'value' => count($myQuestions), 'color' => '#db2777', 'icon' => 'fa-circle-question'],
                     ];
                     ?>
                     <div class="up-ov-stats">

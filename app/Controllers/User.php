@@ -88,11 +88,12 @@ class User extends Controller {
                 } elseif (!empty($user['is_banned'])) {
                     $error = 'আপনার অ্যাকাউন্টটি সাময়িকভাবে স্থগিত করা হয়েছে।';
                 } else {
-                    $_SESSION['site_user_id'] = (int)$user['id'];
-                    $_SESSION['user_id']      = (int)$user['id'];
-                    $_SESSION['user_name']    = $user['name'];
-                    $_SESSION['user_phone']   = $user['phone'];
-                    $_SESSION['user_email']   = $user['email'] ?? '';
+                    $_SESSION['site_user_id']  = (int)$user['id'];
+                    $_SESSION['user_id']       = (int)$user['id'];
+                    $_SESSION['user_name']     = $user['name'];
+                    $_SESSION['user_username'] = $user['username'] ?? '';
+                    $_SESSION['user_phone']    = $user['phone'];
+                    $_SESSION['user_email']    = $user['email'] ?? '';
                     $rawRedirect = trim((string)($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
                     $redirect = ($rawRedirect !== '' && (strpos($rawRedirect, URLROOT) === 0 || strpos($rawRedirect, '/') === 0)) ? $rawRedirect : (URLROOT . '/user/panel');
                     header('Location: ' . $redirect);

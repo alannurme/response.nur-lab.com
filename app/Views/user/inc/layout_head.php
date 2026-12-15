@@ -93,12 +93,9 @@ if ($__upLogoUrl === '') { $__upLogoUrl = URLROOT . '/public/img/logo.png'; }
             <?php if ($__upIsPreview): ?>
                 <span class="up-topbar-link" style="background: #fffbeb; border-color: #fcd34d; color: #92400e;"><i class="fas fa-eye"></i> <span class="up-topbar-link-text">প্রিভিউ</span></span>
             <?php endif; ?>
-            <span class="up-topbar-name"><?= htmlspecialchars($__upUserName) ?></span>
-            <img class="up-topbar-avatar" src="<?= htmlspecialchars($__upAvatarUrl) ?>" alt="<?= htmlspecialchars($__upUserName) ?>"
-                 onerror="this.src='https://ui-avatars.com/api/?name=<?= urlencode($__upUserName) ?>&background=10b981&color=ffffff'">
             <div class="up-topbar-links">
                 <a class="up-topbar-link" href="<?= URLROOT ?>"><i class="fas fa-house"></i> <span class="up-topbar-link-text">সাইটে ফিরে যান</span></a>
-                <a class="up-topbar-link is-primary" href="<?= URLROOT ?>/user/panel"><i class="fas fa-gauge-high"></i> <span class="up-topbar-link-text">ইউজার প্যানেল</span></a>
+                <a class="up-topbar-link is-primary" href="<?= URLROOT ?>/user/panel"><i class="fas fa-user-circle"></i> <span class="up-topbar-link-text"><?= htmlspecialchars(!empty($__upUser['username']) ? $__upUser['username'] : (!empty($_SESSION['user_username']) ? $_SESSION['user_username'] : $__upUserName)) ?></span></a>
                 <?php if (!$__upIsPreview): ?>
                     <a class="up-topbar-link is-danger" href="<?= URLROOT ?>/user/logout"><i class="fas fa-right-from-bracket"></i> <span class="up-topbar-link-text">লগআউট</span></a>
                 <?php endif; ?>

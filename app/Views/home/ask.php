@@ -431,11 +431,11 @@
                         <div class="form-row">
                             <div class="form-group">
                                 <label class="form-label">আপনার নাম *</label>
-                                <input type="text" name="name" required class="form-control" placeholder="যেমন: আব্দুল্লাহ">
+                                <input type="text" name="name" required class="form-control" value="<?= htmlspecialchars($_SESSION['user_name'] ?? '') ?>" placeholder="যেমন: আব্দুল্লাহ">
                             </div>
                             <div class="form-group">
                                 <label class="form-label">ইমেইল ঠিকানা *</label>
-                                <input type="email" name="email" required class="form-control" placeholder="যেমন: example@email.com">
+                                <input type="email" name="email" required class="form-control" value="<?= htmlspecialchars($_SESSION['user_email'] ?? '') ?>" placeholder="যেমন: example@email.com">
                             </div>
                         </div>
 

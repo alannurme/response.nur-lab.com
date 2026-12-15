@@ -2870,7 +2870,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <a href="<?= URLROOT ?>/user/panel" title="ইউজার প্যানেল" style="background: rgba(16, 185, 129, 0.25); color: #ffffff; font-weight: 700; font-size: 0.82rem; padding: 4px 12px; border-radius: 50px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid rgba(52, 211, 153, 0.55); transition: all 0.2s; font-family: 'Hind Siliguri', sans-serif;">
                         <i class="fas fa-user-circle" style="color: #6ee7b7; font-size: 0.85rem;"></i>
                         <span style="width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;"></span>
-                        <span><?= htmlspecialchars(mb_substr($_SESSION['user_name'] ?? 'সদস্য', 0, 18)) ?></span>
+                        <span><?= htmlspecialchars(mb_substr(!empty($_SESSION['user_username']) ? $_SESSION['user_username'] : ($_SESSION['user_name'] ?? 'সদস্য'), 0, 18)) ?></span>
                     </a>
                 <?php else: ?>
                     <?php $__loginBackUrl = (strpos($_SERVER['REQUEST_URI'] ?? '', '/user/login') === false) ? (URLROOT . '/' . ltrim((string)($_SERVER['REQUEST_URI'] ?? ''), '/')) : ''; ?>
