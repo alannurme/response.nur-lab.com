@@ -234,61 +234,136 @@
         color: var(--text-main);
     }
 
-    /* Q&A layout elements */
-    .question-box {
-        background: #f8fafc;
-        border-left: 5px solid var(--primary-green);
-        padding: 25px;
-        border-radius: 0 20px 20px 0;
-        margin-bottom: 30px;
+    /* Q&A Option 4: Modern Forum Thread Style (uniform 1px borders, no left stripe) */
+    .question-box,
+    .answer-box {
+        background: var(--card-bg, #ffffff);
+        border: 1px solid var(--border-color, #e2e8f0);
+        border-radius: 16px;
+        padding: 26px 28px;
+        margin-bottom: 22px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         word-wrap: break-word;
         overflow-wrap: break-word;
     }
 
-    .qa-meta {
-        font-size: 0.85rem;
-        color: var(--text-muted);
-        margin-bottom: 10px;
+    .qa-thread-head {
         display: flex;
-        gap: 15px;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+    }
+
+    .qa-thread-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+    }
+
+    .qa-avatar-q {
+        background: #10b981;
+        color: #ffffff;
+    }
+
+    .qa-avatar-a {
+        background: #dcfce7;
+        color: #0b7c4d;
+        border: 1px solid #bbf7d0;
+    }
+
+    .qa-avatar-ga {
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #bfdbfe;
+    }
+
+    .qa-thread-info {
+        min-width: 0;
+        flex: 1;
+    }
+
+    .qa-thread-author-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .qa-thread-author {
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-main, #0f172a);
+    }
+
+    .qa-thread-sub {
+        font-size: 0.83rem;
+        color: var(--text-muted, #64748b);
+        margin-top: 2px;
         font-weight: 600;
     }
 
-    .qa-badge {
+    .qa-official-pill {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        padding: 4px 10px;
-        border-radius: 20px;
-        font-size: 0.8rem;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.76rem;
         font-weight: 700;
-        margin-bottom: 15px;
+        background: #dcfce7;
+        color: #0b7c4d;
     }
 
-    .badge-q {
-        background: rgba(11, 124, 77, 0.1);
-        color: var(--primary-green);
-    }
-
-    .badge-a {
-        background: rgba(22, 163, 74, 0.1);
-        color: #16a34a;
-    }
-
-    .badge-ga {
-        background: rgba(37, 99, 235, 0.1);
+    .qa-guest-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 11px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 700;
+        background: #eff6ff;
         color: #2563eb;
     }
 
-    .answer-box {
-        background: #ffffff;
-        border: 1px solid var(--border-color);
-        padding: 25px;
-        border-radius: 20px;
-        margin-bottom: 25px;
-        box-shadow: 0 4px 10px rgba(0,0,0,0.01);
-        word-wrap: break-word;
-        overflow-wrap: break-word;
+    .qa-question-title {
+        font-size: 1.28rem;
+        font-weight: 800;
+        color: var(--text-main, #0f172a);
+        line-height: 1.75;
+        margin: 0;
+        font-family: 'Noto Serif Bengali', serif;
+    }
+
+    .answer-content blockquote {
+        background: rgba(16, 185, 129, 0.06);
+        border: 1px solid rgba(16, 185, 129, 0.25);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin: 18px 0;
+    }
+
+    @media (max-width: 768px) {
+        .question-box,
+        .answer-box {
+            padding: 18px;
+            border-radius: 14px;
+        }
+        .qa-thread-avatar {
+            width: 38px;
+            height: 38px;
+            font-size: 0.95rem;
+        }
+        .qa-question-title {
+            font-size: 1.15rem;
+            line-height: 1.65;
+        }
     }
 
     .answer-content,
@@ -500,19 +575,20 @@
                 <?php endif; ?>
 
                 <div class="content-card">
-                    <!-- The Question -->
+                    <!-- The Question (Option 4: Forum Thread) -->
                     <div class="question-box">
-                        <span class="qa-badge badge-q">
-                            <i class="fas fa-question-circle"></i> প্রশ্ন
-                        </span>
-                        <div class="qa-meta">
-                            <span><i class="fas fa-user"></i> <?= htmlspecialchars($data['question']['name']) ?></span>
-                            <?php if (!empty($data['question']['category_name'])): ?>
-                                <span><i class="fas fa-folder"></i> <?= htmlspecialchars($data['question']['category_name']) ?></span>
-                            <?php endif; ?>
-                            <span><i class="fas fa-calendar-alt"></i> <?= date('d M Y', strtotime($data['question']['created_at'])) ?></span>
+                        <div class="qa-thread-head">
+                            <div class="qa-thread-avatar qa-avatar-q" aria-hidden="true">প্র</div>
+                            <div class="qa-thread-info">
+                                <div class="qa-thread-author-row">
+                                    <span class="qa-thread-author"><?= htmlspecialchars($data['question']['name']) ?></span>
+                                </div>
+                                <div class="qa-thread-sub">
+                                    <?= date('d M Y', strtotime($data['question']['created_at'])) ?><?php if (!empty($data['question']['category_name'])): ?> &middot; <?= htmlspecialchars($data['question']['category_name']) ?><?php endif; ?>
+                                </div>
+                            </div>
                         </div>
-                        <h2 style="font-size: 1.3rem; font-weight: 800; color: var(--text-main); line-height: 1.8; margin-top: 10px; font-family: 'Noto Serif Bengali', serif;">
+                        <h2 class="qa-question-title">
                             <?= nl2br(htmlspecialchars($data['question']['question'])) ?>
                         </h2>
 
@@ -568,17 +644,22 @@
                     </div>
 
 
-                    <!-- The Official Admin Answer -->
+                    <!-- The Official Admin Answer (Option 4: Forum Thread) -->
                     <?php if (!empty($data['question']['answer'])): ?>
-                        <div class="answer-box" style="border-left: 5px solid #16a34a;">
-                            <span class="qa-badge badge-a">
-                                <i class="fas fa-check-circle"></i> অফিসিয়াল উত্তর
-                            </span>
-                            <div class="qa-meta" style="margin-bottom: 15px;">
-                                <span><i class="fas fa-user-shield"></i> গবেষক প্যানেল</span>
-                                <span><i class="fas fa-calendar-check"></i> <?= date('d M Y', strtotime($data['question']['answered_at'])) ?></span>
+                        <div class="answer-box">
+                            <div class="qa-thread-head">
+                                <div class="qa-thread-avatar qa-avatar-a" aria-hidden="true"><i class="fas fa-check-circle"></i></div>
+                                <div class="qa-thread-info">
+                                    <div class="qa-thread-author-row">
+                                        <span class="qa-thread-author">গবেষক প্যানেল</span>
+                                        <span class="qa-official-pill"><i class="fas fa-shield-alt"></i> অফিসিয়াল উত্তর</span>
+                                    </div>
+                                    <div class="qa-thread-sub">
+                                        <?= !empty($data['question']['answered_at']) ? date('d M Y', strtotime($data['question']['answered_at'])) : '' ?>
+                                    </div>
+                                </div>
                             </div>
-                            <div class="answer-content" style="font-size: 1.25rem; color: #334155; line-height: 2; font-family: 'Noto Serif Bengali', serif !important;">
+                            <div class="answer-content" style="font-size: 1.15rem; color: var(--text-main, #334155); line-height: 1.95; font-family: 'Noto Serif Bengali', serif !important;">
                                 <?php 
                                     $ans = $data['question']['answer'];
                                     if ($ans === strip_tags($ans)) {
@@ -597,14 +678,20 @@
                             <i class="fas fa-comments"></i> অন্যান্য উত্তরসমূহ (<?= count($data['answers']) ?>)
                         </h3>
                         <?php foreach ($data['answers'] as $ans): ?>
-                            <div class="answer-box" style="border-left: 5px solid #2563eb; background: #f8fafc;">
-                                <span class="qa-badge badge-ga">
-                                    <i class="fas fa-comment-dots"></i> উত্তরদাতা: <?= htmlspecialchars($ans['name']) ?>
-                                </span>
-                                <div class="qa-meta">
-                                    <span><i class="fas fa-clock"></i> <?= date('d M Y, h:i A', strtotime($ans['approved_at'] ?? $ans['created_at'])) ?></span>
+                            <div class="answer-box">
+                                <div class="qa-thread-head">
+                                    <div class="qa-thread-avatar qa-avatar-ga" aria-hidden="true"><i class="fas fa-user"></i></div>
+                                    <div class="qa-thread-info">
+                                        <div class="qa-thread-author-row">
+                                            <span class="qa-thread-author"><?= htmlspecialchars($ans['name']) ?></span>
+                                            <span class="qa-guest-pill"><i class="fas fa-comment-dots"></i> অনুমোদিত উত্তর</span>
+                                        </div>
+                                        <div class="qa-thread-sub">
+                                            <?= date('d M Y, h:i A', strtotime($ans['approved_at'] ?? $ans['created_at'])) ?>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="answer-content" style="font-size: 1.25rem; color: #334155; line-height: 2; margin-top: 10px; font-family: 'Noto Serif Bengali', serif !important;">
+                                <div class="answer-content" style="font-size: 1.15rem; color: var(--text-main, #334155); line-height: 1.95; font-family: 'Noto Serif Bengali', serif !important;">
                                     <?php 
                                         if ($ans['answer'] === strip_tags($ans['answer'])) {
                                             echo nl2br(htmlspecialchars($ans['answer']));
