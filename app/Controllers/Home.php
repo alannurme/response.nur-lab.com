@@ -1370,24 +1370,24 @@ class Home extends Controller {
     }
 
     public function submit_answer($question_id) {
+        if (empty($_SESSION['user_id'])) {
+            $_SESSION['answer_error'] = 'উত্তর জমা দিতে অনুগ্রহ করে প্রথমে লগইন করুন।';
+            header('Location: ' . URLROOT . '/question/' . $question_id);
+            exit;
+        }
+
         $adminModel = $this->model('AdminModel');
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $hp = trim($_POST['website_hp'] ?? '');
-            if (!empty($hp)) {
-                $_SESSION['answer_success'] = 'আপনার উত্তরটি সফলভাবে জমা দেওয়া হয়েছে!';
-                header('Location: ' . URLROOT . '/question/' . $question_id);
-                exit;
+            $name = trim((string)($_SESSION['user_name'] ?? $_POST['name'] ?? 'সদস্য'));
+            $email = trim((string)($_SESSION['user_email'] ?? $_POST['email'] ?? ''));
+            if ($email === '') {
+                $email = 'user_' . (int)$_SESSION['user_id'] . '@member.local';
             }
-
-            $name = trim($_POST['name'] ?? '');
-            $email = trim($_POST['email'] ?? '');
             $answer = trim($_POST['answer'] ?? '');
 
             if (empty($name) || mb_strlen($name) < 2) {
-                $_SESSION['answer_error'] = 'অনুগ্রহ করে একটি সঠিক নাম প্রদান করুন।';
-            } elseif (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $_SESSION['answer_error'] = 'অনুগ্রহ করে একটি সঠিক ইমেইল ঠিকানা প্রদান করুন।';
+                $_SESSION['answer_error'] = 'অনুগ্রহ করে প্রোফাইলে একটি সঠিক নাম সেট করুন।';
             } elseif (empty($answer) || mb_strlen($answer) < 5) {
                 $_SESSION['answer_error'] = 'উত্তরটি অন্তত ৫ অক্ষরের হতে হবে।';
             } else {

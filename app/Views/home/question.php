@@ -704,38 +704,39 @@
                         <?php endforeach; ?>
                     <?php endif; ?>
 
-                    <!-- Answer Submission Form -->
-                    <div style="margin-top: 40px; border-top: 2px solid var(--border-color); padding-top: 30px;">
-                        <h3 style="font-size: 1.25rem; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;">
+                    <!-- Answer Submission (Logged-in Users Only — Guest Submission Disabled) -->
+                    <div style="margin-top: 36px; border-top: 1px solid var(--border-color); padding-top: 28px;">
+                        <h3 style="font-size: 1.2rem; font-weight: 800; margin-bottom: 18px; display: flex; align-items: center; gap: 8px;">
                             <i class="fas fa-pen-fancy" style="color: var(--primary-green);"></i> আপনার উত্তর দিন
                         </h3>
-                        <form action="<?= URLROOT ?>/submit_answer/<?= $data['question']['id'] ?>" method="POST" style="display: flex; flex-direction: column; gap: 20px;">
-                        <?= csrf_field() ?>
-                            <!-- Honeypot anti-spam field -->
-                            <div style="display:none !important;" aria-hidden="true">
-                                <input type="text" name="website_hp" tabindex="-1" autocomplete="off">
-                            </div>
-                            
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label class="form-label">আপনার নাম *</label>
-                                    <input type="text" name="name" required class="form-control" placeholder="যেমন: আব্দুর রহমান">
+                        <?php if (!empty($_SESSION['user_id'])): ?>
+                            <form action="<?= URLROOT ?>/submit_answer/<?= $data['question']['id'] ?>" method="POST" style="display: flex; flex-direction: column; gap: 18px;">
+                                <?= csrf_field() ?>
+                                <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: rgba(16, 185, 129, 0.06); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px; font-size: 0.9rem; color: var(--text-main, #0f172a);">
+                                    <i class="fas fa-user-check" style="color: #0b7c4d;"></i>
+                                    <span>লগইনকৃত ব্যবহারকারী: <strong><?= htmlspecialchars($_SESSION['user_name'] ?? 'সদস্য') ?></strong></span>
                                 </div>
-                                <div class="form-group">
-                                    <label class="form-label">ইমেইল ঠিকানা *</label>
-                                    <input type="email" name="email" required class="form-control" placeholder="যেমন: rahman@email.com">
+
+                                <div class="form-group" style="margin-bottom: 0;">
+                                    <label class="form-label">আপনার উত্তর *</label>
+                                    <textarea name="answer" id="guest-answer-editor" rows="8" class="form-control" placeholder="আপনার উত্তরের সপক্ষে কুরআন ও হাদীসের দলিলসহ এখানে বিস্তারিত লিখুন..."></textarea>
                                 </div>
-                            </div>
 
-                            <div class="form-group">
-                                <label class="form-label">আপনার উত্তর *</label>
-                                <textarea name="answer" id="guest-answer-editor" rows="8" class="form-control" placeholder="আপনার উত্তরের সপক্ষে কুরআন ও হাদীসের দলিলসহ এখানে বিস্তারিত লিখুন..."></textarea>
+                                <button type="submit" class="submit-btn">
+                                    <i class="fas fa-paper-plane"></i> উত্তর জমা দিন
+                                </button>
+                            </form>
+                        <?php else: ?>
+                            <div style="background: var(--card-bg, #ffffff); border: 1px solid var(--border-color, #e2e8f0); border-radius: 16px; padding: 24px; text-align: center;">
+                                <i class="fas fa-lock" style="font-size: 1.6rem; color: #0b7c4d; margin-bottom: 10px;"></i>
+                                <p style="margin: 0 0 14px 0; color: var(--text-muted, #475569); font-size: 0.96rem; font-weight: 600;">
+                                    উত্তর দিতে অনুগ্রহ করে লগইন করুন। শুধুমাত্র লগইন করা ব্যবহারকারীরাই উত্তর জমা দিতে পারবেন।
+                                </p>
+                                <a href="<?= URLROOT ?>/user/login?redirect=<?= urlencode(URLROOT . '/question/' . $data['question']['id']) ?>" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; background: var(--primary-green); color: #ffffff; border-radius: 10px; font-weight: 700; text-decoration: none;">
+                                    <i class="fas fa-sign-in-alt"></i> লগইন করুন
+                                </a>
                             </div>
-
-                            <button type="submit" class="submit-btn">
-                                <i class="fas fa-paper-plane"></i> উত্তর জমা দিন
-                            </button>
-                        </form>
+                        <?php endif; ?>
                     </div>
 
                 </div>
